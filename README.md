@@ -1,11 +1,37 @@
-<img width="332" height="90" alt="Screenshot 2026-09-24 at 7 23 24 PM" src="https://github.com/user-attachments/assets/d978a095-47e7-4353-b64e-aaef763a60e4" />
+<img width="3000" height="1000" alt="Noxium Banner Image" src="https://github.com/user-attachments/assets/8397ccd0-b4c5-43b0-b83d-edee1cada9ee" />
+<div align="center">
 
+# Noxium
+
+**Roblox MacOS External**\
 MacOS arm64 (Silicon) - version-212bac6bdccd4673
 
+</div>
 
+> [!CAUTION]
+> This project is intended strictly for educational and research purposes only.\
+> It is not designed, intended, or endorsed for use in any form of cheating, hacking, or violation of a game’s Terms of Service.\
+> The author assumes no responsibility for how this code is used by others. Any misuse is solely the responsibility of the end user.\
+> By using or modifying this code, you agree that you understand and accept these terms.
 
-Disclaimer
-This project is intended strictly for educational and research purposes only.
-It is not designed, intended, or endorsed for use in any form of cheating, hacking, or violation of a game’s Terms of Service.
-The author assumes no responsibility for how this code is used by others. Any misuse is solely the responsibility of the end user.
-By using or modifying this code, you agree that you understand and accept these terms.
+> [!NOTE]  
+> This is a **WORK IN PROGRESS PROJECT!!!** Expect things to be unfinished or buggy. You can feel free to contribute however you like.
+
+<br/>
+
+## Installing:
+* Please install from releases or build from source.
+
+## Todo:
+- [ ] example
+- [x] example
+
+<br/>
+<br/>
+Once we build our own dumper then we will support Intel (x86) later on.
+
+<br/><br/>
+
+<div align="center">
+  <strong>REPORT CRASHES TO @yeenrux ON DISCORD OR OPEN AN ISSUE IN THIS REPO!</strong>
+</div>
