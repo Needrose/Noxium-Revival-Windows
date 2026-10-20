@@ -2,7 +2,7 @@
 
 namespace instance {
 
-std::string name(uptr inst) {
+std::string name(uptr inst) { // arm
     auto base = memory::read<uptr>(inst + Offsets::Instance::NameContainer);
     if (!memory::valid(base))
         return {};
@@ -10,7 +10,7 @@ std::string name(uptr inst) {
     return memory::readString(base + Offsets::Instance::Name);
 }
 
-std::string className(uptr inst) {
+std::string className(uptr inst) { // arm
     auto d = memory::read<uptr>(inst + Offsets::Instance::ClassDescriptor);
     if (!memory::valid(d))
         return {};
@@ -22,7 +22,7 @@ std::string className(uptr inst) {
     return memory::readString(ptr);
 }
 
-std::vector<uptr> children(uptr inst) {
+std::vector<uptr> children(uptr inst) { // arm
     std::vector<uptr> out;
 
     auto list = memory::read<uptr>(inst + Offsets::Instance::ChildrenStart);
@@ -32,10 +32,14 @@ std::vector<uptr> children(uptr inst) {
     auto start = memory::read<uptr>(list);
     auto end = memory::read<uptr>(list + 0x8);
 
-    if (!memory::valid(start) || !memory::valid(end) || end <= start ||
-        end - start > 0x200000) {
+    if (!memory::valid(start))
         return out;
-    }
+    if (!memory::valid(end))
+        return out;
+    if (end <= start)
+        return out;
+    if (end - start > 0x200000)
+        return out;
 
     for (uptr at = start; at < end; at += 0x10) {
         uptr child = memory::read<uptr>(at);
@@ -46,6 +50,8 @@ std::vector<uptr> children(uptr inst) {
     return out;
 }
 
+
+// this is basically like https://create.roblox.com/docs/reference/engine/classes/Instance#FindFirstChild
 uptr findFirstChild(uptr inst, const std::string& wanted) {
     for (auto child : children(inst)) {
         if (name(child) == wanted)
@@ -55,20 +61,17 @@ uptr findFirstChild(uptr inst, const std::string& wanted) {
     return 0;
 }
 
-static uptr findOne(uptr inst, const std::string& want) {
-    for (auto child : children(inst)) {
-        if (name(child) == want || className(child) == want)
-            return child;
-
-        if (auto found = findOne(child, want))
-            return found;
-    }
-
-    return 0;
+// this starts at game so u can do shit like '("game.Workspace")'
+uptr walk(const std::string& path) {
+    auto game = gov::game(memory::base());
+    return walk(game, path);
 }
 
-// btw you can input shit like "Workspace.example.example"
+// this starts at whatever instance u give it like for example '(character, "HumanoidRootPart")'
 uptr walk(uptr inst, const std::string& path) {
+    if (!memory::valid(inst))
+        return 0;
+
     uptr cur = inst;
     size_t i = 0;
 
@@ -76,9 +79,11 @@ uptr walk(uptr inst, const std::string& path) {
         auto dot = path.find('.', i);
         auto step = path.substr(i, dot == std::string::npos ? std::string::npos : dot - i);
 
-        cur = findOne(cur, step);
-        if (!cur)
-            return 0;
+        if (i != 0 || step != "game") {
+            cur = findFirstChild(cur, step);
+            if (!cur)
+                return 0;
+        }
 
         if (dot == std::string::npos)
             break;

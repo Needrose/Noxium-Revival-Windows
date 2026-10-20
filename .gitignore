@@ -1,3 +1,4 @@
 .DS_Store
-build/external
-archive/
+Backend/build/*
+!Backend/build/build.sh
+Backend/archive/

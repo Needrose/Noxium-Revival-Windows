@@ -18,8 +18,14 @@ task_t machTask() {
 }
 
 bool valid(uptr addr) {
-    return addr > 0x400000 && addr < 0x7FFFFFFFFFFFFFFF &&
-           addr != 0xCCCCCCCCCCCCCCCC;
+    if (addr <= 0x400000)
+        return false;
+    if (addr >= 0x7FFFFFFFFFFFFFFF)
+        return false;
+    if (addr == 0xCCCCCCCCCCCCCCCC)
+        return false;
+
+    return true;
 }
 
 bool read(uptr addr, void* out, size_t size) {
@@ -77,7 +83,7 @@ std::string readString(uptr addr) {
     return out;
 }
 
-// this looks for the first process titled "RobloxPlayer" so if you're trying to get every pid for roblox then u gotta add that yourself
+// i'll modify this for multi instance later but basically for now it just gets the first pid found of RobloxPlayer and uses it
 bool attach() {
     pid_t pids[4096];
     int n = proc_listpids(PROC_ALL_PIDS, 0, pids, sizeof(pids)) / sizeof(pid_t);
@@ -107,6 +113,7 @@ bool attach() {
     return true;
 }
 
+// all this does is it gets the base address of RobloxPlayer
 uptr base() {
     if (task == MACH_PORT_NULL)
         return 0;
