@@ -22,11 +22,11 @@
 
 <br>
 
-## Installing
+## Installing:
 
 * Please install from releases or build from source.
 
-## Todo
+## Todo:
 
 - [ ] example
 - [x] example
