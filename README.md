@@ -28,9 +28,10 @@ MacOS arm64 (Silicon) - version-212bac6bdccd4673
 
 <br/>
 <br/>
-Once we build our own dumper then we will support Intel (x86) later on.
+Once we build our own dumper then we will support Intel (x86) later on.<br/>
+This project uses my [POC Mac External](https://github.com/yeenrux/Roblox-POC-Mac-External) as a base.<br/>
 
-<br/><br/>
+<br/>
 
 <div align="center">
   <strong>REPORT CRASHES TO @yeenrux ON DISCORD OR OPEN AN ISSUE IN THIS REPO!</strong>
