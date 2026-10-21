@@ -1,0 +1,46 @@
+{
+    "sourceFile": "frontend/src/App.css",
+    "activeCommit": 0,
+    "commits": [
+        {
+            "activePatchIndex": 7,
+            "patches": [
+                {
+                    "date": 1792546922529,
+                    "content": "Index: \n===================================================================\n--- \n+++ \n"
+                },
+                {
+                    "date": 1792546952570,
+                    "content": "Index: \n===================================================================\n--- \n+++ \n@@ -0,0 +1,3 @@\n+main{\n+  background: linear-gradient(360deg, #05000B 0%, #100022 100%);\n+}\n\\ No newline at end of file\n"
+                },
+                {
+                    "date": 1792546990097,
+                    "content": "Index: \n===================================================================\n--- \n+++ \n@@ -1,3 +1,3 @@\n-main{\n+.bg{\n   background: linear-gradient(360deg, #05000B 0%, #100022 100%);\n }\n\\ No newline at end of file\n"
+                },
+                {
+                    "date": 1792547074759,
+                    "content": "Index: \n===================================================================\n--- \n+++ \n@@ -1,3 +1,9 @@\n+main{\n+  padding: 0;\n+  margin: 0;\n+  box-sizing: border-box;\n+}\n+\n .bg{\n   background: linear-gradient(360deg, #05000B 0%, #100022 100%);\n }\n\\ No newline at end of file\n"
+                },
+                {
+                    "date": 1792547151535,
+                    "content": "Index: \n===================================================================\n--- \n+++ \n@@ -3,7 +3,7 @@\n   margin: 0;\n   box-sizing: border-box;\n }\n \n-.bg{\n+#bg{\n   background: linear-gradient(360deg, #05000B 0%, #100022 100%);\n }\n\\ No newline at end of file\n"
+                },
+                {
+                    "date": 1792548206911,
+                    "content": "Index: \n===================================================================\n--- \n+++ \n@@ -1,4 +1,6 @@\n+@import tailwindcss;\n+\n main{\n   padding: 0;\n   margin: 0;\n   box-sizing: border-box;\n"
+                },
+                {
+                    "date": 1792548239859,
+                    "content": "Index: \n===================================================================\n--- \n+++ \n@@ -1,5 +1,5 @@\n-@import tailwindcss;\n+@import \"tailwindcss\";\n \n main{\n   padding: 0;\n   margin: 0;\n"
+                },
+                {
+                    "date": 1792550062370,
+                    "content": "Index: \n===================================================================\n--- \n+++ \n@@ -1,6 +1,10 @@\n @import \"tailwindcss\";\n \n+@theme {\n+  --font-andale: \"Andale Mono\", AndaleMono, monospace;\n+}\n+\n main{\n   padding: 0;\n   margin: 0;\n   box-sizing: border-box;\n"
+                }
+            ],
+            "date": 1792546922529,
+            "name": "Commit-0",
+            "content": ""
+        }
+    ]
+}
