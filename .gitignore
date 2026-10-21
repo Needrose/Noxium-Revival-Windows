@@ -2,5 +2,9 @@
 Backend/build/*
 !Backend/build/build.sh
 Backend/archive/
+Dumper/build/*
+!Dumper/build/build.sh
+Dumper/offsets.hpp
+Dumper/*.tmp
 .vscode/*
 .lh/
