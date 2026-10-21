@@ -33,9 +33,10 @@
 
 <br>
 
-Once we build our own dumper, we will support Intel (x86) later on.
+Intel (x86) will be supported later on.
 
-This project uses my [POC Mac External](https://github.com/yeenrux/Roblox-POC-Mac-External) as a base.
+This project uses my [POC Mac External](https://github.com/yeenrux/Roblox-POC-Mac-External) as a base.<br>
+This projects dumper was inspired by [Theos Dumper](https://git.imtheo.lol/theo/RbxDumperV2). Much love to Theo <33
 
 <br>
 
