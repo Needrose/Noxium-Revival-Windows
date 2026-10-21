@@ -41,7 +41,10 @@ namespace Offsets {
 
     namespace FakeDataModel {
         inline constexpr uintptr_t Pointer = 0x70cf978;
-        inline constexpr intptr_t RealDataModel = -0xe0;
+    }
+
+    namespace RealDataModel {
+        inline constexpr intptr_t Pointer = -0xe0;
     }
 
     namespace Humanoid {

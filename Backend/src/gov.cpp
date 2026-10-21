@@ -10,7 +10,7 @@ uptr game(uptr base) {
     if (!memory::valid(fake))
         return 0;
 
-    auto game = memory::read<uptr>(fake + Offsets::FakeDataModel::RealDataModel);
+    auto game = memory::read<uptr>(fake + Offsets::RealDataModel::Pointer);
     return memory::valid(game) ? game : 0;
 }
 

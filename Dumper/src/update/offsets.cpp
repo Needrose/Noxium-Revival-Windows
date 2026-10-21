@@ -86,7 +86,7 @@ std::vector<uptr> matches(uptr object, const void* value, size_t size, size_t li
 }
 
 void save(const std::string& path) {
-    if (memory::read<uptr>(memory::base() + fields.at("FakeDataModel::Pointer")) != fake || memory::read<uptr>(fake + fields.at("FakeDataModel::RealDataModel")) != game)
+    if (memory::read<uptr>(memory::base() + fields.at("FakeDataModel::Pointer")) != fake || memory::read<uptr>(fake + fields.at("RealDataModel::Pointer")) != game)
         throw std::runtime_error("couldn't find");
     if (memory::read<uptr>(memory::base() + fields.at("VisualEngine::Pointer")) != engine)
         throw std::runtime_error("couldn't find");
@@ -110,7 +110,7 @@ void save(const std::string& path) {
             current = group;
         }
 
-        auto type = key == "FakeDataModel::RealDataModel" ? "intptr_t " : "uintptr_t ";
+        auto type = key == "RealDataModel::Pointer" ? "intptr_t " : "uintptr_t ";
         auto name = key.substr(split + 2);
         auto sign = value < 0 ? "-0x" : "0x";
         auto number = value < 0 ? -value : value;
