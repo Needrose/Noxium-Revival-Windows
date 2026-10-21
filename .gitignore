@@ -2,3 +2,4 @@
 Backend/build/*
 !Backend/build/build.sh
 Backend/archive/
+.vscode/*
