@@ -1,0 +1,126 @@
+#include "dm.hpp"
+#include <array>
+#include <cmath>
+#include <algorithm>
+#include <iostream>
+
+namespace basepart {
+
+static bool near(float a, float b, float tolerance = 0.002f) {
+    return std::isfinite(a) && std::abs(a - b) <= tolerance;
+}
+
+static std::vector<uptr> vectorFields(uptr object, std::array<float, 3> value) {
+    std::vector<uptr> out;
+
+    for (uptr off = 0; off + sizeof(value) <= 0x800; off += 4) {
+        std::array<float, 3> got;
+        if (!memory::read(object + off, got.data(), sizeof(got)))
+            continue;
+        if (near(got[0], value[0]) && near(got[1], value[1]) && near(got[2], value[2]))
+            out.push_back(off);
+    }
+
+    return out;
+}
+
+void scan() {
+    auto workspace = services::WorkspaceService();
+    auto pos = instance::findFirstChild(workspace, "Position");
+    auto size = instance::findFirstChild(workspace, "Size");
+    auto rotation = instance::findFirstChild(workspace, "Rotation");
+    auto velocity = instance::findFirstChild(workspace, "Velocity");
+
+    struct Pair {
+        uptr field;
+        uptr pos;
+        uptr size;
+    };
+
+    std::vector<Pair> found;
+    memory::cache(true);
+
+    for (uptr off = 0x80; off < 0x400; off += 8) {
+        dump::check();
+        auto a = memory::read<uptr>(pos + off);
+        auto b = memory::read<uptr>(size + off);
+
+        if (!memory::valid(a) || !memory::valid(b) || a == b)
+            continue;
+
+        auto positions = vectorFields(a, {255.0f, 84.7f, -255.0f});
+        if (positions.empty())
+            continue;
+
+        auto sizes = vectorFields(b, {77.1f, 4.2f, 99.0f});
+        for (auto p : positions) {
+            for (auto s : sizes)
+                found.push_back({off, p, s});
+        }
+    }
+    memory::cache(false);
+
+    if (found.size() > 1) {
+        auto first = found.front();
+        auto live = first;
+        bool same = true;
+        for (auto pair : found) {
+            if (pair.field != first.field || pair.size != first.size)
+                same = false;
+            if (pair.pos < live.pos)
+                live = pair;
+        }
+        if (same)
+            found = {live};
+    }
+    if (found.size() != 1) {
+        throw std::runtime_error("couldn't find");
+    }
+
+    auto result = found.front();
+    dump::add("BasePart::Primitive", result.field);
+    dump::add("Primitive::Position", result.pos);
+    dump::add("Primitive::Size", result.size);
+
+    auto prim = memory::read<uptr>(rotation + result.field);
+    std::vector<uptr> rotations;
+    for (uptr off = 0; off + 36 <= 0x800; off += 4) {
+        if (off + 36 != result.pos)
+            continue;
+        float m[9];
+        if (!memory::read(prim + off, m, sizeof(m)))
+            continue;
+
+        bool valid = true;
+        for (int row = 0; row < 3; ++row) {
+            float norm = 0;
+            for (int col = 0; col < 3; ++col)
+                norm += m[row * 3 + col] * m[row * 3 + col];
+            valid &= near(norm, 1, 0.001f);
+        }
+        if (!valid)
+            continue;
+
+        constexpr float degrees = 57.295779513f;
+        float x = std::atan2(-m[7], m[8]) * degrees;
+        float y = std::asin(std::clamp(m[6], -1.0f, 1.0f)) * degrees;
+        float z = std::atan2(-m[3], m[0]) * degrees;
+        if (near(x, -78.81f, 0.1f) && near(y, 16.93f, 0.1f) && near(z, 21.32f, 0.1f))
+            rotations.push_back(off);
+    }
+
+    dump::add("Primitive::Rotation", dump::one(rotations));
+
+    prim = memory::read<uptr>(velocity + result.field);
+    std::vector<uptr> velocities;
+
+    for (auto off : vectorFields(prim, {100.0f, 59.2f, 2.0f})) {
+        if (off == result.pos + 12)
+            velocities.push_back(off);
+    }
+
+    dump::add("Primitive::AssemblyLinearVelocity", dump::one(velocities));
+    dump::check();
+}
+
+}
