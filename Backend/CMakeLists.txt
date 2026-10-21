@@ -1,9 +1,10 @@
 cmake_minimum_required(VERSION 3.20)
-project(Noxium LANGUAGES CXX OBJC)
+project(Noxium LANGUAGES CXX OBJC OBJCXX)
 
 file(GLOB_RECURSE sources CONFIGURE_DEPENDS
     "src/*.cpp"
     "src/*.m"
+    "src/*.mm"
 )
 
 add_executable(external main.cpp ${sources})
@@ -18,6 +19,7 @@ target_compile_options(external PRIVATE
     -O2
     $<$<COMPILE_LANGUAGE:CXX>:-Wall;-Wno-comment>
     $<$<COMPILE_LANGUAGE:OBJC>:-Wall;-fobjc-arc>
+    $<$<COMPILE_LANGUAGE:OBJCXX>:-Wall;-fobjc-arc>
 )
 
 find_library(cocoa Cocoa REQUIRED)

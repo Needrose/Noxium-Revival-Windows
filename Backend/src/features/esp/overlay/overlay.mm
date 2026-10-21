@@ -1,34 +1,34 @@
 #import <Cocoa/Cocoa.h>
 #include <math.h>
-#include "overlay.h"
+#include "dm.hpp"
 
-static DrawFrame frames[256];
-static size_t count = 0;
+static std::vector<esp::Frame> frames;
 static float width = 0;
 static float height = 0;
 
-void updateFrames(uintptr_t base) {
-    count = readFrames(base, frames, 256);
-    if (count) {
-        width = frames[0].sw;
-        height = frames[0].sh;
+extern "C" void updateFrames(uintptr_t base) {
+    frames = esp::frames(base);
+
+    if (!frames.empty()) {
+        width = frames[0].width;
+        height = frames[0].height;
     }
 }
 
-float frameWidth(void) {
+extern "C" float frameWidth(void) {
     return width;
 }
 
-float frameHeight(void) {
+extern "C" float frameHeight(void) {
     return height;
 }
 
 // rn it only renders boxes, names, and health of players
 // the current esp rendering gui is just for testing and it will not be in the full release upd
-static void drawPlayer(const DrawFrame* frame, NSRect bounds) {
-    CGFloat sx = bounds.size.width / frame->sw;
-    CGFloat sy = bounds.size.height / frame->sh;
-    NSRect box = NSMakeRect(frame->x * sx, frame->y * sy, frame->w * sx, frame->h * sy);
+static void drawPlayer(const esp::Frame& frame, NSRect bounds) {
+    CGFloat sx = bounds.size.width / frame.width;
+    CGFloat sy = bounds.size.height / frame.height;
+    NSRect box = NSMakeRect(frame.box.x * sx, frame.box.y * sy, frame.box.width * sx, frame.box.height * sy);
     NSBezierPath* outline = [NSBezierPath bezierPathWithRect:box];
 
     [[NSColor colorWithWhite:0 alpha:0.85] setStroke];
@@ -38,7 +38,7 @@ static void drawPlayer(const DrawFrame* frame, NSRect bounds) {
     outline.lineWidth = 1;
     [outline stroke];
 
-    CGFloat health = fmin(fmax(frame->hp / frame->maxHp, 0), 1);
+    CGFloat health = fmin(fmax(frame.health / frame.maxHealth, 0), 1);
     NSColor* healthColor = [NSColor colorWithCalibratedHue:health * 0.33 saturation:0.9 brightness:1 alpha:1];
     NSRect bar = NSMakeRect(box.origin.x - 7, box.origin.y, 4, box.size.height);
     [[NSColor colorWithWhite:0 alpha:0.85] setFill];
@@ -48,8 +48,8 @@ static void drawPlayer(const DrawFrame* frame, NSRect bounds) {
     [healthColor setFill];
     NSRectFill(bar);
 
-    NSString* name = [NSString stringWithUTF8String:frame->name];
-    NSString* text = [NSString stringWithFormat:@"%@  %.0f HP", name, frame->hp];
+    NSString* name = [NSString stringWithUTF8String:frame.name.c_str()];
+    NSString* text = [NSString stringWithFormat:@"%@  %.0f HP", name, frame.health];
     NSDictionary* attrs = @{
         NSFontAttributeName: [NSFont systemFontOfSize:11 weight:NSFontWeightSemibold],
         NSForegroundColorAttributeName: [NSColor whiteColor]
@@ -62,7 +62,7 @@ static void drawPlayer(const DrawFrame* frame, NSRect bounds) {
     [text drawAtPoint:at withAttributes:attrs];
 }
 
-void drawFrames(NSRect bounds) {
-    for (size_t i = 0; i < count; i++)
-        drawPlayer(&frames[i], bounds);
+extern "C" void drawFrames(NSRect bounds) {
+    for (const auto& frame : frames)
+        drawPlayer(frame, bounds);
 }
