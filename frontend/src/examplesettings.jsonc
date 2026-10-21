@@ -1,10 +1,14 @@
 // comment test (add this to the noxium folder thatll be in the users folder later.)
 {
-    // window settings
-    "pin-to-top": false,
-    "stream-proof": true,
-    "window-scale": 1,
-    // theme settings
+    "auto_refresh": true,
+    
+    "window_settings": {
+        "pin-to-top": false,
+        "stream-proof": true,
+        "window-scale": 1
+    },
+    
+
     "window_tint": "default",
     "font": "andale-mono"
 }
