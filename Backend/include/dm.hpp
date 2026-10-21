@@ -43,6 +43,7 @@ std::vector<uptr> players();
 uptr localPlayer();
 uptr character(uptr player);
 uptr localPlayerCharacter();
+uptr localPlayerCam();
 uptr humanoid(uptr character);
 
 }
@@ -174,6 +175,23 @@ std::vector<Frame> frames(uptr base);
 
 namespace overlay {
 
+int run();
+
+}
+
+namespace camera {
+
+using uptr = uintptr_t;
+
+bool aim(uptr cam, const visual::Vec3& point);
+
+}
+
+namespace aimbot {
+
+using uptr = uintptr_t;
+
+bool update(uptr base, uptr& target);
 int run();
 
 }

@@ -3,6 +3,9 @@
 #include <limits>
 #include "dm.hpp"
 
+// ofc this is wip and more shit will be added on in the future but for now, this is just a simple esp feature that draws boxes around players and shows their health and name with a skidded placeholder gui
+// -falrux
+
 namespace esp {
 
 namespace stabilization {

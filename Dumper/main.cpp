@@ -1,0 +1,64 @@
+#include "dm.hpp"
+#include <iostream>
+#include <charconv>
+
+static int number(const char* text) {
+    std::string value(text);
+    int out = 0;
+    auto result = std::from_chars(value.data(), value.data() + value.size(), out);
+    if (result.ec != std::errc{} || result.ptr != value.data() + value.size() || out <= 0)
+        throw std::runtime_error("couldn't find");
+    return out;
+}
+
+int main(int argc, char** argv) {
+    try {
+        pid_t pid = 0;
+        std::string output = "offsets.hpp";
+
+        for (int i = 1; i < argc; ++i) {
+            auto arg = std::string(argv[i]);
+
+            if (arg == "--pid" && i + 1 < argc) {
+                pid = number(argv[++i]);
+                continue;
+            }
+
+            if (arg == "--output" && i + 1 < argc) {
+                output = argv[++i];
+                continue;
+            }
+
+            if (arg == "--viewport" && i + 2 < argc) {
+                dump::width = number(argv[++i]);
+                dump::height = number(argv[++i]);
+                continue;
+            }
+
+            throw std::runtime_error("couldn't find");
+        }
+
+        dump::started = std::chrono::steady_clock::now();
+        std::cout << std::unitbuf;
+
+        if (!memory::attach(pid))
+            throw std::runtime_error("couldn't find");
+
+        gov::scan();
+        instance::scan();
+        visualengine::scan();
+        camera::scan();
+
+        auto hum = player::scan();
+        humanoid::scan(hum);
+        basepart::scan();
+
+        dump::save(output);
+        memory::close();
+        return 0;
+    } catch (const std::exception&) {
+        memory::close();
+        std::cerr << "couldn't find\n";
+        return 1;
+    }
+}

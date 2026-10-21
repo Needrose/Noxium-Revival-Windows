@@ -57,4 +57,8 @@ uptr localPlayerCharacter() {
     return character(player);
 }
 
+uptr localPlayerCam() {
+    return instance::findFirstChild(services::WorkspaceService(), "Camera");
+}
+
 }

@@ -183,7 +183,7 @@ bool box(uintptr_t player, uintptr_t character, uintptr_t humanoid,
     changed = changed || pose.humanoid != humanoid;
     changed = changed || pose.hrp != hrpInst;
     if (changed) {
-        // new character or respawn
+        // player prob respawned
         pose = {};
         pose.character = character;
         pose.humanoid = humanoid;

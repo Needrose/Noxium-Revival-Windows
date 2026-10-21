@@ -11,9 +11,10 @@ float frameWidth(void);
 float frameHeight(void);
 void drawFrames(NSRect bounds);
 
-static bool rbxWindow(pid_t pid, NSRect* out) {
+static bool rbxWindow(pid_t pid, NSRect* out, CGWindowID* id) {
     NSArray* windows = CFBridgingRelease(CGWindowListCopyWindowInfo(kCGWindowListOptionOnScreenOnly | kCGWindowListExcludeDesktopElements, kCGNullWindowID));
     CGRect best = CGRectZero;
+    CGWindowID bestId = kCGNullWindowID;
 
     for (NSDictionary* info in windows) {
         if ([info[(__bridge NSString*)kCGWindowOwnerPID] intValue] != pid)
@@ -26,7 +27,10 @@ static bool rbxWindow(pid_t pid, NSRect* out) {
             continue;
         }
         if (rect.size.width * rect.size.height > best.size.width * best.size.height)
+        {
             best = rect;
+            bestId = [info[(__bridge NSString*)kCGWindowNumber] unsignedIntValue];
+        }
     }
 
     if (best.size.width < 100 || best.size.height < 100)
@@ -37,6 +41,8 @@ static bool rbxWindow(pid_t pid, NSRect* out) {
         return false;
 
     *out = NSMakeRect(best.origin.x, NSMaxY(primary.frame) - CGRectGetMaxY(best), best.size.width, best.size.height);
+    if (id)
+        *id = bestId;
     return true;
 }
 
@@ -70,7 +76,8 @@ int start(uintptr_t base, pid_t pid) {
         [NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory];
 
         __block NSRect bounds = NSMakeRect(0, 0, 100, 100);
-        rbxWindow(pid, &bounds);
+        __block CGWindowID rbxId = kCGNullWindowID;
+        rbxWindow(pid, &bounds, &rbxId);
 
         Panel* panel = [[Panel alloc] initWithContentRect:bounds styleMask:NSWindowStyleMaskBorderless | NSWindowStyleMaskNonactivatingPanel backing:NSBackingStoreBuffered defer:NO];
         panel.opaque = NO;
@@ -78,7 +85,7 @@ int start(uintptr_t base, pid_t pid) {
         panel.hasShadow = NO;
         panel.ignoresMouseEvents = YES;
         panel.hidesOnDeactivate = NO;
-        panel.level = NSNormalWindowLevel + 1;
+        panel.level = NSNormalWindowLevel;
         panel.collectionBehavior = NSWindowCollectionBehaviorCanJoinAllSpaces | NSWindowCollectionBehaviorFullScreenAuxiliary | NSWindowCollectionBehaviorIgnoresCycle;
 
         View* view = [[View alloc] initWithFrame:panel.contentView.bounds];
@@ -86,18 +93,21 @@ int start(uintptr_t base, pid_t pid) {
         panel.contentView = view;
 
         NSTimer* timer = [NSTimer timerWithTimeInterval:1.0 / 60 repeats:YES block:^(NSTimer* timer) {
-            rbxWindow(pid, &bounds);
+            rbxWindow(pid, &bounds, &rbxId);
             updateFrames(base);
 
             NSRect content = bounds;
             if (frameWidth() > 0)
                 content.size.height = frameHeight() * bounds.size.width / frameWidth();
             [panel setFrame:content display:NO];
+            if (rbxId != kCGNullWindowID)
+                [panel orderWindow:NSWindowAbove relativeTo:(NSInteger)rbxId];
             [view setNeedsDisplay:YES];
         }];
 
         [[NSRunLoop mainRunLoop] addTimer:timer forMode:NSRunLoopCommonModes];
-        [panel orderFrontRegardless];
+        if (rbxId != kCGNullWindowID)
+            [panel orderWindow:NSWindowAbove relativeTo:(NSInteger)rbxId];
         fflush(stdout);
         [NSApp run];
         [timer invalidate];

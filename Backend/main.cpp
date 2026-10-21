@@ -7,6 +7,8 @@ int main(int argc, char* argv[]) {
 
     if (argc == 2 && std::string(argv[1]) == "--esp")
         return overlay::run();
+    if (argc == 2 && std::string(argv[1]) == "--aimbot")
+        return aimbot::run();
 
     memory::attach();
 
