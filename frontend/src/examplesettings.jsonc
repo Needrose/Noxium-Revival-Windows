@@ -8,7 +8,8 @@
         "window-scale": 1
     },
     
-
-    "window_tint": "default",
-    "font": "andale-mono"
+    "theming" : {
+        "theme": "default",
+        "accent_color": "#00ff00"
+    }
 }

@@ -17,11 +17,13 @@
         "height": 960,
         "minWidth": 1440,
         "minHeight": 960,
-        "maxWidth": 2160,
-        "maxHeight": 1440,
+        "maxWidth": 2880,
+        "maxHeight": 1920,
         "resizable": false,
         "decorations": false,
-        "transparent": false,
+        "transparent": true,
+        "shadow": false,
+
         "backgroundColor": "#0b0015"
       }
     ],

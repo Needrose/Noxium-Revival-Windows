@@ -1,11 +1,25 @@
 @import "tailwindcss";
 
+
 @theme {
-  --font-andale: "Andale Mono", AndaleMono, monospace;
+  --font-andale: "Andale Mono", AndaleMono;
+  --font-gsans-code: "Google Sans Code";
+  --font-jetbrains-mono: "JetBrains Mono";
+  --font-bytesized: "Bytesized";
 }
 
 * {
-  font-family: var(--font-andale);
+  font-family: var(--font-jetbrains-mono);
+  font-weight: 200;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+  overflow: hidden;
+}
+input, textarea, [contenteditable="true"] {
+  -webkit-user-select: text !important;
+  user-select: text !important;
 }
 
 main {
@@ -14,7 +28,6 @@ main {
   box-sizing: border-box;
   overflow: hidden;
 }
-
 
 @property --g-opacity-1 {
   syntax: '<number>';
@@ -39,6 +52,8 @@ main {
 .nav-button {
   background-image: linear-gradient(360deg, rgba(35, 0, 88, var(--g-opacity-1)) 0%, rgba(63, 3, 152, var(--g-opacity-2)) 62.23%, rgba(63, 3, 152, 0) 100%);
   transition: --g-opacity-1 0.175s ease-out, --g-opacity-2 0.175s ease-out;
+  outline: 0px solid transparent;
+  cursor: pointer;
 }
 
 
@@ -53,7 +68,6 @@ main {
   transition: width 0.175s ease-out;
 }
 
-
 img {
   pointer-events: none;
   user-select: none;
@@ -61,4 +75,5 @@ img {
 
 #bg {
   background: linear-gradient(360deg, #05000B 0%, #100022 100%);
+  border-image: linear-gradient(to top, #170A26, #441E6E) 1;
 }

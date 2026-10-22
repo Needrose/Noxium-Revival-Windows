@@ -5,6 +5,7 @@ import logo from "./assets/noxium-logo.svg";
 import { NavButton } from "./Components.jsx";
 import "./App.css";
 
+
 const navItems = [
   { id: "player", text: "PLAYER", },
   { id: "server", text: "SERVER", },
@@ -14,13 +15,15 @@ const navItems = [
   { id: "settings", text: "SETTINGS", }
 ];
 
+let currentTab = "player";
+
 function App() {
   const [activeTab, setActiveTab] = useState("player");
 
   return (
-    <main className="flex flex-col">
-      <div id="bg" className="h-dvh w-dvw">
-        <div className="flex flex-row w-full p-2.5 items-center gap-1">
+    <main className="flex flex-col h-dvh">
+      <div id="bg" className="h-full w-full border-4 border-transparent">
+        <div data-tauri-drag-region className="flex flex-row w-full p-2.5 items-center gap-1">
           <img src={logo} className="aspect-square size-16.5"/>
           <div className="flex flex-row h-full px-2.5">
             {navItems.map((item) => (
@@ -29,14 +32,18 @@ function App() {
                 id={item.id}
                 text={item.text}
                 className={`btn ${activeTab === item.id ? 'active' : 'inactive'}`}
-                onClick={() => setActiveTab(item.id)}
+                onClick={() => {
+                  setActiveTab(item.id);
+                  currentTab = item.id;
+                }}
               /></div>
             ))}
           </div>
         </div>
       </div>
     </main>
-  );
+  );  
 }
 
+console.log(currentTab);
 export default App;
