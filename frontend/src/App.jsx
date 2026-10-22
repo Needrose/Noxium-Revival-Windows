@@ -6,15 +6,17 @@ import { NavButton } from "./Components.jsx";
 import "./App.css";
 
 const navItems = [
-  { id: "player", text: "PLAYER" },
-  { id: "server", text: "SERVER" },
-  { id: "visual", text: "VISUAL" },
-  { id: "aimbot", text: "AIMBOT" },
-  { id: "explorer", text: "EXPLORER" },
-  { id: "settings", text: "SETTINGS" }
+  { id: "player", text: "PLAYER", },
+  { id: "server", text: "SERVER", },
+  { id: "visual", text: "VISUAL", },
+  { id: "aimbot", text: "AIMBOT", },
+  { id: "explorer", text: "EXPLORER", },
+  { id: "settings", text: "SETTINGS", }
 ];
 
 function App() {
+  const [activeTab, setActiveTab] = useState("player");
+
   return (
     <main className="flex flex-col">
       <div id="bg" className="h-dvh w-dvw">
@@ -26,7 +28,8 @@ function App() {
                 key={item.id}
                 id={item.id}
                 text={item.text}
-                onClick={() => console.log(`clicked ${item.text} big bro`)}
+                className={`btn ${activeTab === item.id ? 'active' : 'inactive'}`}
+                onClick={() => setActiveTab(item.id)}
               /></div>
             ))}
           </div>
