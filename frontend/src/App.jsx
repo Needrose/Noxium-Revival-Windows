@@ -22,10 +22,10 @@ function App() {
 
   return (
     <main className="flex flex-col h-dvh">
-      <div id="bg" className="h-full w-full border-4 border-transparent">
+      <div id="bg" className="h-full w-full border-4 border-transparent flex flex-col gap-1">
         <div data-tauri-drag-region className="flex flex-row w-full p-2.5 items-center gap-1">
           <img src={logo} className="aspect-square size-16.5"/>
-          <div className="flex flex-row h-full px-.5">
+          <div className="flex flex-row px-.5 h-fit">
             {navItems.map((item) => (
               <div className="flex"><NavButton
                 key={item.id}
@@ -40,9 +40,7 @@ function App() {
             ))}
           </div>
         </div>
-        <div className="p-4 h-1 w-full">
-          <div className="h-full w-full border border-white"></div>
-        </div>
+          <div className="h-1 w-full bg-[radial-gradient(50%_50%_at_50%_50%,#370065_0%,rgba(62,0,115,0.80)_30.12%,rgba(68,0,125,0)_110%)]"></div>
       </div>
     </main>
   );  
