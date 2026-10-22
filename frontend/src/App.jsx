@@ -15,8 +15,6 @@ const navItems = [
   { id: "settings", text: "SETTINGS", }
 ];
 
-let currentTab = "player";
-
 function App() {
   const [activeTab, setActiveTab] = useState("player");
 
@@ -32,19 +30,15 @@ function App() {
                 id={item.id}
                 text={item.text}
                 className={`btn ${activeTab === item.id ? 'active' : 'inactive'}`}
-                onClick={() => {
-                  setActiveTab(item.id);
-                  currentTab = item.id;
-                }}
+                onClick={() => {setActiveTab(item.id);}}
               /></div>
             ))}
           </div>
         </div>
-          <div className="h-1 w-full bg-[radial-gradient(50%_50%_at_50%_50%,#370065_0%,rgba(62,0,115,0.80)_30.12%,rgba(68,0,125,0)_110%)]"></div>
+          <div className="h-1 w-full bg-[radial-gradient(50%_50%_at_50%_50%,#370065_0%,rgba(62,0,115,0.80)_30.12%,rgba(68,0,125,0)_105%)]"></div>
       </div>
     </main>
   );  
 }
 
-console.log(currentTab);
 export default App;
