@@ -6,11 +6,15 @@
   --font-gsans-code: "Google Sans Code";
   --font-jetbrains-mono: "JetBrains Mono";
   --font-bytesized: "Bytesized";
+  --font-overpass: "Overpass Mono";
+  --font-dm: "DM Mono";
+  --font-fira: "Fira Mono";
+  --font-oxygen: "Oxygen Mono"
 }
 
 * {
-  font-family: var(--font-jetbrains-mono);
-  font-weight: 200;
+  font-family: var(--font-fira);
+  font-weight: 100;
   -webkit-user-select: none;
   overflow: hidden;
 }

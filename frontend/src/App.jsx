@@ -25,7 +25,7 @@ function App() {
       <div id="bg" className="h-full w-full border-4 border-transparent">
         <div data-tauri-drag-region className="flex flex-row w-full p-2.5 items-center gap-1">
           <img src={logo} className="aspect-square size-16.5"/>
-          <div className="flex flex-row h-full px-2.5">
+          <div className="flex flex-row h-full px-.5">
             {navItems.map((item) => (
               <div className="flex"><NavButton
                 key={item.id}
