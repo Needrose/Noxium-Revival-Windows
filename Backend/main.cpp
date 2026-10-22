@@ -9,6 +9,8 @@ int main(int argc, char* argv[]) {
         return overlay::run();
     if (argc == 2 && std::string(argv[1]) == "--aimbot")
         return aimbot::run();
+    if (argc == 2 && std::string(argv[1]) == "--fly")
+        return fly::run();
 
     memory::attach();
 

@@ -195,3 +195,13 @@ bool update(uptr base, uptr& target);
 int run();
 
 }
+
+namespace fly {
+
+using uptr = uintptr_t;
+
+void reset();
+bool update(float x, float y, float z);
+int run();
+
+}

@@ -2,7 +2,6 @@
 #include <array>
 #include <cmath>
 #include <algorithm>
-#include <iostream>
 
 namespace basepart {
 
@@ -81,6 +80,43 @@ void scan() {
     dump::add("BasePart::Primitive", result.field);
     dump::add("Primitive::Position", result.pos);
     dump::add("Primitive::Size", result.size);
+
+    auto posPrim = memory::read<uptr>(pos + result.field);
+    auto sizePrim = memory::read<uptr>(size + result.field);
+    auto rotationPrim = memory::read<uptr>(rotation + result.field);
+    auto transparentPrim = memory::read<uptr>(transparent + result.field);
+    uptr flags = 0;
+    uint8_t anchored = 0;
+    uint8_t collide = 0;
+
+    for (uptr off = 0x100; off < 0x800; ++off) {
+        auto a = memory::read<uint8_t>(posPrim + off);
+        auto b = memory::read<uint8_t>(sizePrim + off);
+        auto c = memory::read<uint8_t>(rotationPrim + off);
+        auto d = memory::read<uint8_t>(transparentPrim + off);
+
+        for (uint8_t mask = 1; mask; mask <<= 1) {
+            if ((a & mask) && (b & mask) && (c & mask) && !(d & mask))
+                anchored = mask;
+            if ((a & mask) && !(b & mask) && (c & mask) && (d & mask))
+                collide = mask;
+        }
+
+        if (anchored && collide) {
+            flags = off;
+            break;
+        }
+
+        anchored = 0;
+        collide = 0;
+    }
+
+    if (!flags)
+        throw std::runtime_error("couldn't find");
+
+    dump::add("Primitive::Flags", flags);
+    dump::add("PrimitiveFlags::Anchored", anchored);
+    dump::add("PrimitiveFlags::CanCollide", collide);
 
     auto prim = memory::read<uptr>(rotation + result.field);
     std::vector<uptr> rotations;

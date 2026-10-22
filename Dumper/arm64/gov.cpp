@@ -98,7 +98,7 @@ void scan() {
     dump::fake = chain.fake;
     instance::layout = chain.layout;
     dump::add("FakeDataModel::Pointer", chain.slot);
-    dump::add("RealDataModel::Pointer", chain.offset);
+    dump::add("FakeDataModel::RealDataModel", chain.offset);
 
     if (engines.size() != 1)
         throw std::runtime_error("couldn't find");
