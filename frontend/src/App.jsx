@@ -40,6 +40,9 @@ function App() {
             ))}
           </div>
         </div>
+        <div className="p-4 h-1 w-full">
+          <div className="h-full w-full border border-white"></div>
+        </div>
       </div>
     </main>
   );  
