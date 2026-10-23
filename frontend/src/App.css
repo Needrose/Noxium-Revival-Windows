@@ -78,3 +78,7 @@ img {
   background: linear-gradient(360deg, #05000B 0%, #100022 100%);
   border-image: linear-gradient(to top, #170A26, #441E6E) 1;
 }
+
+.nox-border {
+  border-image: linear-gradient(to bottom, #741CBB 0%, #25083C 100%) 1;
+}
