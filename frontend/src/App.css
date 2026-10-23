@@ -13,7 +13,7 @@
 }
 
 * {
-  font-family: var(--font-fira);
+  font-family: var(--font-jetbrains-mono);
   font-weight: 0;
   color: #fff;
   -webkit-user-select: none;
@@ -83,4 +83,16 @@ img {
 
 .nox-border {
   border-image: linear-gradient(to bottom, #741CBB 0%, #25083C 100%) 1;
+}
+
+.nox-toggle {
+  transition: colors 0.15s ease-out;
+}
+
+.tinactive {
+  background: none;
+}
+
+.tactive {
+  background: #1E0739;
 }
