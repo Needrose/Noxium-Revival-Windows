@@ -9,6 +9,7 @@
     },
 
     "aimbot": {
+        "enabled": false,
         "trigger": 0 // Left Mouse
     },
 
