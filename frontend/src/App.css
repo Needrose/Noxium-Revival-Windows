@@ -14,9 +14,11 @@
 
 * {
   font-family: var(--font-fira);
-  font-weight: 100;
+  font-weight: 0;
+  color: #fff;
   -webkit-user-select: none;
   overflow: hidden;
+  -webkit-font-smoothing: antialiased;
 }
 input, textarea, [contenteditable="true"] {
   -webkit-user-select: text !important;
