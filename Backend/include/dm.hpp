@@ -3,8 +3,49 @@
 #include <string>
 #include <vector>
 #include <cstdint>
+#include <initializer_list>
 #include <mach/mach.h>
 #include "offsets.hpp"
+
+namespace config {
+
+struct Data {
+    bool esp;
+    bool stabilizer;
+    bool smoothing;
+
+    bool aimbot;
+    int aimbotTrigger;
+
+    bool fly;
+    float flySpeed;
+    int flyForward;
+    int flyLeft;
+    int flyBackward;
+    int flyRight;
+    int flyUp;
+    int flyDown;
+
+    bool walkspeed;
+    float walkspeedSpeed;
+};
+
+extern Data settings;
+
+Data load(const std::string& path);
+
+}
+
+namespace features {
+
+struct Feature {
+    bool enabled;
+    int (*run)(bool);
+};
+
+int run(std::initializer_list<Feature> features);
+
+}
 
 namespace memory {
 
@@ -128,26 +169,24 @@ uptr walk(uptr inst, const std::string& path);
 
 }
 
-namespace modules {
+namespace humanoid {
+
+int run(bool background = false);
+
+}
+
+namespace walkspeed {
 
 using uptr = uintptr_t;
 
-float walkspeed(uptr humanoid);
-bool walkspeed(uptr humanoid, float speed);
+float get(uptr inst);
+bool set(uptr inst, float speed);
 
 }
 
 namespace esp {
 
 using uptr = uintptr_t;
-
-struct Settings {
-    bool stabilizer = true;
-    float smoothing = 0.35f;
-    float snapDistance = 8.0f;
-    float idleSpeed = 0.5f;
-    int idleFrames = 6;
-};
 
 struct Rect {
     float x = 0;
@@ -166,8 +205,6 @@ struct Frame {
     bool visible = false;
 };
 
-extern Settings settings;
-
 bool partBox(const basepart::Data& part, const visual::State& state, Rect& out);
 std::vector<Frame> frames(uptr base);
 
@@ -175,7 +212,7 @@ std::vector<Frame> frames(uptr base);
 
 namespace overlay {
 
-int run();
+int run(bool background = false);
 
 }
 
@@ -192,7 +229,7 @@ namespace aimbot {
 using uptr = uintptr_t;
 
 bool update(uptr base, uptr& target);
-int run();
+int run(bool background = false);
 
 }
 
@@ -202,6 +239,6 @@ using uptr = uintptr_t;
 
 void reset();
 bool update(float x, float y, float z);
-int run();
+int run(bool background = false);
 
 }

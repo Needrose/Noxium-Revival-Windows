@@ -2,8 +2,6 @@
 #include <chrono>
 #include <cmath>
 
-auto speed = 40.0f; // changeable in the ui later ofc
-
 namespace fly {
 
 static uptr primitive = 0;
@@ -62,9 +60,9 @@ bool update(float x, float y, float z) {
     };
 
     if (unit(velocity)) {
-        velocity.x *= speed;
-        velocity.y *= speed;
-        velocity.z *= speed;
+        velocity.x *= config::settings.flySpeed;
+        velocity.y *= config::settings.flySpeed;
+        velocity.z *= config::settings.flySpeed;
     }
 
     return memory::write(primitive + Offsets::Primitive::AssemblyLinearVelocity, velocity);

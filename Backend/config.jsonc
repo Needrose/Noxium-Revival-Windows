@@ -1,0 +1,31 @@
+// temporary config until the ui is done
+// for keycodes: https://eastmanreference.com/complete-list-of-applescript-key-codes
+
+{
+    "esp": {
+        "enabled": false,
+        "stabilizer": true,
+        "smoothing": true
+    },
+
+    "aimbot": {
+        "trigger": 0 // Left Mouse
+    },
+
+    "fly": {
+        "enabled": true,
+        "speed": 40.0,
+        "forward": 13, // W
+        "left": 0, // A
+        "back": 1, // S
+        "right": 2, // D
+        "up": 49, // SPACE
+        "down": 59 // CTRL
+    },
+
+    "walkspeed": { //
+        "enabled": false,
+        "speed": 167.6
+    }
+}
+

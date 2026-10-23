@@ -76,7 +76,7 @@ static bool idle(uintptr_t hrp) {
         return false;
 
     float speed = velocity.x * velocity.x + velocity.y * velocity.y + velocity.z * velocity.z;
-    float limit = std::max(settings.idleSpeed, 0.0f);
+    constexpr float limit = 0.5f;
     return std::isfinite(speed) && speed <= limit * limit;
 }
 
@@ -115,6 +115,9 @@ static bool capture(uintptr_t character, uintptr_t humanoid, uintptr_t hrpInst,
 }
 
 static void smoothenHrp(Pose& pose, basepart::Data& hrp) {
+    if (!config::settings.smoothing)
+        return;
+
     if (!pose.gotHrpPos) {
         pose.hrpPos = hrp.pos;
         pose.gotHrpPos = true;
@@ -127,13 +130,13 @@ static void smoothenHrp(Pose& pose, basepart::Data& hrp) {
         hrp.pos.z - pose.hrpPos.z
     };
     float distance = change.x * change.x + change.y * change.y + change.z * change.z;
-    float snap = std::max(settings.snapDistance, 0.0f);
+    constexpr float snap = 8.0f;
     if (!std::isfinite(distance) || distance > snap * snap) {
         pose.hrpPos = hrp.pos;
         return;
     }
 
-    float smoothing = std::clamp(settings.smoothing, 0.0f, 0.95f);
+    constexpr float smoothing = 0.35f;
     float follow = 1.0f - smoothing;
     pose.hrpPos.x += change.x * follow;
     pose.hrpPos.y += change.y * follow;
@@ -196,7 +199,7 @@ bool box(uintptr_t player, uintptr_t character, uintptr_t humanoid,
         else
             pose.idleTicks = 0;
 
-        if (pose.idleTicks >= std::max(settings.idleFrames, 1))
+        if (pose.idleTicks >= 6)
             capture(character, humanoid, hrpInst, type, hrp, pose);
     }
     if (!pose.ready)

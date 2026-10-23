@@ -30,19 +30,17 @@ static void quit(int) {
     running = 0;
 }
 
-int run() {
-    if (!memory::attach())
-        return 1;
-
+int run(bool background) {
     pid_t pid = 0;
     if (pid_for_task(memory::machTask(), &pid) != KERN_SUCCESS)
         return 1;
 
     bool focused = false;
     auto nextCheck = std::chrono::steady_clock::time_point{};
-    std::signal(SIGINT, quit);
+    if (!background)
+        std::signal(SIGINT, quit);
 
-    while (running) {
+    while (background || running) {
         auto now = std::chrono::steady_clock::now();
         if (now >= nextCheck) {
             focused = frontProcess() == pid;
@@ -51,12 +49,12 @@ int run() {
 
         // these will be changeable keybinds later in the ui
         bool keys[] = { // https://eastmanreference.com/complete-list-of-applescript-key-codes
-            focused && key(13), // W
-            focused && key(0), // A
-            focused && key(1), // S
-            focused && key(2), // D
-            focused && key(49), // SPACE
-            focused && key(59) // CTRL
+            focused && key(config::settings.flyForward),
+            focused && key(config::settings.flyLeft),
+            focused && key(config::settings.flyBackward),
+            focused && key(config::settings.flyRight),
+            focused && key(config::settings.flyUp),
+            focused && key(config::settings.flyDown)
         };
 
         float x = keys[3] - keys[1];

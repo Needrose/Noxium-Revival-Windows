@@ -16,8 +16,6 @@ void clear();
 
 }
 
-Settings settings;
-
 bool partBox(const basepart::Data& part, const visual::State& state, Rect& out) {
     float left = std::numeric_limits<float>::max();
     float top = left;
@@ -102,7 +100,7 @@ static Frame playerFrame(uintptr_t player, const visual::State& state) {
     out.height = state.height;
 
     bool gotBox = false;
-    if (settings.stabilizer)
+    if (config::settings.stabilizer)
         gotBox = stabilization::box(player, character, humanoid, rigType, state, out.box);
     // this uses the normal box until the stablized one is ready
     if (!gotBox)
@@ -141,7 +139,7 @@ static Frame playerFrame(uintptr_t player, const visual::State& state) {
 std::vector<Frame> frames(uptr base) {
     std::vector<Frame> out;
 
-    if (!settings.stabilizer)
+    if (!config::settings.stabilizer)
         stabilization::clear();
 
     visual::State state{};

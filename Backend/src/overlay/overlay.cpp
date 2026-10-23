@@ -4,9 +4,7 @@ extern "C" int start(uintptr_t base, pid_t pid);
 
 namespace overlay {
 
-int run() {
-    memory::attach();
-
+int run(bool) {
     auto base = memory::base();
     pid_t pid = 0;
     pid_for_task(memory::machTask(), &pid);

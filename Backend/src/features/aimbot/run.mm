@@ -4,10 +4,7 @@
 
 namespace aimbot {
 
-int run() {
-    if (!memory::attach())
-        return 1;
-
+int run(bool) {
     auto base = memory::base();
     pid_t pid = 0;
     if (!base || pid_for_task(memory::machTask(), &pid) != KERN_SUCCESS)
@@ -19,9 +16,10 @@ int run() {
         @autoreleasepool {
             [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.008]];
             auto app = [NSWorkspace sharedWorkspace].frontmostApplication;
-            bool held = CGEventSourceButtonState(kCGEventSourceStateCombinedSessionState, kCGMouseButtonLeft);
+            auto button = static_cast<CGMouseButton>(config::settings.aimbotTrigger);
+            bool held = CGEventSourceButtonState(kCGEventSourceStateCombinedSessionState, button);
 
-            // if left click is being held down, then we will continue to aim at the targetted players head until released
+            // if the trigger keybind is being held down, then we will continue to aim at the targetted players head until released
             if (app.processIdentifier == pid && held)
                 update(base, target);
             else
