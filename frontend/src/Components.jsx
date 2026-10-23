@@ -11,8 +11,8 @@ export function NavButton({id, text, onClick, className}) {
 
 export function Toggle({id, onClick, text}) {
   return (
-    <div className="flex flex-row cursor-pointer" id={id}>
-      <p></p>
+    <div className="flex flex-row cursor-pointer" onClick={onClick} id={id}>
+      <p>{text}</p>
       <div className="h-7 w-7 border-3 border-transparent nox-border"/>
     </div>
   );
