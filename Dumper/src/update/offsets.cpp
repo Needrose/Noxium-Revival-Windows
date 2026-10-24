@@ -23,7 +23,7 @@ std::chrono::steady_clock::time_point started;
 static void replace(std::string& text, const std::string& from, const std::string& to) {
     auto at = text.find(from);
     if (at == std::string::npos)
-        throw std::runtime_error("couldn't find");
+        couldntFind();
 
     text.replace(at, from.size(), to);
 }
@@ -32,7 +32,7 @@ static void replace(std::string& text, const std::string& from, const std::strin
 static std::string intro() {
     std::ifstream file(INTRO);
     if (!file)
-        throw std::runtime_error("couldn't find");
+        couldntFind();
 
     std::string text((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
     auto architecture = std::string(arch::name());
@@ -69,7 +69,7 @@ void add(const std::string& key, intptr_t value) {
 
 uptr one(const std::vector<uptr>& values) {
     if (values.size() != 1)
-        throw std::runtime_error("couldn't find");
+        couldntFind();
     return values.front();
 }
 
@@ -87,14 +87,14 @@ std::vector<uptr> matches(uptr object, const void* value, size_t size, size_t li
 
 void save(const std::string& path) {
     if (memory::read<uptr>(memory::base() + fields.at("FakeDataModel::Pointer")) != fake || memory::read<uptr>(fake + fields.at("FakeDataModel::RealDataModel")) != game)
-        throw std::runtime_error("couldn't find");
+        couldntFind();
     if (memory::read<uptr>(memory::base() + fields.at("VisualEngine::Pointer")) != engine)
-        throw std::runtime_error("couldn't find");
+        couldntFind();
 
     auto temp = path + ".tmp";
     std::ofstream out(temp, std::ios::trunc);
     if (!out)
-        throw std::runtime_error("couldn't find");
+        couldntFind();
 
     out << intro();
     out << "\n#pragma once\n\n#include <cstdint>\n\nnamespace Offsets {\n";
@@ -124,7 +124,7 @@ void save(const std::string& path) {
 
     if (!out) {
         std::filesystem::remove(temp);
-        throw std::runtime_error("couldn't find");
+        couldntFind();
     }
 
     std::filesystem::rename(temp, path);

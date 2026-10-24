@@ -123,6 +123,12 @@ namespace basepart {
 
 using uptr = uintptr_t;
 
+struct Primitive {
+    uptr field;
+    uptr pos;
+    uptr size;
+};
+
 void scan();
 
 }
@@ -151,6 +157,12 @@ namespace dump {
 
 using uptr = uintptr_t;
 
+struct Vec3 {
+    float x;
+    float y;
+    float z;
+};
+
 extern uptr game;
 extern uptr engine;
 extern uptr fake;
@@ -159,6 +171,13 @@ extern int height;
 extern std::chrono::steady_clock::time_point started;
 
 std::string version();
+[[noreturn]] void couldntFind();
+uptr property(const std::string& name);
+uptr number(uptr object, float value, size_t limit = 0x1000); // float
+uptr number(uptr object, int value, size_t limit = 0x1000); // int
+uptr pointer(uptr object, uptr value, size_t limit = 0x1000);
+uptr vector(uptr object, Vec3 value, size_t limit = 0x1000);
+uptr string(uptr object, const std::string& value, size_t limit = 0x1000);
 void add(const std::string& key, intptr_t value);
 void save(const std::string& path);
 std::vector<uptr> matches(uptr inst, const void* value, size_t size, size_t limit, size_t step = 4);

@@ -7,7 +7,7 @@ static int number(const char* text) {
     int out = 0;
     auto result = std::from_chars(value.data(), value.data() + value.size(), out);
     if (result.ec != std::errc{} || result.ptr != value.data() + value.size() || out <= 0)
-        throw std::runtime_error("couldn't find");
+        dump::couldntFind();
     return out;
 }
 
@@ -35,14 +35,14 @@ int main(int argc, char** argv) {
                 continue;
             }
 
-            throw std::runtime_error("couldn't find");
+            dump::couldntFind();
         }
 
         dump::started = std::chrono::steady_clock::now();
         std::cout << std::unitbuf;
 
         if (!memory::attach(pid))
-            throw std::runtime_error("couldn't find");
+            dump::couldntFind();
 
         gov::scan();
         instance::scan();

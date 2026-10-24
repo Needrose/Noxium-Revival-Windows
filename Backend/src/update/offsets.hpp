@@ -10,9 +10,9 @@ ___________________________________________
      ⠀⠈⠣⣀⡀⠀⠀⠀⠀⠀⣆⠀⣀⣠⣴⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡇⠀      =======
      ⠀⠀⠀⣳⠀⠀⠀⡴⠞⢲⡗⠀⠈⣻⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡇⠀      =======   version-3b0126187faf4c64 (ARM64)
      ⢰⠳⠚⠁⠊⢰⠛⠣⠀⠘⠀⠐⠛⠛⠻⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣧⡀      =======
-     ⢸⠀⠀⠀⠀⠘⠦⢼⡆⠀⠀⠀⠀⣀⣠⣜⢿⣿⣿⣿⣿⣶⣿⣿⣿⣿⣧⠀      =======   Total Dumped Offsets: 35
-     ⠈⠳⠤⢴⠀⡴⠤⠞⣀⡤⠐⠀⠉⠀⠀⣸⠖⢩⣾⣶⣿⣿⣿⣷⠈⠁⠈⠁      =======   Dumped At: 18:58 10/21/26 (CDT)
-     ⠀⠀⠀⠈⠳⣇⣴⣾⣧⢄⠀⠀⢀⡠⠈⠁⠀⣾⢻⣿⣿⣿⣿⣿⡇⠀⠀⠀      =======   Dumped in: 3.29s
+     ⢸⠀⠀⠀⠀⠘⠦⢼⡆⠀⠀⠀⠀⣀⣠⣜⢿⣿⣿⣿⣿⣶⣿⣿⣿⣿⣧⠀      =======   Total Dumped Offsets: 63
+     ⠈⠳⠤⢴⠀⡴⠤⠞⣀⡤⠐⠀⠉⠀⠀⣸⠖⢩⣾⣶⣿⣿⣿⣷⠈⠁⠈⠁      =======   Dumped At: 22:24 10/23/26 (CDT)
+     ⠀⠀⠀⠈⠳⣇⣴⣾⣧⢄⠀⠀⢀⡠⠈⠁⠀⣾⢻⣿⣿⣿⣿⣿⡇⠀⠀⠀      =======   Dumped in: 12.23s
      ⠀⠀⠀⠀⠀⠀⠳⣿⣿⣷⣀⠄⠈⠀⠀⠀⠘⠁⠸⣿⣿⣿⣿⡏⠃⠀⠀⠀      =======
      ⠀⠀⠀⠀⠀⠀⠀⠙⠿⠝⠁⠀⠀⠀⠀⠀⠀⠀⠀⠋⠉⠙⢿⡧⠀⠀⠀⠀      =========================================================
      ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠃⠀⠀⠀⠀      =========================================================
@@ -45,9 +45,37 @@ namespace Offsets {
     }
 
     namespace Humanoid {
+        inline constexpr uintptr_t AutoJumpEnabled = 0x1b8;
+        inline constexpr uintptr_t AutoRotate = 0x1b9;
+        inline constexpr uintptr_t AutomaticScalingEnabled = 0x1ba;
+        inline constexpr uintptr_t BreakJointsOnDeath = 0x1bb;
+        inline constexpr uintptr_t CameraOffset = 0x100;
+        inline constexpr uintptr_t DisplayDistanceType = 0x164;
+        inline constexpr uintptr_t DisplayName = 0xa0;
+        inline constexpr uintptr_t EvaluateStateMachine = 0x1bc;
+        inline constexpr uintptr_t FloorMaterial = 0x168;
         inline constexpr uintptr_t Health = 0x174;
+        inline constexpr uintptr_t HealthDisplayDistance = 0x16c;
+        inline constexpr uintptr_t HealthDisplayType = 0x170;
+        inline constexpr uintptr_t HipHeight = 0x178;
+        inline constexpr uintptr_t Jump = 0x1bf;
+        inline constexpr uintptr_t JumpHeight = 0x184;
+        inline constexpr uintptr_t JumpPower = 0x188;
         inline constexpr uintptr_t MaxHealth = 0x18c;
+        inline constexpr uintptr_t MaxSlopeAngle = 0x190;
+        inline constexpr uintptr_t MoveDirection = 0x124;
+        inline constexpr uintptr_t MoveToPart = 0xf0;
+        inline constexpr uintptr_t MoveToPoint = 0x148;
+        inline constexpr uintptr_t NameDisplayDistance = 0x194;
+        inline constexpr uintptr_t NameOcclusion = 0x198;
+        inline constexpr uintptr_t PlatformStand = 0x1c1;
+        inline constexpr uintptr_t RequiresNeck = 0x1c2;
         inline constexpr uintptr_t RigType = 0x1a4;
+        inline constexpr uintptr_t RootPart = 0xd0;
+        inline constexpr uintptr_t SeatPart = 0xe0;
+        inline constexpr uintptr_t Sit = 0x1c3;
+        inline constexpr uintptr_t TargetPoint = 0x130;
+        inline constexpr uintptr_t UseJumpPower = 0x1c5;
         inline constexpr uintptr_t Walkspeed = 0x1b4;
         inline constexpr uintptr_t WalkspeedCheck = 0x38c;
     }
@@ -74,15 +102,15 @@ namespace Offsets {
     namespace Primitive {
         inline constexpr uintptr_t AssemblyLinearVelocity = 0xe0;
         inline constexpr uintptr_t CFrame = 0xb0;
-        inline constexpr uintptr_t Flags = 0x1be;
+        inline constexpr uintptr_t Flags = 0x150;
         inline constexpr uintptr_t Position = 0xd4;
         inline constexpr uintptr_t Rotation = 0xb0;
         inline constexpr uintptr_t Size = 0x1c4;
     }
 
     namespace PrimitiveFlags {
-        inline constexpr uintptr_t Anchored = 0x2;
-        inline constexpr uintptr_t CanCollide = 0x8;
+        inline constexpr uintptr_t Anchored = 0x40;
+        inline constexpr uintptr_t CanCollide = 0x1;
     }
 
     namespace VisualEngine {

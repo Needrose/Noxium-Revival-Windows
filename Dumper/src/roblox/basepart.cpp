@@ -9,7 +9,7 @@ static bool near(float a, float b, float tolerance = 0.002f) {
     return std::isfinite(a) && std::abs(a - b) <= tolerance;
 }
 
-static std::vector<uptr> vectorFields(uptr object, std::array<float, 3> value) {
+static std::vector<uptr> vectors(uptr object, std::array<float, 3> value) {
     std::vector<uptr> out;
 
     for (uptr off = 0; off + sizeof(value) <= 0x800; off += 4) {
@@ -23,21 +23,8 @@ static std::vector<uptr> vectorFields(uptr object, std::array<float, 3> value) {
     return out;
 }
 
-void scan() {
-    auto workspace = services::WorkspaceService();
-    auto pos = instance::findFirstChild(workspace, "Position");
-    auto size = instance::findFirstChild(workspace, "Size");
-    auto rotation = instance::findFirstChild(workspace, "Rotation");
-    auto velocity = instance::findFirstChild(workspace, "Velocity");
-    auto transparent = instance::findFirstChild(workspace, "67");
-
-    struct Pair {
-        uptr field;
-        uptr pos;
-        uptr size;
-    };
-
-    std::vector<Pair> found;
+static Primitive primitive(uptr pos, uptr size) {
+    std::vector<Primitive> found;
     memory::cache(true);
 
     for (uptr off = 0x80; off < 0x400; off += 8) {
@@ -47,90 +34,79 @@ void scan() {
         if (!memory::valid(a) || !memory::valid(b) || a == b)
             continue;
 
-        auto positions = vectorFields(a, {255.0f, 84.7f, -255.0f});
+        auto positions = vectors(a, {255.0f, 84.7f, -255.0f});
         if (positions.empty())
             continue;
 
-        auto sizes = vectorFields(b, {77.1f, 4.2f, 99.0f});
+        auto sizes = vectors(b, {77.1f, 4.2f, 99.0f});
         for (auto p : positions) {
             for (auto s : sizes)
                 found.push_back({off, p, s});
         }
     }
+
     memory::cache(false);
 
     if (found.size() > 1) {
         auto first = found.front();
         auto live = first;
         bool same = true;
-        for (auto pair : found) {
-            if (pair.field != first.field || pair.size != first.size)
+
+        for (auto value : found) {
+            if (value.field != first.field || value.size != first.size)
                 same = false;
-            if (pair.pos < live.pos)
-                live = pair;
+            if (value.pos < live.pos)
+                live = value;
         }
+
         if (same)
             found = {live};
     }
-    if (found.size() != 1) {
-        throw std::runtime_error("couldn't find");
-    }
 
-    auto result = found.front();
-    dump::add("BasePart::Primitive", result.field);
-    dump::add("Primitive::Position", result.pos);
-    dump::add("Primitive::Size", result.size);
+    if (found.size() != 1)
+        dump::couldntFind();
+    return found.front();
+}
 
-    auto posPrim = memory::read<uptr>(pos + result.field);
-    auto sizePrim = memory::read<uptr>(size + result.field);
-    auto rotationPrim = memory::read<uptr>(rotation + result.field);
-    auto transparentPrim = memory::read<uptr>(transparent + result.field);
-    uptr flags = 0;
-    uint8_t anchored = 0;
-    uint8_t collide = 0;
-
-    for (uptr off = 0x100; off < 0x800; ++off) {
-        auto a = memory::read<uint8_t>(posPrim + off);
-        auto b = memory::read<uint8_t>(sizePrim + off);
-        auto c = memory::read<uint8_t>(rotationPrim + off);
-        auto d = memory::read<uint8_t>(transparentPrim + off);
+static uptr flags(uptr a, uptr b, uptr c, uptr d, uint8_t& anchored, uint8_t& collide) {
+    for (uptr off = 0x100; off < 0x800; off++) {
+        auto first = memory::read<uint8_t>(a + off);
+        auto second = memory::read<uint8_t>(b + off);
+        auto third = memory::read<uint8_t>(c + off);
+        auto fourth = memory::read<uint8_t>(d + off);
 
         for (uint8_t mask = 1; mask; mask <<= 1) {
-            if ((a & mask) && (b & mask) && (c & mask) && !(d & mask))
+            if ((first & mask) && (second & mask) && (third & mask) && !(fourth & mask))
                 anchored = mask;
-            if ((a & mask) && !(b & mask) && (c & mask) && (d & mask))
+            if ((first & mask) && !(second & mask) && (third & mask) && (fourth & mask))
                 collide = mask;
         }
 
-        if (anchored && collide) {
-            flags = off;
-            break;
-        }
+        if (anchored && collide)
+            return off;
 
         anchored = 0;
         collide = 0;
     }
 
-    if (!flags)
-        throw std::runtime_error("couldn't find");
+    dump::couldntFind();
+}
 
-    dump::add("Primitive::Flags", flags);
-    dump::add("PrimitiveFlags::Anchored", anchored);
-    dump::add("PrimitiveFlags::CanCollide", collide);
+static uptr rotation(uptr prim, uptr position) {
+    std::vector<uptr> found;
 
-    auto prim = memory::read<uptr>(rotation + result.field);
-    std::vector<uptr> rotations;
     for (uptr off = 0; off + 36 <= 0x800; off += 4) {
-        if (off + 36 != result.pos)
+        if (off + 36 != position)
             continue;
+
         float m[9];
         if (!memory::read(prim + off, m, sizeof(m)))
             continue;
 
         bool valid = true;
-        for (int row = 0; row < 3; ++row) {
+        for (int row = 0; row < 3; row++) {
             float norm = 0;
-            for (int col = 0; col < 3; ++col)
+            for (int col = 0; col < 3; col++)
                 norm += m[row * 3 + col] * m[row * 3 + col];
             valid &= near(norm, 1, 0.001f);
         }
@@ -142,51 +118,89 @@ void scan() {
         float y = std::asin(std::clamp(m[6], -1.0f, 1.0f)) * degrees;
         float z = std::atan2(-m[3], m[0]) * degrees;
         if (near(x, -78.81f, 0.1f) && near(y, 16.93f, 0.1f) && near(z, 21.32f, 0.1f))
-            rotations.push_back(off);
+            found.push_back(off);
     }
 
-    dump::add("Primitive::Rotation", dump::one(rotations));
-    dump::add("Primitive::CFrame", dump::one(rotations));
+    return dump::one(found);
+}
 
-    prim = memory::read<uptr>(velocity + result.field);
-    std::vector<uptr> velocities;
+static uptr velocity(uptr prim, uptr position) {
+    std::vector<uptr> found;
 
-    for (auto off : vectorFields(prim, {100.0f, 59.2f, 2.0f})) {
-        if (off == result.pos + 12)
-            velocities.push_back(off);
+    for (auto off : vectors(prim, {100.0f, 59.2f, 2.0f})) {
+        if (off == position + 12)
+            found.push_back(off);
     }
 
-    dump::add("Primitive::AssemblyLinearVelocity", dump::one(velocities));
+    return dump::one(found);
+}
 
+static uptr transparency(uptr transparent, uptr pos) {
     float a = 0.231f;
     float b = 0.749f;
-    std::vector<uptr> transparency;
+    std::vector<uptr> found;
 
     for (auto off : dump::matches(transparent, &a, sizeof(a), 0x800)) {
         if (near(memory::read<float>(pos + off), b))
-            transparency.push_back(off);
+            found.push_back(off);
     }
 
-    auto trans = dump::one(transparency);
-    dump::add("BasePart::ReadableTransparency", trans);
+    return dump::one(found);
+}
 
-    uptr local = 0;
+static uptr localTransparency(uptr transparent, uptr pos, uptr trans) {
+    uptr found = 0;
+
     for (auto off : arch::fields("LocalTransparencyModifier")) {
         if (off >= trans)
             continue;
+
         float first = memory::read<float>(transparent + off);
         float second = memory::read<float>(pos + off);
-
         bool valid = std::isfinite(first) && std::isfinite(second);
         valid &= first >= 0 && first <= 1;
         valid &= second >= 0 && second <= 1;
-        if (valid && off > local)
-            local = off;
+        if (valid && off > found)
+            found = off;
     }
 
-    if (!local)
-        throw std::runtime_error("couldn't find");
-    dump::add("BasePart::LocalTransparencyModifier", local);
+    if (!found)
+        dump::couldntFind();
+    return found;
+}
+
+void scan() {
+    auto workspace = services::WorkspaceService();
+    auto pos = instance::findFirstChild(workspace, "Position");
+    auto size = instance::findFirstChild(workspace, "Size");
+    auto rotated = instance::findFirstChild(workspace, "Rotation");
+    auto moving = instance::findFirstChild(workspace, "Velocity");
+    auto transparent = instance::findFirstChild(workspace, "67");
+
+    auto result = primitive(pos, size);
+    auto posPrim = memory::read<uptr>(pos + result.field);
+    auto sizePrim = memory::read<uptr>(size + result.field);
+    auto rotationPrim = memory::read<uptr>(rotated + result.field);
+    auto velocityPrim = memory::read<uptr>(moving + result.field);
+    auto transparentPrim = memory::read<uptr>(transparent + result.field);
+
+    uint8_t anchored = 0;
+    uint8_t collide = 0;
+    auto flag = flags(posPrim, sizePrim, rotationPrim, transparentPrim, anchored, collide);
+    auto rotate = rotation(rotationPrim, result.pos);
+    auto trans = transparency(transparent, pos);
+
+    dump::add("BasePart::Primitive", result.field);
+    dump::add("BasePart::ReadableTransparency", trans);
+    dump::add("BasePart::LocalTransparencyModifier", localTransparency(transparent, pos, trans));
+    dump::add("Primitive::Position", result.pos);
+    dump::add("Primitive::Size", result.size);
+    dump::add("Primitive::Rotation", rotate);
+    dump::add("Primitive::CFrame", rotate);
+    dump::add("Primitive::AssemblyLinearVelocity", velocity(velocityPrim, result.pos));
+    dump::add("Primitive::Flags", flag);
+    dump::add("PrimitiveFlags::Anchored", anchored);
+    dump::add("PrimitiveFlags::CanCollide", collide);
 }
 
 }

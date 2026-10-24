@@ -2,45 +2,102 @@
 
 namespace humanoid {
 
-static uptr floatField(uptr object, float value) {
-    return dump::one(dump::matches(object, &value, sizeof(value), 0x1000));
-}
-
-static uptr rigType(uptr humanoid) {
-    auto workspace = services::WorkspaceService();
-    auto r6 = instance::findFirstChild(workspace, "Humanoid");
-    auto rig = instance::walk(workspace, "Rig.Humanoid");
-
+static uptr jump(uptr humanoid, uptr r6, uptr hum3, uptr hum4, uptr start, uptr end) {
     std::vector<uptr> found;
 
-    for (uptr off = 0x100; off < 0x200; off += 4) {
-        int a = -1, b = -1, c = -1;
-        if (!memory::read(humanoid + off, &a, sizeof(a)))
-            continue;
-        if (!memory::read(r6 + off, &b, sizeof(b)))
-            continue;
-        if (!memory::read(rig + off, &c, sizeof(c)))
-            continue;
-        if (a == 1 && b == 0 && c == 0)
+    for (uptr off = start; off < end; ++off) {
+        auto a = memory::read<bool>(humanoid + off);
+        auto b = memory::read<bool>(r6 + off);
+        auto c = memory::read<bool>(hum3 + off);
+        auto d = memory::read<bool>(hum4 + off);
+
+        if (!a && !b && c && !d)
             found.push_back(off);
     }
 
     return dump::one(found);
 }
 
+static uptr autoJump(uptr hum4, uptr hum5, uptr hum6, uptr hum7, uptr start, uptr end) {
+    std::vector<uptr> found;
+
+    for (uptr off = start; off < end; ++off) {
+        auto a = memory::read<bool>(hum4 + off);
+        auto b = memory::read<bool>(hum5 + off);
+        auto c = memory::read<bool>(hum6 + off);
+        auto d = memory::read<bool>(hum7 + off);
+
+        if (a && !b && !c && d)
+            found.push_back(off);
+    }
+
+    return dump::one(found);
+}
+
+static uptr walkspeedCheck(uptr humanoid, uptr walkspeed) {
+    auto speed = 18.827f;
+    auto found = dump::matches(humanoid, &speed, sizeof(speed), 0x1000);
+
+    if (found.size() != 2)
+        dump::couldntFind();
+    if (found[0] == walkspeed)
+        return found[1];
+    if (found[1] == walkspeed)
+        return found[0];
+
+    dump::couldntFind();
+}
+
 void scan(uptr humanoid) {
-    dump::add("Humanoid::Health", floatField(humanoid, 52.382f));
-    dump::add("Humanoid::MaxHealth", floatField(humanoid, 88.817f));
+    auto workspace = services::WorkspaceService();
+    auto r6 = instance::findFirstChild(workspace, "Humanoid");
+    auto hum3 = instance::findFirstChild(workspace, "Humanoid3");
+    auto hum4 = instance::findFirstChild(workspace, "Humanoid4");
+    auto hum5 = instance::findFirstChild(workspace, "Humanoid5");
+    auto hum6 = instance::findFirstChild(workspace, "Humanoid6");
+    auto hum7 = instance::findFirstChild(workspace, "Humanoid7");
 
-    float speed = 18.827f;
-    auto speeds = dump::matches(humanoid, &speed, sizeof(speed), 0x1000);
+    auto noob = instance::walk(workspace, "Noob.Humanoid");
+    auto sitting = instance::walk(workspace, "SIT.Humanoid");
+    auto seat = instance::findFirstChild(workspace, "Seat");
 
-    if (speeds.size() != 2)
-        throw std::runtime_error("couldn't find");
+    auto walkspeed = dump::property("WalkSpeed");
+    auto rigType = dump::property("RigType");
+    auto useJumpPower = dump::property("UseJumpPower");
 
-    dump::add("Humanoid::Walkspeed", speeds[0]);
-    dump::add("Humanoid::WalkspeedCheck", speeds[1]);
-    dump::add("Humanoid::RigType", rigType(humanoid));
+    dump::add("Humanoid::Health", dump::property("Health"));
+    dump::add("Humanoid::MaxHealth", dump::property("MaxHealth"));
+    dump::add("Humanoid::FloorMaterial", dump::number(humanoid, 1056));
+    dump::add("Humanoid::HipHeight", dump::property("HipHeight"));
+    dump::add("Humanoid::MaxSlopeAngle", dump::property("MaxSlopeAngle"));
+    dump::add("Humanoid::Walkspeed", walkspeed);
+    dump::add("Humanoid::WalkspeedCheck", walkspeedCheck(humanoid, walkspeed));
+    dump::add("Humanoid::CameraOffset", dump::property("CameraOffset"));
+    dump::add("Humanoid::MoveDirection", dump::vector(noob, {-0.6884002f, 0.43886614f, 0.5774962f}));
+    dump::add("Humanoid::MoveToPart", dump::property("WalkToPart"));
+    dump::add("Humanoid::MoveToPoint", dump::property("WalkToPoint"));
+    dump::add("Humanoid::RootPart", dump::property("RootPart"));
+    dump::add("Humanoid::SeatPart", dump::pointer(sitting, seat));
+    dump::add("Humanoid::TargetPoint", dump::property("TargetPoint"));
+    dump::add("Humanoid::Jump", jump(humanoid, r6, hum3, hum4, rigType, useJumpPower + 1));
+    dump::add("Humanoid::JumpHeight", dump::property("JumpHeight"));
+    dump::add("Humanoid::JumpPower", dump::property("JumpPower"));
+    dump::add("Humanoid::UseJumpPower", useJumpPower);
+    dump::add("Humanoid::DisplayDistanceType", dump::property("DisplayDistanceType"));
+    dump::add("Humanoid::DisplayName", dump::string(r6, "wow"));
+    dump::add("Humanoid::HealthDisplayDistance", dump::number(r6, 734.457f));
+    dump::add("Humanoid::HealthDisplayType", dump::property("HealthDisplayType"));
+    dump::add("Humanoid::NameDisplayDistance", dump::number(r6, 342.789f));
+    dump::add("Humanoid::NameOcclusion", dump::property("NameOcclusion"));
+    dump::add("Humanoid::RigType", rigType);
+    dump::add("Humanoid::AutomaticScalingEnabled", dump::property("AutomaticScalingEnabled"));
+    dump::add("Humanoid::AutoJumpEnabled", autoJump(hum4, hum5, hum6, hum7, rigType, useJumpPower + 1));
+    dump::add("Humanoid::AutoRotate", dump::property("AutoRotate"));
+    dump::add("Humanoid::BreakJointsOnDeath", dump::property("BreakJointsOnDeath"));
+    dump::add("Humanoid::EvaluateStateMachine", dump::property("EvaluateStateMachine"));
+    dump::add("Humanoid::PlatformStand", dump::property("PlatformStand"));
+    dump::add("Humanoid::RequiresNeck", dump::property("RequiresNeck"));
+    dump::add("Humanoid::Sit", dump::property("Sit"));
 }
 
 }

@@ -90,7 +90,7 @@ void scan() {
     }
 
     if (chains.size() != 1) {
-        throw std::runtime_error("couldn't find");
+        dump::couldntFind();
     }
 
     auto chain = chains.front();
@@ -101,7 +101,7 @@ void scan() {
     dump::add("FakeDataModel::RealDataModel", chain.offset);
 
     if (engines.size() != 1)
-        throw std::runtime_error("couldn't find");
+        dump::couldntFind();
 
     dump::engine = engines.front().second;
     dump::add("VisualEngine::Pointer", engines.front().first);

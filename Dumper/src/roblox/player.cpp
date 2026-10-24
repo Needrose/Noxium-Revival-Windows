@@ -2,10 +2,6 @@
 
 namespace player {
 
-static uptr pointerField(uptr object, uptr target) {
-    return dump::one(dump::matches(object, &target, sizeof(target), 0x1800, 8));
-}
-
 uptr scan() {
     auto service = services::PlayerService();
     auto workspace = services::WorkspaceService();
@@ -18,17 +14,13 @@ uptr scan() {
     }
 
     auto localPlayer = dump::one(players);
-    dump::add("Player::LocalPlayer", pointerField(service, localPlayer));
-
     auto team = instance::walk("game.Teams.Meow");
-    dump::add("Player::Team", pointerField(localPlayer, team));
-
     auto character = instance::findFirstChild(workspace, instance::name(localPlayer));
-    dump::add("Player::ModelInstance", pointerField(localPlayer, character));
-
     auto humanoid = instance::findFirstChild(character, "Humanoid");
-    if (instance::className(humanoid) != "Humanoid")
-        throw std::runtime_error("couldn't find");
+
+    dump::add("Player::LocalPlayer", dump::pointer(service, localPlayer, 0x1800));
+    dump::add("Player::Team", dump::pointer(localPlayer, team, 0x1800));
+    dump::add("Player::ModelInstance", dump::pointer(localPlayer, character, 0x1800));
 
     return humanoid;
 }

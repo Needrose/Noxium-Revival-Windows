@@ -27,20 +27,20 @@ std::string version() {
         [session finishTasksAndInvalidate];
 
         if (timedOut)
-            throw std::runtime_error("couldn't find");
+            dump::couldntFind();
         if (!data)
-            throw std::runtime_error("couldn't find");
+            dump::couldntFind();
 
         auto text = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
         if (!text)
-            throw std::runtime_error("couldn't find");
+            dump::couldntFind();
 
         std::string out([text UTF8String]);
         while (!out.empty() && std::isspace(static_cast<unsigned char>(out.back())))
             out.pop_back();
 
         if (out.rfind("version-", 0) != 0)
-            throw std::runtime_error("couldn't find");
+            dump::couldntFind();
 
         return out;
     }

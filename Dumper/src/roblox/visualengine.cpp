@@ -92,7 +92,7 @@ void scan() {
     std::array<float, 0x2000 / sizeof(float)> data{};
 
     if (!memory::read(dump::engine, data.data(), sizeof(data)))
-        throw std::runtime_error("couldn't find");
+        dump::couldntFind();
 
     for (size_t i = 0; i + 2 <= data.size(); ++i) {
         float w = data[i], h = data[i + 1];
@@ -142,7 +142,7 @@ void scan() {
     }
 
     if (stable.size() != 1) {
-        throw std::runtime_error("couldn't find");
+        dump::couldntFind();
     }
 
     dump::add("VisualEngine::Dimensions", stable.front().dimensions);

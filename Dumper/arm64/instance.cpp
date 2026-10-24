@@ -85,7 +85,7 @@ uptr walk(uptr inst, const std::string& path) {
         auto step = path.substr(i, dot == std::string::npos ? std::string::npos : dot - i);
 
         if (step.empty())
-            throw std::runtime_error("couldn't find");
+            dump::couldntFind();
 
         if (i != 0 || step != "game")
             cur = findFirstChild(cur, step);
@@ -94,7 +94,7 @@ uptr walk(uptr inst, const std::string& path) {
             break;
         i = dot + 1;
         if (i == path.size())
-            throw std::runtime_error("couldn't find");
+            dump::couldntFind();
     }
 
     return cur;
@@ -113,7 +113,7 @@ static void findStringFlag() {
         strings.emplace_back(gameClass, type);
 
     if (strings.size() != 2)
-        throw std::runtime_error("couldn't find");
+        dump::couldntFind();
 
     std::vector<uptr> found;
     for (uptr off = 0; off < 0x40; ++off) {
