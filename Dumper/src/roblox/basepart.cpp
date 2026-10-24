@@ -135,6 +135,17 @@ static uptr velocity(uptr prim, uptr position) {
     return dump::one(found);
 }
 
+static uptr angularVelocity(uptr prim, uptr velocity) {
+    std::vector<uptr> found;
+
+    for (auto off : vectors(prim, {67.0f, 67.69f, 6.0f})) {
+        if (off == velocity + 12)
+            found.push_back(off);
+    }
+
+    return dump::one(found);
+}
+
 static uptr transparency(uptr transparent, uptr pos) {
     float a = 0.231f;
     float b = 0.749f;
@@ -188,6 +199,7 @@ void scan() {
     uint8_t collide = 0;
     auto flag = flags(posPrim, sizePrim, rotationPrim, transparentPrim, anchored, collide);
     auto rotate = rotation(rotationPrim, result.pos);
+    auto linearVelocity = velocity(velocityPrim, result.pos);
     auto trans = transparency(transparent, pos);
 
     dump::add("BasePart::Primitive", result.field);
@@ -197,7 +209,8 @@ void scan() {
     dump::add("Primitive::Size", result.size);
     dump::add("Primitive::Rotation", rotate);
     dump::add("Primitive::CFrame", rotate);
-    dump::add("Primitive::AssemblyLinearVelocity", velocity(velocityPrim, result.pos));
+    dump::add("Primitive::AssemblyLinearVelocity", linearVelocity);
+    dump::add("Primitive::AssemblyAngularVelocity", angularVelocity(velocityPrim, linearVelocity));
     dump::add("Primitive::Flags", flag);
     dump::add("PrimitiveFlags::Anchored", anchored);
     dump::add("PrimitiveFlags::CanCollide", collide);

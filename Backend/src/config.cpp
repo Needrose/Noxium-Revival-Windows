@@ -63,6 +63,10 @@ Data load(const std::string& path) {
     out.aimbot = boolean(aimbot, "enabled");
     out.aimbotTrigger = number(aimbot, "trigger");
 
+    auto freecam = section(text, "freecam");
+    out.freecam = boolean(freecam, "enabled");
+    out.freecamSpeed = number(freecam, "speed");
+
     auto fly = section(text, "fly");
     out.fly = boolean(fly, "enabled");
     out.flySpeed = number(fly, "speed");

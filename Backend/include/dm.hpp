@@ -17,6 +17,9 @@ struct Data {
     bool aimbot;
     int aimbotTrigger;
 
+    bool freecam;
+    float freecamSpeed;
+
     bool fly;
     float flySpeed;
     int flyForward;
@@ -260,6 +263,16 @@ namespace camera {
 using uptr = uintptr_t;
 
 bool aim(uptr cam, const visual::Vec3& point);
+
+}
+
+namespace freecam {
+
+using uptr = uintptr_t;
+
+void reset();
+bool update(float x, float y, float z, float seconds);
+int run(bool background = false);
 
 }
 

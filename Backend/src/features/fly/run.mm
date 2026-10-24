@@ -20,8 +20,7 @@ int run(bool background) {
     while (background || running) {
         bool focused = input::focused(pid);
 
-        // these will be changeable keybinds later in the ui
-        bool keys[] = { // https://eastmanreference.com/complete-list-of-applescript-key-codes
+        bool keys[] = {
             focused && input::key(config::settings.flyForward),
             focused && input::key(config::settings.flyLeft),
             focused && input::key(config::settings.flyBackward),

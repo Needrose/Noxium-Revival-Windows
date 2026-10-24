@@ -79,6 +79,8 @@ void scan() {
     std::array<float, 2> size = {visualengine::width(), visualengine::height()};
 
     dump::add("Camera::CFrame", cframe(cam));
+    dump::add("Camera::CameraSubject", dump::property("CameraSubject"));
+    dump::add("Camera::CameraType", dump::property("CameraType"));
     dump::add("Camera::FieldOfView", fov(cam));
     dump::add("Camera::ViewportSize", dump::one(dump::matches(cam, size.data(), sizeof(size), 0x400)));
     dump::add("Camera::Viewport", viewport(cam));

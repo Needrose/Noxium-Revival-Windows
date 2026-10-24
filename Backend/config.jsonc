@@ -3,13 +3,13 @@
 
 {
     "esp": {
-        "enabled": true,
+        "enabled": false,
         "stabilizer": true,
         "smoothing": true
     },
 
     "aimbot": {
-        "enabled": true,
+        "enabled": false,
         "trigger": 0 // Left Mouse
     },
 
@@ -30,8 +30,13 @@
     },
 
     "velocityspeed": {
-        "enabled": true,
+        "enabled": false,
         "speed": 1000.0
+    },
+
+    "freecam": {
+        "enabled": true,
+        "speed": 100.0
     }
 }
 
