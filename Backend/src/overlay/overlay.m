@@ -93,7 +93,11 @@ int start(uintptr_t base, pid_t pid) {
         panel.contentView = view;
 
         NSTimer* timer = [NSTimer timerWithTimeInterval:1.0 / 60 repeats:YES block:^(NSTimer* timer) {
-            rbxWindow(pid, &bounds, &rbxId);
+            if (!rbxWindow(pid, &bounds, &rbxId)) {
+                rbxId = kCGNullWindowID;
+                [panel orderOut:nil];
+                return;
+            }
             updateFrames(base);
 
             NSRect content = bounds;

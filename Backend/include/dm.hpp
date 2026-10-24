@@ -28,6 +28,9 @@ struct Data {
 
     bool walkspeed;
     float walkspeedSpeed;
+
+    bool velocityspeed;
+    float velocityspeedSpeed;
 };
 
 extern Data settings;
@@ -44,6 +47,13 @@ struct Feature {
 };
 
 int run(std::initializer_list<Feature> features);
+
+}
+
+namespace input {
+
+bool key(int code);
+bool focused(pid_t wanted);
 
 }
 
@@ -81,11 +91,25 @@ using uptr = uintptr_t;
 
 uptr game(uptr base);
 std::vector<uptr> players();
-uptr localPlayer();
 uptr character(uptr player);
-uptr localPlayerCharacter();
-uptr localPlayerCam();
 uptr humanoid(uptr character);
+
+}
+
+namespace localplayer {
+
+using uptr = uintptr_t;
+
+struct Data {
+    uptr player;
+    uptr character;
+    uptr humanoid;
+    uptr hrp;
+    uptr primitive;
+    uptr cam;
+};
+
+Data get();
 
 }
 
@@ -138,6 +162,7 @@ struct State {
 
 bool state(uptr base, State& out);
 bool project(const State& state, const Vec3& world, Vec2& out);
+bool unit(Vec3& v);
 
 }
 
@@ -153,6 +178,9 @@ struct Data {
 
 bool read(uptr part, Data& out);
 visual::Vec3 world(const Data& part, const visual::Vec3& point);
+visual::Vec3 local(const Data& part, const visual::Vec3& point);
+void localRotation(const Data& base, const Data& part, float* out);
+void worldRotation(const Data& base, const Data& part, float* out);
 
 }
 
@@ -184,6 +212,15 @@ bool set(uptr inst, float speed);
 
 }
 
+namespace velocityspeed {
+
+using uptr = uintptr_t;
+
+bool set(float x, float z, float speed);
+int run(bool background = false);
+
+}
+
 namespace esp {
 
 using uptr = uintptr_t;
@@ -206,6 +243,7 @@ struct Frame {
 };
 
 bool partBox(const basepart::Data& part, const visual::State& state, Rect& out);
+void addBox(Rect& out, const Rect& box, bool& first);
 std::vector<Frame> frames(uptr base);
 
 }

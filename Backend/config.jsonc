@@ -14,7 +14,7 @@
     },
 
     "fly": {
-        "enabled": true,
+        "enabled": false,
         "speed": 40.0,
         "forward": 13, // W
         "left": 0, // A
@@ -27,6 +27,11 @@
     "walkspeed": { //
         "enabled": false,
         "speed": 167.6
+    },
+
+    "velocityspeed": {
+        "enabled": true,
+        "speed": 1000.0
     }
 }
 

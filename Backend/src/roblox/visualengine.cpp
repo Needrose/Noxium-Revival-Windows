@@ -5,6 +5,17 @@
 
 namespace visual {
 
+bool unit(Vec3& v) {
+    float len = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
+    if (!std::isfinite(len) || len < 0.0001f)
+        return false;
+
+    v.x /= len;
+    v.y /= len;
+    v.z /= len;
+    return true;
+}
+
 bool state(uptr base, State& out) {
     auto engine = memory::read<uptr>(base + Offsets::VisualEngine::Pointer);
     if (!memory::valid(engine))

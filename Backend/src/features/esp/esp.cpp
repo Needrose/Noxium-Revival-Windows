@@ -12,6 +12,7 @@ namespace stabilization {
 
 bool box(uintptr_t player, uintptr_t character, uintptr_t humanoid,
     rig::Type rigType, const visual::State& state, Rect& out);
+void clean(const std::vector<uintptr_t>& players);
 void clear();
 
 }
@@ -43,6 +44,21 @@ bool partBox(const basepart::Data& part, const visual::State& state, Rect& out) 
     return true;
 }
 
+void addBox(Rect& out, const Rect& box, bool& first) {
+    if (first) {
+        out = box;
+        first = false;
+        return;
+    }
+
+    float right = std::max(out.x + out.width, box.x + box.width);
+    float bottom = std::max(out.y + out.height, box.y + box.height);
+    out.x = std::min(out.x, box.x);
+    out.y = std::min(out.y, box.y);
+    out.width = right - out.x;
+    out.height = bottom - out.y;
+}
+
 static bool instanceBox(uptr part, const visual::State& state, Rect& out) {
     basepart::Data data{};
     if (!basepart::read(part, data))
@@ -53,11 +69,7 @@ static bool instanceBox(uptr part, const visual::State& state, Rect& out) {
 
 // this is the normal moving box for reference
 static bool animatedBox(uintptr_t character, rig::Type rigType, const visual::State& state, Rect& out) {
-    float left = std::numeric_limits<float>::max();
-    float top = left;
-    float right = -left;
-    float bottom = -left;
-    int parts = 0;
+    bool first = true;
 
     for (auto part : instance::children(character)) {
         if (!rig::bodyPart(instance::name(part), rigType))
@@ -66,26 +78,19 @@ static bool animatedBox(uintptr_t character, rig::Type rigType, const visual::St
         Rect box;
         if (!instanceBox(part, state, box))
             return false;
-        left = std::min(left, box.x);
-        top = std::min(top, box.y);
-        right = std::max(right, box.x + box.width);
-        bottom = std::max(bottom, box.y + box.height);
-        parts++;
+        addBox(out, box, first);
     }
 
-    if (!parts)
-        return false;
-
-    out = {left, top, right - left, bottom - top};
-    return true;
+    return !first;
 }
 
 static Frame playerFrame(uintptr_t player, const visual::State& state) {
     Frame out;
-    auto character = gov::character(player);
-    auto humanoid = gov::humanoid(character);
     if (!memory::valid(player))
         return out;
+
+    auto character = gov::character(player);
+    auto humanoid = gov::humanoid(character);
     if (!memory::valid(character))
         return out;
     if (!memory::valid(humanoid))
@@ -138,15 +143,18 @@ static Frame playerFrame(uintptr_t player, const visual::State& state) {
 
 std::vector<Frame> frames(uptr base) {
     std::vector<Frame> out;
+    auto players = gov::players();
 
     if (!config::settings.stabilizer)
         stabilization::clear();
+    else
+        stabilization::clean(players);
 
     visual::State state{};
     if (!visual::state(base, state))
         return out;
 
-    for (auto player : gov::players()) {
+    for (auto player : players) {
         auto frame = playerFrame(player, state);
         if (frame.visible)
             out.push_back(std::move(frame));

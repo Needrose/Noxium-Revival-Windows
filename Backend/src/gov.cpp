@@ -42,23 +42,4 @@ uptr humanoid(uptr character) {
     return instance::findFirstChild(character, "Humanoid");
 }
 
-uptr localPlayer() {
-    auto service = services::PlayerService(); // the first instance is always LocalPlayer
-    if (!memory::valid(service))
-        return 0;
-
-    return memory::read<uptr>(
-        service + Offsets::Player::LocalPlayer
-    );
-}
-
-uptr localPlayerCharacter() {
-    auto player = localPlayer();
-    return character(player);
-}
-
-uptr localPlayerCam() {
-    return instance::findFirstChild(services::WorkspaceService(), "Camera");
-}
-
 }

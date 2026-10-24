@@ -3,9 +3,8 @@
 namespace humanoid {
 
 int run(bool) {
-    auto character = gov::localPlayerCharacter();
-    auto hum = gov::humanoid(character);
-    walkspeed::set(hum, config::settings.walkspeedSpeed);
+    auto localplayer = localplayer::get();
+    walkspeed::set(localplayer.humanoid, config::settings.walkspeedSpeed);
     return 0;
 }
 

@@ -12,6 +12,9 @@ extern "C" void updateFrames(uintptr_t base) {
     if (!frames.empty()) {
         width = frames[0].width;
         height = frames[0].height;
+    } else {
+        width = 0;
+        height = 0;
     }
 }
 

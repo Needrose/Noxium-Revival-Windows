@@ -76,6 +76,10 @@ Data load(const std::string& path) {
     auto walkspeed = section(text, "walkspeed");
     out.walkspeed = boolean(walkspeed, "enabled");
     out.walkspeedSpeed = number(walkspeed, "speed");
+
+    auto velocityspeed = section(text, "velocityspeed");
+    out.velocityspeed = boolean(velocityspeed, "enabled");
+    out.velocityspeedSpeed = number(velocityspeed, "speed");
     return out;
 }
 

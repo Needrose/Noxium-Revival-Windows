@@ -1,18 +1,6 @@
 #include "dm.hpp"
-#include <cmath>
 
 namespace camera {
-
-static bool unit(visual::Vec3& v) {
-    float len = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
-    if (!std::isfinite(len) || len < 0.0001f)
-        return false;
-
-    v.x /= len;
-    v.y /= len;
-    v.z /= len;
-    return true;
-}
 
 bool aim(uptr cam, const visual::Vec3& point) {
     if (!memory::valid(cam))
@@ -27,11 +15,11 @@ bool aim(uptr cam, const visual::Vec3& point) {
     }
 
     visual::Vec3 back{frame[9] - point.x, frame[10] - point.y, frame[11] - point.z};
-    if (!unit(back))
+    if (!visual::unit(back))
         return false;
 
     visual::Vec3 right{back.z, 0, -back.x};
-    if (!unit(right))
+    if (!visual::unit(right))
         return false;
 
     visual::Vec3 up{

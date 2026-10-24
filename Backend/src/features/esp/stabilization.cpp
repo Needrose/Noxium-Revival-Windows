@@ -1,6 +1,5 @@
 #include <cmath>
 #include <algorithm>
-#include <limits>
 #include <unordered_map>
 #include "dm.hpp"
 
@@ -17,52 +16,10 @@ struct Pose {
     std::vector<basepart::Data> parts;
     visual::Vec3 hrpPos;
     int idleTicks = 0;
-    bool gotHrpPos = false;
     bool ready = false;
 };
 
 static std::unordered_map<uintptr_t, Pose> poses;
-
-// world point to hrp space
-static visual::Vec3 localPoint(const basepart::Data& hrp, const visual::Vec3& point) {
-    visual::Vec3 offset{
-        point.x - hrp.pos.x,
-        point.y - hrp.pos.y,
-        point.z - hrp.pos.z
-    };
-
-    visual::Vec3 out{};
-    out.x = hrp.rotation[0] * offset.x;
-    out.x += hrp.rotation[3] * offset.y;
-    out.x += hrp.rotation[6] * offset.z;
-    out.y = hrp.rotation[1] * offset.x;
-    out.y += hrp.rotation[4] * offset.y;
-    out.y += hrp.rotation[7] * offset.z;
-    out.z = hrp.rotation[2] * offset.x;
-    out.z += hrp.rotation[5] * offset.y;
-    out.z += hrp.rotation[8] * offset.z;
-    return out;
-}
-
-static void localRotation(const basepart::Data& hrp, const basepart::Data& part, float* out) {
-    for (int row = 0; row < 3; row++) {
-        for (int col = 0; col < 3; col++) {
-            out[row * 3 + col] = 0;
-            for (int i = 0; i < 3; i++)
-                out[row * 3 + col] += hrp.rotation[i * 3 + row] * part.rotation[i * 3 + col];
-        }
-    }
-}
-
-static void worldRotation(const basepart::Data& hrp, const basepart::Data& part, float* out) {
-    for (int row = 0; row < 3; row++) {
-        for (int col = 0; col < 3; col++) {
-            out[row * 3 + col] = 0;
-            for (int i = 0; i < 3; i++)
-                out[row * 3 + col] += hrp.rotation[row * 3 + i] * part.rotation[i * 3 + col];
-        }
-    }
-}
 
 // this checks if the hrp stopped moving
 // i COULD check the humanoid state and i might do that later on if I decide to
@@ -94,9 +51,9 @@ static bool capture(uintptr_t character, uintptr_t humanoid, uintptr_t hrpInst,
             return false;
 
         basepart::Data saved{};
-        saved.pos = localPoint(hrp, data.pos);
+        saved.pos = basepart::local(hrp, data.pos);
         saved.size = data.size;
-        localRotation(hrp, data, saved.rotation);
+        basepart::localRotation(hrp, data, saved.rotation);
         pose.parts.push_back(saved);
     }
 
@@ -108,7 +65,6 @@ static bool capture(uintptr_t character, uintptr_t humanoid, uintptr_t hrpInst,
     pose.humanoid = humanoid;
     pose.hrp = hrpInst;
     pose.hrpPos = hrp.pos;
-    pose.gotHrpPos = true;
     pose.ready = true;
     out = std::move(pose);
     return true;
@@ -117,12 +73,6 @@ static bool capture(uintptr_t character, uintptr_t humanoid, uintptr_t hrpInst,
 static void smoothenHrp(Pose& pose, basepart::Data& hrp) {
     if (!config::settings.smoothing)
         return;
-
-    if (!pose.gotHrpPos) {
-        pose.hrpPos = hrp.pos;
-        pose.gotHrpPos = true;
-        return;
-    }
 
     visual::Vec3 change{
         hrp.pos.x - pose.hrpPos.x,
@@ -147,28 +97,21 @@ static void smoothenHrp(Pose& pose, basepart::Data& hrp) {
 // this moves the saved body with the hrp
 static bool project(const Pose& pose, const basepart::Data& hrp,
     const visual::State& state, Rect& out) {
-    float left = std::numeric_limits<float>::max();
-    float top = left;
-    float right = -left;
-    float bottom = -left;
+    bool first = true;
 
     for (const auto& saved : pose.parts) {
         basepart::Data part{};
         part.pos = basepart::world(hrp, saved.pos);
         part.size = saved.size;
-        worldRotation(hrp, saved, part.rotation);
+        basepart::worldRotation(hrp, saved, part.rotation);
 
         Rect box;
         if (!partBox(part, state, box))
             return false;
-        left = std::min(left, box.x);
-        top = std::min(top, box.y);
-        right = std::max(right, box.x + box.width);
-        bottom = std::max(bottom, box.y + box.height);
+        addBox(out, box, first);
     }
 
-    out = {left, top, right - left, bottom - top};
-    return true;
+    return !first;
 }
 
 bool box(uintptr_t player, uintptr_t character, uintptr_t humanoid,
@@ -211,6 +154,15 @@ bool box(uintptr_t player, uintptr_t character, uintptr_t humanoid,
 
 void clear() {
     poses.clear();
+}
+
+void clean(const std::vector<uintptr_t>& players) {
+    for (auto it = poses.begin(); it != poses.end();) {
+        if (std::find(players.begin(), players.end(), it->first) == players.end())
+            it = poses.erase(it);
+        else
+            it++;
+    }
 }
 
 }

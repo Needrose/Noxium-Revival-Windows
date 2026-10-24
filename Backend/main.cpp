@@ -10,8 +10,9 @@ int main() {
 
     return features::run({
         {config::settings.esp, overlay::run},
-        {config::settings.fly, fly::run},
+        {config::settings.fly && !config::settings.velocityspeed, fly::run},
         {config::settings.aimbot, aimbot::run},
+        {config::settings.velocityspeed, velocityspeed::run},
         {config::settings.walkspeed, humanoid::run}
     });
 }

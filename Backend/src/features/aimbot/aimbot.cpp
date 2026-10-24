@@ -6,9 +6,8 @@
 namespace aimbot {
 
 bool update(uptr base, uptr& target) {
-    auto local = gov::localPlayer();
-    auto cam = gov::localPlayerCam();
-    if (!memory::valid(local) || !memory::valid(cam))
+    auto localplayer = localplayer::get();
+    if (!memory::valid(localplayer.player) || !memory::valid(localplayer.cam))
         return false;
 
     visual::State state{};
@@ -21,7 +20,7 @@ bool update(uptr base, uptr& target) {
     uptr model = 0;
 
     for (auto player : gov::players()) {
-        if (player == local || (target && player != target))
+        if (player == localplayer.player || (target && player != target))
             continue;
 
         auto character = gov::character(player);
@@ -62,10 +61,7 @@ bool update(uptr base, uptr& target) {
         target = 0;
         return false;
     }
-    if (gov::localPlayerCam() != cam)
-        return false;
-
-    return camera::aim(cam, point);
+    return camera::aim(localplayer.cam, point);
 }
 
 }
