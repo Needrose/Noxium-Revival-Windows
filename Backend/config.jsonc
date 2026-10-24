@@ -3,13 +3,13 @@
 
 {
     "esp": {
-        "enabled": false,
+        "enabled": true,
         "stabilizer": true,
         "smoothing": true
     },
 
     "aimbot": {
-        "enabled": false,
+        "enabled": true,
         "trigger": 0 // Left Mouse
     },
 

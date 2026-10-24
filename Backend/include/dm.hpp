@@ -192,6 +192,8 @@ std::string name(uptr inst);
 std::string className(uptr inst);
 std::vector<uptr> children(uptr inst);
 uptr findFirstChild(uptr inst, const std::string& wanted);
+uptr findFirstChildOfClass(const std::string& path);
+uptr findFirstChildOfClass(uptr inst, const std::string& wanted);
 uptr walk(const std::string& path);
 uptr walk(uptr inst, const std::string& path);
 

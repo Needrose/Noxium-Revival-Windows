@@ -3,19 +3,19 @@
 namespace services {
 
 uptr WorkspaceService() {
-    return instance::walk("game.Workspace");
+    return instance::findFirstChildOfClass("game.Workspace");
 }
 
 uptr PlayerService() {
-    return instance::walk("game.Players");
+    return instance::findFirstChildOfClass("game.Players");
 }
 
 uptr ReplicatedStorageService() {
-    return instance::walk("game.ReplicatedStorage");
+    return instance::findFirstChildOfClass("game.ReplicatedStorage");
 }
 
 uptr TeamsService() {
-    return instance::walk("game.Teams");
+    return instance::findFirstChildOfClass("game.Teams");
 }
 
 }

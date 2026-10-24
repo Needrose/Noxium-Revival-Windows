@@ -15,7 +15,7 @@ Data get() {
         saved.humanoid = gov::humanoid(saved.character);
         saved.hrp = instance::findFirstChild(saved.character, "HumanoidRootPart");
         saved.primitive = memory::read<uptr>(saved.hrp + Offsets::BasePart::Primitive);
-        saved.cam = instance::findFirstChild(services::WorkspaceService(), "Camera");
+        saved.cam = instance::findFirstChildOfClass(services::WorkspaceService(), "Camera");
         next = now + std::chrono::milliseconds(250);
     }
 
