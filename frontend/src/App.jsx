@@ -3,6 +3,7 @@ import reactLogo from "./assets/react.svg";
 import { invoke } from "@tauri-apps/api/core";
 import logo from "./assets/noxium-logo.svg";
 import { NavButton } from "./Components.jsx";
+import { Settings } from "./Pages.jsx"
 import "./App.css";
 
 
@@ -25,17 +26,18 @@ function App() {
           <img src={logo} className="aspect-square size-16.5"/>
           <div className="flex flex-row px-.5 h-fit">
             {navItems.map((item) => (
-              <div className="flex"><NavButton
-                key={item.id}
+              <div className="flex" key={item.id}>
+              <NavButton
                 id={item.id}
                 text={item.text}
                 className={`btn ${activeTab === item.id ? 'active' : 'inactive'}`}
-                onClick={() => {setActiveTab(item.id);}}
+                onClick={() => {setActiveTab(item.id); console.log(activeTab)}}
               /></div>
             ))}
           </div>
         </div>
-          <div className="h-1 w-full bg-[radial-gradient(50%_50%_at_50%_50%,#370065_0%,rgba(62,0,115,0.80)_30.12%,rgba(68,0,125,0)_105%)]"></div>
+        <div className="h-1 w-full bg-[radial-gradient(50%_50%_at_50%_50%,#370065_0%,rgba(62,0,115,0.80)_30.12%,rgba(68,0,125,0)_105%)]"/>
+        <Settings/>
       </div>
     </main>
   );  
