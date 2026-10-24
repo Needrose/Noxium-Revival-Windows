@@ -51,61 +51,7 @@ std::vector<uptr> children(uptr inst) { // arm
 }
 
 
-// this is basically like https://create.roblox.com/docs/reference/engine/classes/Instance#FindFirstChild
-uptr findFirstChild(uptr inst, const std::string& wanted) {
-    for (auto child : children(inst)) {
-        if (name(child) == wanted)
-            return child;
-    }
-
-    return 0;
-}
-
-// this is also basically like https://create.roblox.com/docs/reference/engine/classes/Instance#FindFirstChildOfClass
-uptr findFirstChildOfClass(uptr inst, const std::string& wanted) {
-    for (auto child : children(inst)) {
-        if (className(child) == wanted)
-            return child;
-    }
-
-    return 0;
-}
-
-// same thing as walk but checks class names
-uptr findFirstChildOfClass(const std::string& path) {
-    auto game = gov::game(memory::base());
-    if (!memory::valid(game))
-        return 0;
-
-    uptr cur = game;
-    size_t i = 0;
-
-    while (i < path.size()) {
-        auto dot = path.find('.', i);
-        auto step = path.substr(i, dot == std::string::npos ? std::string::npos : dot - i);
-
-        if (i != 0 || step != "game") {
-            cur = findFirstChildOfClass(cur, step);
-            if (!cur)
-                return 0;
-        }
-
-        if (dot == std::string::npos)
-            break;
-        i = dot + 1;
-    }
-
-    return cur;
-}
-
-// this starts at game so u can do shit like '("game.Workspace")'
-uptr walk(const std::string& path) {
-    auto game = gov::game(memory::base());
-    return walk(game, path);
-}
-
-// this starts at whatever instance u give it like for example '(character, "HumanoidRootPart")'
-uptr walk(uptr inst, const std::string& path) {
+static uptr find(uptr inst, const std::string& path, bool byClass) {
     if (!memory::valid(inst))
         return 0;
 
@@ -117,7 +63,16 @@ uptr walk(uptr inst, const std::string& path) {
         auto step = path.substr(i, dot == std::string::npos ? std::string::npos : dot - i);
 
         if (i != 0 || step != "game") {
-            cur = findFirstChild(cur, step);
+            uptr found = 0;
+            for (auto child : children(cur)) {
+                auto value = byClass ? className(child) : name(child);
+                if (value == step) {
+                    found = child;
+                    break;
+                }
+            }
+
+            cur = found;
             if (!cur)
                 return 0;
         }
@@ -128,6 +83,28 @@ uptr walk(uptr inst, const std::string& path) {
     }
 
     return cur;
+}
+
+// this starts at the instance u give it and searches each part of the path by name
+uptr findFirstChild(uptr inst, const std::string& path) {
+    return find(inst, path, false);
+}
+
+// this starts at game so u can do shit like '("game.Workspace")' and it searches by name
+uptr findFirstChild(const std::string& path) {
+    auto game = gov::game(memory::base());
+    return findFirstChild(game, path);
+}
+
+// this starts at the instance u give it and searches each part of the path by class
+uptr findFirstChildOfClass(uptr inst, const std::string& path) {
+    return find(inst, path, true);
+}
+
+// this also starts at game so u can do shit like '("game.Workspace")' and it searches by class
+uptr findFirstChildOfClass(const std::string& path) {
+    auto game = gov::game(memory::base());
+    return findFirstChildOfClass(game, path);
 }
 
 }
