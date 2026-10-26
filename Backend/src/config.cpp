@@ -67,6 +67,13 @@ Data load(const std::string& path) {
     out.freecam = boolean(freecam, "enabled");
     out.freecamSpeed = number(freecam, "speed");
 
+    auto infjump = section(text, "infjump");
+    out.infjump = boolean(infjump, "enabled");
+
+    auto gravity = section(text, "gravity");
+    out.gravity = boolean(gravity, "enabled");
+    out.gravityValue = number(gravity, "value");
+
     auto fly = section(text, "fly");
     out.fly = boolean(fly, "enabled");
     out.flySpeed = number(fly, "speed");

@@ -32,12 +32,8 @@ bool set(float x, float z, float speed) {
 }
 
 int run(bool) {
-    pid_t pid = 0;
-    if (pid_for_task(memory::machTask(), &pid) != KERN_SUCCESS)
-        return 1;
-
     while (true) {
-        bool focused = input::focused(pid);
+        bool focused = input::focused();
 
         float x = focused && input::key(config::settings.flyRight);
         x -= focused && input::key(config::settings.flyLeft);

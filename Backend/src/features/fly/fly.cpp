@@ -18,8 +18,8 @@ bool update(float x, float y, float z) {
     if (!memory::read(localplayer.cam + Offsets::Camera::CFrame, frame, sizeof(frame)))
         return false;
 
-    visual::Vec3 right{frame[0], frame[3], frame[6]};
-    visual::Vec3 forward{-frame[2], -frame[5], -frame[8]};
+    visual::Vec3 right{frame[0], 0, frame[6]};
+    visual::Vec3 forward{-frame[2], 0, -frame[8]};
 
     visual::Vec3 velocity{
         right.x * x + forward.x * z,
@@ -33,6 +33,8 @@ bool update(float x, float y, float z) {
         velocity.z *= config::settings.flySpeed;
     }
 
+    // this stops velocity from slowly floating down which pmtfo
+    velocity.y += 3.3f;
     return memory::write(localplayer.primitive + Offsets::Primitive::AssemblyLinearVelocity, velocity);
 }
 

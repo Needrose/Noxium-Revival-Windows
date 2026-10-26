@@ -26,7 +26,7 @@
 
     "walkspeed": { //
         "enabled": false,
-        "speed": 167.6
+        "speed": 17.6
     },
 
     "velocityspeed": {
@@ -37,6 +37,15 @@
     "freecam": {
         "enabled": true,
         "speed": 100.0
+    },
+
+    "infjump": {
+        "enabled": false,
+    },
+
+    "gravity": {
+        "enabled": false,
+        "value": 0
     }
 }
 

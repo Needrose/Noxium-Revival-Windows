@@ -3,7 +3,7 @@
 
 namespace freecam {
 
-// camera start and stop smoothly
+// camera start and stop smoothly like how roblox studios camera is
 struct Smooth {
     visual::Vec3 pos{};
     visual::Vec3 velocity{};

@@ -20,6 +20,11 @@ struct Data {
     bool freecam;
     float freecamSpeed;
 
+    bool infjump;
+
+    bool gravity;
+    float gravityValue;
+
     bool fly;
     float flySpeed;
     int flyForward;
@@ -56,7 +61,9 @@ int run(std::initializer_list<Feature> features);
 namespace input {
 
 bool key(int code);
-bool focused(pid_t wanted);
+bool button(int code);
+bool pressed(int code);
+bool focused();
 
 }
 
@@ -273,6 +280,25 @@ using uptr = uintptr_t;
 void reset();
 bool update(float x, float y, float z, float seconds);
 int run(bool background = false);
+
+}
+
+namespace infjump {
+
+int run(bool background = false);
+
+}
+
+namespace workspace {
+
+int run(bool background = false);
+
+}
+
+namespace gravity {
+
+float get();
+bool set(float value);
 
 }
 

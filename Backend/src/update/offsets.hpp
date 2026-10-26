@@ -10,9 +10,9 @@ ___________________________________________
      ⠀⠈⠣⣀⡀⠀⠀⠀⠀⠀⣆⠀⣀⣠⣴⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡇⠀      =======
      ⠀⠀⠀⣳⠀⠀⠀⡴⠞⢲⡗⠀⠈⣻⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡇⠀      =======   version-3b0126187faf4c64 (ARM64)
      ⢰⠳⠚⠁⠊⢰⠛⠣⠀⠘⠀⠐⠛⠛⠻⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣧⡀      =======
-     ⢸⠀⠀⠀⠀⠘⠦⢼⡆⠀⠀⠀⠀⣀⣠⣜⢿⣿⣿⣿⣿⣶⣿⣿⣿⣿⣧⠀      =======   Total Dumped Offsets: 66
-     ⠈⠳⠤⢴⠀⡴⠤⠞⣀⡤⠐⠀⠉⠀⠀⣸⠖⢩⣾⣶⣿⣿⣿⣷⠈⠁⠈⠁      =======   Dumped At: 13:59 10/24/26 (CDT)
-     ⠀⠀⠀⠈⠳⣇⣴⣾⣧⢄⠀⠀⢀⡠⠈⠁⠀⣾⢻⣿⣿⣿⣿⣿⡇⠀⠀⠀      =======   Dumped in: 11.33s
+     ⢸⠀⠀⠀⠀⠘⠦⢼⡆⠀⠀⠀⠀⣀⣠⣜⢿⣿⣿⣿⣿⣶⣿⣿⣿⣿⣧⠀      =======   Total Dumped Offsets: 71
+     ⠈⠳⠤⢴⠀⡴⠤⠞⣀⡤⠐⠀⠉⠀⠀⣸⠖⢩⣾⣶⣿⣿⣿⣷⠈⠁⠈⠁      =======   Dumped At: 14:12 10/25/26 (CDT)
+     ⠀⠀⠀⠈⠳⣇⣴⣾⣧⢄⠀⠀⢀⡠⠈⠁⠀⣾⢻⣿⣿⣿⣿⣿⡇⠀⠀⠀      =======   Dumped in: 17.84s
      ⠀⠀⠀⠀⠀⠀⠳⣿⣿⣷⣀⠄⠈⠀⠀⠀⠘⠁⠸⣿⣿⣿⣿⡏⠃⠀⠀⠀      =======
      ⠀⠀⠀⠀⠀⠀⠀⠙⠿⠝⠁⠀⠀⠀⠀⠀⠀⠀⠀⠋⠉⠙⢿⡧⠀⠀⠀⠀      =========================================================
      ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠃⠀⠀⠀⠀      =========================================================
@@ -76,10 +76,15 @@ namespace Offsets {
         inline constexpr uintptr_t RootPart = 0xd0;
         inline constexpr uintptr_t SeatPart = 0xe0;
         inline constexpr uintptr_t Sit = 0x1c3;
+        inline constexpr uintptr_t State = 0x810;
         inline constexpr uintptr_t TargetPoint = 0x130;
         inline constexpr uintptr_t UseJumpPower = 0x1c5;
         inline constexpr uintptr_t Walkspeed = 0x1b4;
         inline constexpr uintptr_t WalkspeedCheck = 0x38c;
+    }
+
+    namespace HumanoidState {
+        inline constexpr uintptr_t Id = 0x20;
     }
 
     namespace Instance {
@@ -105,21 +110,30 @@ namespace Offsets {
         inline constexpr uintptr_t AssemblyAngularVelocity = 0xec;
         inline constexpr uintptr_t AssemblyLinearVelocity = 0xe0;
         inline constexpr uintptr_t CFrame = 0xb0;
-        inline constexpr uintptr_t Flags = 0x1be;
+        inline constexpr uintptr_t Flags = 0x150;
         inline constexpr uintptr_t Position = 0xd4;
         inline constexpr uintptr_t Rotation = 0xb0;
         inline constexpr uintptr_t Size = 0x1c4;
     }
 
     namespace PrimitiveFlags {
-        inline constexpr uintptr_t Anchored = 0x2;
-        inline constexpr uintptr_t CanCollide = 0x8;
+        inline constexpr uintptr_t Anchored = 0x40;
+        inline constexpr uintptr_t CanCollide = 0x4;
     }
 
     namespace VisualEngine {
         inline constexpr uintptr_t Dimensions = 0xb40;
         inline constexpr uintptr_t Pointer = 0x7340e50;
         inline constexpr uintptr_t ViewMatrix = 0x1e0;
+    }
+
+    namespace Workspace {
+        inline constexpr uintptr_t ReadOnlyGravity = 0x950;
+        inline constexpr uintptr_t World = 0x3b8;
+    }
+
+    namespace World {
+        inline constexpr uintptr_t Gravity = 0x218;
     }
 
 }

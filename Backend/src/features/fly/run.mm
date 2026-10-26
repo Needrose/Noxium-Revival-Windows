@@ -10,16 +10,11 @@ static void quit(int) {
 }
 
 int run(bool background) {
-    pid_t pid = 0;
-    if (pid_for_task(memory::machTask(), &pid) != KERN_SUCCESS)
-        return 1;
-
     if (!background)
         std::signal(SIGINT, quit);
 
     while (background || running) {
-        bool focused = input::focused(pid);
-
+        bool focused = input::focused();
         bool keys[] = {
             focused && input::key(config::settings.flyForward),
             focused && input::key(config::settings.flyLeft),

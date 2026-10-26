@@ -47,6 +47,7 @@ int main(int argc, char** argv) {
         gov::scan();
         instance::scan();
         visualengine::scan();
+        workspace::scan();
         camera::scan();
 
         auto hum = player::scan();

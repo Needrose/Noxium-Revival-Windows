@@ -111,6 +111,14 @@ uptr PlayerService();
 
 }
 
+namespace workspace {
+
+using uptr = uintptr_t;
+
+void scan();
+
+}
+
 namespace humanoid {
 
 using uptr = uintptr_t;

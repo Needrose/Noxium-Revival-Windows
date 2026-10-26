@@ -2,6 +2,18 @@
 
 namespace humanoid {
 
+static uptr state(uptr humanoid) {
+    std::vector<uptr> found;
+
+    for (uptr off = 0; off < 0x1000; off += 8) {
+        auto object = memory::read<uptr>(humanoid + off);
+        if (rtti::name(object) == "RBX::HUMAN::Running")
+            found.push_back(off);
+    }
+
+    return dump::one(found);
+}
+
 static uptr jump(uptr humanoid, uptr r6, uptr hum3, uptr hum4, uptr start, uptr end) {
     std::vector<uptr> found;
 
@@ -64,6 +76,8 @@ void scan(uptr humanoid) {
     auto walkspeed = dump::property("WalkSpeed");
     auto rigType = dump::property("RigType");
     auto useJumpPower = dump::property("UseJumpPower");
+    auto stateField = state(humanoid);
+    auto currentState = memory::read<uptr>(humanoid + stateField);
 
     dump::add("Humanoid::Health", dump::property("Health"));
     dump::add("Humanoid::MaxHealth", dump::property("MaxHealth"));
@@ -98,6 +112,8 @@ void scan(uptr humanoid) {
     dump::add("Humanoid::PlatformStand", dump::property("PlatformStand"));
     dump::add("Humanoid::RequiresNeck", dump::property("RequiresNeck"));
     dump::add("Humanoid::Sit", dump::property("Sit"));
+    dump::add("Humanoid::State", stateField);
+    dump::add("HumanoidState::Id", dump::number(currentState, 8, 0x100));
 }
 
 }
