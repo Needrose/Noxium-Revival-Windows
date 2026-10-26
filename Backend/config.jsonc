@@ -40,7 +40,7 @@
     },
 
     "infjump": {
-        "enabled": false,
+        "enabled": false
     },
 
     "gravity": {
