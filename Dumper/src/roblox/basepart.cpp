@@ -68,28 +68,46 @@ static Primitive primitive(uptr pos, uptr size) {
     return found.front();
 }
 
-static uptr flags(uptr a, uptr b, uptr c, uptr d, uint8_t& anchored, uint8_t& collide) {
+static uptr flags(const std::array<uptr, 6>& parts, uint8_t& anchored, uint8_t& collide) {
+    struct Flags {
+        uptr offset;
+        uint8_t anchored;
+        uint8_t collide;
+    };
+    std::vector<Flags> found;
+
     for (uptr off = 0x100; off < 0x800; off++) {
-        auto first = memory::read<uint8_t>(a + off);
-        auto second = memory::read<uint8_t>(b + off);
-        auto third = memory::read<uint8_t>(c + off);
-        auto fourth = memory::read<uint8_t>(d + off);
-
-        for (uint8_t mask = 1; mask; mask <<= 1) {
-            if ((first & mask) && (second & mask) && (third & mask) && !(fourth & mask))
-                anchored = mask;
-            if ((first & mask) && !(second & mask) && (third & mask) && (fourth & mask))
-                collide = mask;
+        std::array<uint8_t, 6> values{};
+        bool valid = true;
+        for (size_t i = 0; i < parts.size(); i++) {
+            if (!memory::read(parts[i] + off, &values[i], sizeof(values[i]))) {
+                valid = false;
+                break;
+            }
         }
+        if (!valid)
+            continue;
 
-        if (anchored && collide)
-            return off;
+        for (unsigned a = 1; a < 256; a <<= 1) {
+            if (!(values[0] & a) || !(values[1] & a) || !(values[2] & a) ||
+                (values[3] & a) || (values[4] & a) || !(values[5] & a))
+                continue;
 
-        anchored = 0;
-        collide = 0;
+            for (unsigned c = 1; c < 256; c <<= 1) {
+                if ((values[0] & c) && !(values[1] & c) && (values[2] & c) &&
+                    (values[3] & c) && (values[4] & c) && (values[5] & c)) {
+                    found.push_back({off, static_cast<uint8_t>(a), static_cast<uint8_t>(c)});
+                }
+            }
+        }
     }
 
-    dump::couldntFind();
+    if (found.size() != 1)
+        dump::couldntFind();
+
+    anchored = found[0].anchored;
+    collide = found[0].collide;
+    return found[0].offset;
 }
 
 static uptr rotation(uptr prim, uptr position) {
@@ -187,6 +205,7 @@ void scan() {
     auto rotated = instance::findFirstChild(workspace, "Rotation");
     auto moving = instance::findFirstChild(workspace, "Velocity");
     auto transparent = instance::findFirstChild(workspace, "67");
+    auto unanchored = instance::findFirstChild(workspace, "Anchored");
 
     auto result = primitive(pos, size);
     auto posPrim = memory::read<uptr>(pos + result.field);
@@ -194,10 +213,11 @@ void scan() {
     auto rotationPrim = memory::read<uptr>(rotated + result.field);
     auto velocityPrim = memory::read<uptr>(moving + result.field);
     auto transparentPrim = memory::read<uptr>(transparent + result.field);
+    auto unanchoredPrim = memory::read<uptr>(unanchored + result.field);
 
     uint8_t anchored = 0;
     uint8_t collide = 0;
-    auto flag = flags(posPrim, sizePrim, rotationPrim, transparentPrim, anchored, collide);
+    auto flag = flags({posPrim, sizePrim, rotationPrim, transparentPrim, unanchoredPrim, velocityPrim}, anchored, collide);
     auto rotate = rotation(rotationPrim, result.pos);
     auto linearVelocity = velocity(velocityPrim, result.pos);
     auto trans = transparency(transparent, pos);

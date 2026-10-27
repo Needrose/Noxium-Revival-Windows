@@ -70,6 +70,9 @@ Data load(const std::string& path) {
     auto infjump = section(text, "infjump");
     out.infjump = boolean(infjump, "enabled");
 
+    auto noclip = section(text, "noclip");
+    out.noclip = boolean(noclip, "enabled");
+
     auto gravity = section(text, "gravity");
     out.gravity = boolean(gravity, "enabled");
     out.gravityValue = number(gravity, "value");

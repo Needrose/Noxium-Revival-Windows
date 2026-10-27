@@ -21,6 +21,7 @@ struct Data {
     float freecamSpeed;
 
     bool infjump;
+    bool noclip;
 
     bool gravity;
     float gravityValue;
@@ -285,6 +286,12 @@ int run(bool background = false);
 }
 
 namespace infjump {
+
+int run(bool background = false);
+
+}
+
+namespace noclip {
 
 int run(bool background = false);
 

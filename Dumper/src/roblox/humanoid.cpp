@@ -14,6 +14,19 @@ static uptr state(uptr humanoid) {
     return dump::one(found);
 }
 
+static uptr stateId(uptr running, uptr seated) {
+    if (rtti::name(seated) != "RBX::HUMAN::Seated")
+        dump::couldntFind();
+
+    int value = 8;
+    std::vector<uptr> found;
+    for (auto off : dump::matches(running, &value, sizeof(value), 0x100)) {
+        if (memory::read<int>(seated + off) == 13)
+            found.push_back(off);
+    }
+    return dump::one(found);
+}
+
 static uptr jump(uptr humanoid, uptr r6, uptr hum3, uptr hum4, uptr start, uptr end) {
     std::vector<uptr> found;
 
@@ -113,7 +126,7 @@ void scan(uptr humanoid) {
     dump::add("Humanoid::RequiresNeck", dump::property("RequiresNeck"));
     dump::add("Humanoid::Sit", dump::property("Sit"));
     dump::add("Humanoid::State", stateField);
-    dump::add("HumanoidState::Id", dump::number(currentState, 8, 0x100));
+    dump::add("HumanoidState::Id", stateId(currentState, memory::read<uptr>(sitting + stateField)));
 }
 
 }

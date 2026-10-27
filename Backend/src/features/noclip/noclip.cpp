@@ -1,0 +1,64 @@
+#include "dm.hpp"
+#include <csignal>
+#include <unordered_map>
+
+namespace noclip {
+
+static volatile sig_atomic_t running = 1;
+
+static void quit(int) {
+    running = 0;
+}
+
+static void update(uintptr_t inst, std::unordered_map<uintptr_t, uintptr_t>& saved) {
+    for (auto child : instance::children(inst)) {
+        if (instance::className(child) == "Part") {
+            auto primitive = memory::read<uintptr_t>(child + Offsets::BasePart::Primitive);
+            uint8_t flags = 0;
+            if (memory::valid(primitive) && memory::read(primitive + Offsets::Primitive::Flags, &flags, sizeof(flags))) {
+                if (flags & Offsets::PrimitiveFlags::CanCollide) {
+                    saved[child] = primitive;
+                }
+
+                flags &= ~Offsets::PrimitiveFlags::CanCollide;
+                memory::write(primitive + Offsets::Primitive::Flags, flags);
+            }
+        }
+        update(child, saved);
+    }
+}
+
+int run(bool background) {
+    if (!background)
+        std::signal(SIGINT, quit);
+
+    std::unordered_map<uintptr_t, uintptr_t> saved;
+    uintptr_t character = 0;
+
+    while (background || running) {
+        auto local = localplayer::get();
+        auto current = local.character;
+        if (current != character) {
+            saved.clear();
+            character = current;
+        }
+
+        if (memory::valid(character))
+            update(character, saved);
+    }
+
+    for (auto [inst, primitive] : saved) {
+        if (memory::read<uintptr_t>(inst + Offsets::BasePart::Primitive) != primitive)
+            continue;
+
+        uint8_t flags = 0;
+        if (memory::read(primitive + Offsets::Primitive::Flags, &flags, sizeof(flags))) {
+            flags |= Offsets::PrimitiveFlags::CanCollide;
+            memory::write(primitive + Offsets::Primitive::Flags, flags);
+        }
+    }
+
+    return 0;
+}
+
+}
