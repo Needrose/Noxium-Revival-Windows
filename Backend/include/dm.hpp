@@ -27,6 +27,7 @@ struct Data {
 
     bool fly;
     float flySpeed;
+    float flyHover;
     int flyForward;
     int flyLeft;
     int flyBackward;

@@ -16,6 +16,7 @@
     "fly": {
         "enabled": false,
         "speed": 40.0,
+        "hover": 3.3,
         "forward": 13, // W
         "left": 0, // A
         "back": 1, // S

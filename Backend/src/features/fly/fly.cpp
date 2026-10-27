@@ -34,7 +34,7 @@ bool update(float x, float y, float z) {
     }
 
     // this stops velocity from slowly floating down which pmtfo
-    velocity.y += 3.3f;
+    velocity.y += config::settings.flyHover;
     return memory::write(localplayer.primitive + Offsets::Primitive::AssemblyLinearVelocity, velocity);
 }
 

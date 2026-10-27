@@ -77,6 +77,7 @@ Data load(const std::string& path) {
     auto fly = section(text, "fly");
     out.fly = boolean(fly, "enabled");
     out.flySpeed = number(fly, "speed");
+    out.flyHover = number(fly, "hover");
     out.flyForward = number(fly, "forward");
     out.flyLeft = number(fly, "left");
     out.flyBackward = number(fly, "back");
