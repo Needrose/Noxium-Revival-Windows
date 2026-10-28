@@ -61,7 +61,17 @@ Data load(const std::string& path) {
 
     auto aimbot = section(text, "aimbot");
     out.aimbot = boolean(aimbot, "enabled");
+    out.aimbotTeamcheck = boolean(aimbot, "teamcheck");
+    out.aimbotAlivecheck = boolean(aimbot, "alivecheck");
     out.aimbotTrigger = number(aimbot, "trigger");
+
+    auto triggerbot = section(text, "triggerbot");
+    out.triggerbot = boolean(triggerbot, "enabled");
+    out.triggerbotTeamcheck = boolean(triggerbot, "teamcheck");
+    out.triggerbotAlivecheck = boolean(triggerbot, "alivecheck");
+    out.triggerbotDelay = number(triggerbot, "delay");
+    out.triggerbotRandomizedDelay = boolean(triggerbot, "randomized_delay");
+    out.triggerbotRandomizedReactionTime = boolean(triggerbot, "randomized_reaction_time");
 
     auto freecam = section(text, "freecam");
     out.freecam = boolean(freecam, "enabled");

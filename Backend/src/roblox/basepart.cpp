@@ -6,8 +6,33 @@
 
 namespace basepart {
 
+// https://create.roblox.com/docs/reference/engine/classes/BasePart
+// https://create.roblox.com/docs/reference/engine/classes/TriangleMeshPart
+bool isaBasePart(const std::string& name) { // like ``IsA("BasePart:")`` https://create.roblox.com/docs/reference/engine/classes/Object#IsA
+    static const char* classes[] = {
+        "Part",
+        "WedgePart",
+        "CornerWedgePart",
+        "TrussPart",
+        "SpawnLocation",
+        "Seat",
+        "VehicleSeat",
+        "SkateboardPlatform", // i had no clue that this even existed wtf
+        "FlagStand",
+        "MeshPart",
+        "UnionOperation",
+        "NegateOperation",
+        "IntersectOperation"
+    };
+    for (auto part : classes) {
+        if (name == part)
+            return true;
+    }
+    return false;
+}
+
 // part reading yay :pear: :pear: yay pears!! :pear: :pear: :pear: :pear: :pear: #skidded #ilovezeriterats
-bool read(uptr part, Data& out) {
+bool read(uptr part, Data& out, float maxSize) {
     auto primitive = memory::read<uptr>(part + Offsets::BasePart::Primitive);
     if (!memory::valid(primitive))
         return false;
@@ -25,7 +50,7 @@ bool read(uptr part, Data& out) {
         out.size.z
     };
     for (float value : sizes) {
-        if (!std::isfinite(value) || value <= 0 || value > 100)
+        if (!std::isfinite(value) || value <= 0 || value > maxSize)
             return false;
     }
 
@@ -54,16 +79,20 @@ visual::Vec3 local(const Data& part, const visual::Vec3& point) {
         point.z - part.pos.z
     };
 
+    return localVector(part, offset);
+}
+
+visual::Vec3 localVector(const Data& part, const visual::Vec3& vector) {
     visual::Vec3 out{};
-    out.x = part.rotation[0] * offset.x;
-    out.x += part.rotation[3] * offset.y;
-    out.x += part.rotation[6] * offset.z;
-    out.y = part.rotation[1] * offset.x;
-    out.y += part.rotation[4] * offset.y;
-    out.y += part.rotation[7] * offset.z;
-    out.z = part.rotation[2] * offset.x;
-    out.z += part.rotation[5] * offset.y;
-    out.z += part.rotation[8] * offset.z;
+    out.x = part.rotation[0] * vector.x;
+    out.x += part.rotation[3] * vector.y;
+    out.x += part.rotation[6] * vector.z;
+    out.y = part.rotation[1] * vector.x;
+    out.y += part.rotation[4] * vector.y;
+    out.y += part.rotation[7] * vector.z;
+    out.z = part.rotation[2] * vector.x;
+    out.z += part.rotation[5] * vector.y;
+    out.z += part.rotation[8] * vector.z;
     return out;
 }
 

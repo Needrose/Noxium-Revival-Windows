@@ -46,6 +46,7 @@ int main(int argc, char** argv) {
 
         gov::scan();
         instance::scan();
+        arch::raycast();
         visualengine::scan();
         workspace::scan();
         camera::scan();

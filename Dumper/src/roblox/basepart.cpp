@@ -68,7 +68,7 @@ static Primitive primitive(uptr pos, uptr size) {
     return found.front();
 }
 
-static uptr flags(const std::array<uptr, 6>& parts, uint8_t& anchored, uint8_t& collide) {
+static uptr flags(const std::array<uptr, 6>& parts, uptr end, uint8_t& anchored, uint8_t& collide) {
     struct Flags {
         uptr offset;
         uint8_t anchored;
@@ -76,7 +76,7 @@ static uptr flags(const std::array<uptr, 6>& parts, uint8_t& anchored, uint8_t& 
     };
     std::vector<Flags> found;
 
-    for (uptr off = 0x100; off < 0x800; off++) {
+    for (uptr off = 0x100; off < end; off++) {
         std::array<uint8_t, 6> values{};
         bool valid = true;
         for (size_t i = 0; i < parts.size(); i++) {
@@ -217,7 +217,7 @@ void scan() {
 
     uint8_t anchored = 0;
     uint8_t collide = 0;
-    auto flag = flags({posPrim, sizePrim, rotationPrim, transparentPrim, unanchoredPrim, velocityPrim}, anchored, collide);
+    auto flag = flags({posPrim, sizePrim, rotationPrim, transparentPrim, unanchoredPrim, velocityPrim}, result.size, anchored, collide);
     auto rotate = rotation(rotationPrim, result.pos);
     auto linearVelocity = velocity(velocityPrim, result.pos);
     auto trans = transparency(transparent, pos);

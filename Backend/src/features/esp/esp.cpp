@@ -8,7 +8,7 @@
 
 namespace esp {
 
-namespace stabilization {
+namespace stabilizer {
 
 bool box(uintptr_t player, uintptr_t character, uintptr_t humanoid,
     rig::Type rigType, const visual::State& state, Rect& out);
@@ -106,7 +106,7 @@ static Frame playerFrame(uintptr_t player, const visual::State& state) {
 
     bool gotBox = false;
     if (config::settings.stabilizer)
-        gotBox = stabilization::box(player, character, humanoid, rigType, state, out.box);
+        gotBox = stabilizer::box(player, character, humanoid, rigType, state, out.box);
     // this uses the normal box until the stablized one is ready
     if (!gotBox)
         gotBox = animatedBox(character, rigType, state, out.box);
@@ -146,9 +146,9 @@ std::vector<Frame> frames(uptr base) {
     auto players = gov::players();
 
     if (!config::settings.stabilizer)
-        stabilization::clear();
+        stabilizer::clear();
     else
-        stabilization::clean(players);
+        stabilizer::clean(players);
 
     visual::State state{};
     if (!visual::state(base, state))

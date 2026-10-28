@@ -3,14 +3,25 @@
 
 {
     "esp": {
-        "enabled": false,
+        "enabled": true,
         "stabilizer": true,
         "smoothing": true
     },
 
     "aimbot": {
-        "enabled": false,
-        "trigger": 0 // Left Mouse
+        "trigger": 1, // Right Mouse
+        "enabled": true,
+        "teamcheck": true,
+        "alivecheck": true
+    },
+
+    "triggerbot": {
+        "enabled": true,
+        "teamcheck": true,
+        "alivecheck": true,
+        "delay": 1, // milliseconds
+        "randomized_delay": true, // adds 1-98 ms
+        "randomized_reaction_time": true // 128-280 ms before shooting
     },
 
     "fly": {
@@ -50,7 +61,7 @@
     },
 
     "noclip": {
-        "enabled": true
+        "enabled": false
     }
 }
 

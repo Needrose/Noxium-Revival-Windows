@@ -15,7 +15,16 @@ struct Data {
     bool smoothing;
 
     bool aimbot;
+    bool aimbotTeamcheck;
+    bool aimbotAlivecheck;
     int aimbotTrigger;
+
+    bool triggerbot;
+    bool triggerbotTeamcheck;
+    bool triggerbotAlivecheck;
+    int triggerbotDelay;
+    bool triggerbotRandomizedDelay;
+    bool triggerbotRandomizedReactionTime;
 
     bool freecam;
     float freecamSpeed;
@@ -188,9 +197,11 @@ struct Data {
     float rotation[9];
 };
 
-bool read(uptr part, Data& out);
+bool isaBasePart(const std::string& name);
+bool read(uptr part, Data& out, float maxSize = 100);
 visual::Vec3 world(const Data& part, const visual::Vec3& point);
 visual::Vec3 local(const Data& part, const visual::Vec3& point);
+visual::Vec3 localVector(const Data& part, const visual::Vec3& vector);
 void localRotation(const Data& base, const Data& part, float* out);
 void worldRotation(const Data& base, const Data& part, float* out);
 
@@ -315,6 +326,29 @@ namespace aimbot {
 using uptr = uintptr_t;
 
 bool update(uptr base, uptr& target);
+int run(bool background = false);
+
+}
+
+namespace wallcheck {
+
+bool visible(const visual::Vec3& origin, const visual::Vec3& target);
+int run(bool background = false);
+
+}
+
+namespace checks {
+
+bool alive(uintptr_t humanoid);
+bool sameTeam(uintptr_t player, uintptr_t local);
+
+}
+
+namespace triggerbot {
+
+uintptr_t target(uintptr_t base);
+int delay();
+int reactionTime();
 int run(bool background = false);
 
 }

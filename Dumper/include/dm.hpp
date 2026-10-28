@@ -51,6 +51,7 @@ using uptr = uintptr_t;
 bool load(uptr image);
 const char* name();
 std::vector<uptr> fields(const std::string& name);
+void raycast();
 
 }
 

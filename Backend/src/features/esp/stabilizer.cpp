@@ -4,10 +4,10 @@
 #include "dm.hpp"
 
 // i'm tryna prevent the fuckass jittering issue by smoothing shit and it's barely even working
-// also, stablilzation will be toggleable later on but enabled by default
+// also, the stabilization will be toggleable later on but enabled by default
 // -falrux
 
-namespace esp::stabilization {
+namespace esp::stabilizer {
 
 struct Pose {
     uintptr_t character = 0;

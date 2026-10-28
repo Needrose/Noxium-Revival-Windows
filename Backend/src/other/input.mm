@@ -52,7 +52,7 @@ bool key(int code) {
 }
 
 bool button(int code) {
-    return CGEventSourceButtonState(kCGEventSourceStateCombinedSessionState, static_cast<CGMouseButton>(code));
+    return CGEventSourceButtonState(kCGEventSourceStateHIDSystemState, static_cast<CGMouseButton>(code));
 }
 
 bool pressed(int code) {

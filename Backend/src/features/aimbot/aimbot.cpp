@@ -24,6 +24,11 @@ bool update(uptr base, uptr& target) {
             continue;
 
         auto character = gov::character(player);
+        if (config::settings.aimbotAlivecheck && !checks::alive(gov::humanoid(character)))
+            continue;
+        if (config::settings.aimbotTeamcheck && checks::sameTeam(player, localplayer.player))
+            continue;
+
         auto head = instance::findFirstChild(character, "Head");
         basepart::Data part{};
         if (!basepart::read(head, part))
