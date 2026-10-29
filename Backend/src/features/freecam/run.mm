@@ -2,6 +2,7 @@
 #include "dm.hpp"
 #include <chrono>
 #include <csignal>
+#include <thread>
 
 namespace freecam {
 
@@ -16,9 +17,20 @@ int run(bool background) {
         std::signal(SIGINT, quit);
 
     auto last = std::chrono::steady_clock::now();
+    bool wasOn = false;
 
     while (background || running) {
         @autoreleasepool {
+            if (!features::on(features::Name::Freecam)) {
+                if (wasOn)
+                    reset();
+                wasOn = false;
+                last = std::chrono::steady_clock::now();
+                std::this_thread::sleep_for(std::chrono::milliseconds(5));
+                continue;
+            }
+
+            wasOn = true;
             auto now = std::chrono::steady_clock::now();
             float seconds = std::chrono::duration<float>(now - last).count();
             last = now;

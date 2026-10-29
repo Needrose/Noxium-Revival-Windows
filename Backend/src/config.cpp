@@ -49,6 +49,14 @@ static float number(const std::string& text, const std::string& name) {
     return std::stof(value(text, name));
 }
 
+static void range(const std::string& text, const std::string& name, int& min, int& max) {
+    auto v = value(text, name);
+    auto start = v.find('"') + 1;
+    auto dash = v.find('-', start);
+    min = std::stoi(v.substr(start, dash - start));
+    max = std::stoi(v.substr(dash + 1));
+}
+
 Data load(const std::string& path) {
     std::ifstream file(path);
     std::string text{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
@@ -56,32 +64,51 @@ Data load(const std::string& path) {
 
     auto esp = section(text, "esp");
     out.esp = boolean(esp, "enabled");
+    out.espToggle = number(esp, "toggle");
     out.stabilizer = boolean(esp, "stabilizer");
     out.smoothing = boolean(esp, "smoothing");
+    out.espHumanoids = boolean(esp, "humanoids");
 
     auto aimbot = section(text, "aimbot");
     out.aimbot = boolean(aimbot, "enabled");
+    out.aimbotToggle = number(aimbot, "toggle");
     out.aimbotTeamcheck = boolean(aimbot, "teamcheck");
     out.aimbotAlivecheck = boolean(aimbot, "alivecheck");
     out.aimbotTrigger = number(aimbot, "trigger");
+    auto part = value(aimbot, "part");
+    auto start = part.find('"');
+    out.aimbotPart = part.substr(start + 1, part.find('"', start + 1) - start - 1);
+    out.aimbotHumanoids = boolean(aimbot, "humanoids");
+
+    auto fovcircle = section(text, "fovcircle");
+    out.fovCircle = boolean(fovcircle, "enabled");
+    out.fovRadius = number(fovcircle, "radius");
+    out.fovThickness = number(fovcircle, "thickness");
 
     auto triggerbot = section(text, "triggerbot");
     out.triggerbot = boolean(triggerbot, "enabled");
+    out.triggerbotToggle = number(triggerbot, "toggle");
     out.triggerbotTeamcheck = boolean(triggerbot, "teamcheck");
     out.triggerbotAlivecheck = boolean(triggerbot, "alivecheck");
     out.triggerbotDelay = number(triggerbot, "delay");
     out.triggerbotRandomizedDelay = boolean(triggerbot, "randomized_delay");
+    range(triggerbot, "randomized_delay_range", out.triggerbotDelayMin, out.triggerbotDelayMax);
     out.triggerbotRandomizedReactionTime = boolean(triggerbot, "randomized_reaction_time");
+    range(triggerbot, "randomized_reaction_time_range", out.triggerbotReactionMin, out.triggerbotReactionMax);
+    out.triggerbotHumanoids = boolean(triggerbot, "humanoids");
 
     auto freecam = section(text, "freecam");
     out.freecam = boolean(freecam, "enabled");
+    out.freecamToggle = number(freecam, "toggle");
     out.freecamSpeed = number(freecam, "speed");
 
     auto infjump = section(text, "infjump");
     out.infjump = boolean(infjump, "enabled");
+    out.infjumpToggle = number(infjump, "toggle");
 
     auto noclip = section(text, "noclip");
     out.noclip = boolean(noclip, "enabled");
+    out.noclipToggle = number(noclip, "toggle");
 
     auto gravity = section(text, "gravity");
     out.gravity = boolean(gravity, "enabled");
@@ -89,6 +116,7 @@ Data load(const std::string& path) {
 
     auto fly = section(text, "fly");
     out.fly = boolean(fly, "enabled");
+    out.flyToggle = number(fly, "toggle");
     out.flySpeed = number(fly, "speed");
     out.flyHover = number(fly, "hover");
     out.flyForward = number(fly, "forward");

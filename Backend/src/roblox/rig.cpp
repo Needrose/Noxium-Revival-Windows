@@ -19,6 +19,24 @@ Type type(uptr humanoid) {
     return Type::Unknown;
 }
 
+const char* part(const std::string& name, Type type) {
+    if (name == "Head")
+        return "Head";
+    if (type == Type::Unknown)
+        return "";
+    if (name == "Torso")
+        return type == Type::R6 ? "Torso" : "UpperTorso";
+    if (name == "ArmL")
+        return type == Type::R6 ? "Left Arm" : "LeftUpperArm";
+    if (name == "ArmR")
+        return type == Type::R6 ? "Right Arm" : "RightUpperArm";
+    if (name == "LegL")
+        return type == Type::R6 ? "Left Leg" : "LeftUpperLeg";
+    if (name == "LegR")
+        return type == Type::R6 ? "Right Leg" : "RightUpperLeg";
+    return "";
+}
+
 bool bodyPart(const std::string& name, Type type) {
     static const char* r6Parts[] = { // https://create.roblox.com/docs/reference/engine/enums/BodyPart
         "Head",

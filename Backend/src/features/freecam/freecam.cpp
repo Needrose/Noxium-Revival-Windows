@@ -77,6 +77,8 @@ void reset() {
     }
 
     active = false;
+    humanoid = 0;
+    primitive = 0;
     smooth.reset();
 }
 

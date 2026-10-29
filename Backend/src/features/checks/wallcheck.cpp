@@ -48,6 +48,10 @@ static std::shared_ptr<const std::vector<basepart::Data>> parts() {
     std::unordered_set<uintptr_t> seen;
     for (auto player : gov::players())
         characters.insert(gov::character(player));
+    if (config::settings.triggerbotHumanoids) {
+        for (const auto& model : humanoids::models())
+            characters.insert(model.inst);
+    }
 
     while (!pending.empty()) {
         auto inst = pending.back();
@@ -118,6 +122,13 @@ bool visible(const visual::Vec3& origin, const visual::Vec3& target) {
 
 int run(bool) {
     while (true) {
+        if (!features::on(features::Name::Triggerbot)) {
+            std::shared_ptr<const std::vector<basepart::Data>> empty;
+            std::atomic_store(&scene, empty);
+            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+            continue;
+        }
+
         std::atomic_store(&scene, parts());
         std::this_thread::sleep_for(std::chrono::milliseconds(500));
     }

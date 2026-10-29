@@ -39,12 +39,8 @@ static void listen() {
 }
 
 static void start() {
-    static bool started = false;
-    if (started)
-        return;
-
-    started = true;
-    std::thread(listen).detach();
+    static std::once_flag once;
+    std::call_once(once, [] { std::thread(listen).detach(); });
 }
 
 bool key(int code) {

@@ -1,5 +1,7 @@
 #include "dm.hpp"
+#include <chrono>
 #include <csignal>
+#include <thread>
 
 namespace fly {
 
@@ -13,7 +15,17 @@ int run(bool background) {
     if (!background)
         std::signal(SIGINT, quit);
 
+    bool wasOn = false;
     while (background || running) {
+        if (!features::on(features::Name::Fly)) {
+            if (wasOn)
+                reset();
+            wasOn = false;
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+            continue;
+        }
+
+        wasOn = true;
         bool focused = input::focused();
         bool keys[] = {
             focused && input::key(config::settings.flyForward),

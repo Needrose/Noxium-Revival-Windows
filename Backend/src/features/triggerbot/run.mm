@@ -20,6 +20,18 @@ int run(bool) {
     uintptr_t seen = 0;
     CGEventRef up = nullptr;
     while (true) {
+        if (!features::on(features::Name::Triggerbot)) {
+            if (up) {
+                CGEventPost(kCGHIDEventTap, up);
+                CFRelease(up);
+                up = nullptr;
+            }
+            seen = 0;
+            next = {};
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+            continue;
+        }
+
         auto now = std::chrono::steady_clock::now();
         if (up) {
             if (now < next && input::focused()) {
@@ -34,10 +46,6 @@ int run(bool) {
             continue;
         }
 
-        if (now < next) {
-            std::this_thread::sleep_until(next);
-            continue;
-        }
         if (!input::focused()) {
             seen = 0;
             std::this_thread::sleep_for(std::chrono::milliseconds(5));
@@ -52,7 +60,12 @@ int run(bool) {
         }
         if (player != seen) {
             seen = player;
+            next = {};
             reaction = std::chrono::steady_clock::now() + std::chrono::milliseconds(reactionTime());
+        }
+        if (now < next) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+            continue;
         }
         if (std::chrono::steady_clock::now() < reaction) {
             std::this_thread::sleep_for(std::chrono::milliseconds(5));

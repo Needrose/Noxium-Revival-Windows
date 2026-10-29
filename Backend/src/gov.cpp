@@ -39,7 +39,7 @@ uptr humanoid(uptr character) {
     if (!memory::valid(character))
         return 0;
 
-    return instance::findFirstChild(character, "Humanoid");
+    return instance::findFirstChildOfClass(character, "Humanoid");
 }
 
 }

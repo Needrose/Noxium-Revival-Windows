@@ -2,6 +2,26 @@
 
 namespace triggerbot {
 
+static bool hit(uintptr_t character, rig::Type type, const visual::State& state, const visual::Vec3& origin) {
+    float x = state.width * 0.5f;
+    float y = state.height * 0.5f;
+
+    for (auto part : instance::children(character)) {
+        if (!rig::bodyPart(instance::name(part), type))
+            continue;
+
+        basepart::Data data{};
+        esp::Rect box{};
+        if (!basepart::read(part, data) || !esp::partBox(data, state, box))
+            continue;
+        if (x >= box.x && x <= box.x + box.width && y >= box.y && y <= box.y + box.height &&
+            wallcheck::visible(origin, data.pos))
+            return true;
+    }
+
+    return false;
+}
+
 uintptr_t target(uintptr_t base) {
     auto local = localplayer::get();
     if (!memory::valid(local.player) || !memory::valid(local.cam))
@@ -15,9 +35,6 @@ uintptr_t target(uintptr_t base) {
     if (!visual::state(base, state))
         return false;
 
-    float x = state.width * 0.5f;
-    float y = state.height * 0.5f;
-
     for (auto player : gov::players()) {
         if (player == local.player)
             continue;
@@ -30,20 +47,18 @@ uintptr_t target(uintptr_t base) {
             continue;
 
         auto type = rig::type(humanoid);
-        if (type == rig::Type::Unknown)
-            continue;
+        if (type != rig::Type::Unknown && hit(character, type, state, origin))
+            return player;
+    }
 
-        for (auto part : instance::children(character)) {
-            if (!rig::bodyPart(instance::name(part), type))
+    if (config::settings.triggerbotHumanoids) {
+        for (const auto& model : humanoids::models()) {
+            if (model.inst == local.character)
                 continue;
-
-            basepart::Data data{};
-            esp::Rect box{};
-            if (!basepart::read(part, data) || !esp::partBox(data, state, box))
+            if (config::settings.triggerbotAlivecheck && !checks::alive(model.humanoid))
                 continue;
-            if (x >= box.x && x <= box.x + box.width && y >= box.y && y <= box.y + box.height &&
-                wallcheck::visible(origin, data.pos))
-                return player;
+            if (hit(model.inst, model.type, state, origin))
+                return model.inst;
         }
     }
 

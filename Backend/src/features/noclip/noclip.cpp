@@ -1,5 +1,7 @@
 #include "dm.hpp"
+#include <chrono>
 #include <csignal>
+#include <thread>
 #include <unordered_map>
 
 namespace noclip {
@@ -28,14 +30,39 @@ static void update(uintptr_t inst, std::unordered_map<uintptr_t, uintptr_t>& sav
     }
 }
 
+static void rst(std::unordered_map<uintptr_t, uintptr_t>& saved) {
+    for (auto [inst, primitive] : saved) {
+        if (memory::read<uintptr_t>(inst + Offsets::BasePart::Primitive) != primitive)
+            continue;
+
+        uint8_t flags = 0;
+        if (memory::read(primitive + Offsets::Primitive::Flags, &flags, sizeof(flags))) {
+            flags |= Offsets::PrimitiveFlags::CanCollide;
+            memory::write(primitive + Offsets::Primitive::Flags, flags);
+        }
+    }
+    saved.clear();
+}
+
 int run(bool background) {
     if (!background)
         std::signal(SIGINT, quit);
 
     std::unordered_map<uintptr_t, uintptr_t> saved;
     uintptr_t character = 0;
+    bool wasOn = false;
 
     while (background || running) {
+        if (!features::on(features::Name::Noclip)) {
+            if (wasOn)
+                rst(saved);
+            wasOn = false;
+            character = 0;
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+            continue;
+        }
+
+        wasOn = true;
         auto local = localplayer::get();
         auto current = local.character;
         if (current != character) {
@@ -47,16 +74,7 @@ int run(bool background) {
             update(character, saved);
     }
 
-    for (auto [inst, primitive] : saved) {
-        if (memory::read<uintptr_t>(inst + Offsets::BasePart::Primitive) != primitive)
-            continue;
-
-        uint8_t flags = 0;
-        if (memory::read(primitive + Offsets::Primitive::Flags, &flags, sizeof(flags))) {
-            flags |= Offsets::PrimitiveFlags::CanCollide;
-            memory::write(primitive + Offsets::Primitive::Flags, flags);
-        }
-    }
+    rst(saved);
 
     return 0;
 }

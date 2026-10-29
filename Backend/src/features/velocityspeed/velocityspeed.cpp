@@ -1,4 +1,6 @@
 #include "dm.hpp"
+#include <chrono>
+#include <thread>
 
 namespace velocityspeed {
 
@@ -33,6 +35,11 @@ bool set(float x, float z, float speed) {
 
 int run(bool) {
     while (true) {
+        if (features::on(features::Name::Freecam)) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+            continue;
+        }
+
         bool focused = input::focused();
 
         float x = focused && input::key(config::settings.flyRight);

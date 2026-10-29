@@ -1,5 +1,7 @@
 #import <Cocoa/Cocoa.h>
 #include "dm.hpp"
+#include <chrono>
+#include <thread>
 
 namespace aimbot {
 
@@ -12,13 +14,22 @@ int run(bool) {
 
     while (true) {
         @autoreleasepool {
+            if (!features::on(features::Name::Aimbot)) {
+                target = 0;
+                std::this_thread::sleep_for(std::chrono::milliseconds(5));
+                continue;
+            }
+
             bool held = input::button(config::settings.aimbotTrigger);
 
-            // if the trigger keybind is being held down, then we will continue to aim at the targetted players head until released
-            if (input::focused() && held)
-                update(base, target);
-            else
+            // if the trigger keybind is being held down, then we will keep aiming at the target's selected bodypart until the trigger is released
+            if (input::focused() && held) {
+                if (!update(base, target))
+                    std::this_thread::sleep_for(std::chrono::milliseconds(5));
+            } else {
                 target = 0;
+                std::this_thread::sleep_for(std::chrono::milliseconds(5));
+            }
         }
     }
 }

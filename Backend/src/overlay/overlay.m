@@ -1,6 +1,5 @@
 #import <Cocoa/Cocoa.h>
 #import <ApplicationServices/ApplicationServices.h>
-#include <stdio.h>
 #include <stdint.h>
 #include <sys/types.h>
 
@@ -10,6 +9,8 @@ void updateFrames(uintptr_t base);
 float frameWidth(void);
 float frameHeight(void);
 void drawFrames(NSRect bounds);
+void drawFov(NSRect bounds);
+bool showOverlay(void);
 
 static bool rbxWindow(pid_t pid, NSRect* out, CGWindowID* id) {
     NSArray* windows = CFBridgingRelease(CGWindowListCopyWindowInfo(kCGWindowListOptionOnScreenOnly | kCGWindowListExcludeDesktopElements, kCGNullWindowID));
@@ -66,6 +67,7 @@ static bool rbxWindow(pid_t pid, NSRect* out, CGWindowID* id) {
     [[NSColor clearColor] setFill];
     NSRectFillUsingOperation(self.bounds, NSCompositingOperationCopy);
     drawFrames(self.bounds);
+    drawFov(self.bounds);
 }
 
 @end
@@ -93,6 +95,11 @@ int start(uintptr_t base, pid_t pid) {
         panel.contentView = view;
 
         NSTimer* timer = [NSTimer timerWithTimeInterval:1.0 / 60 repeats:YES block:^(NSTimer* timer) {
+            if (!showOverlay()) {
+                [panel orderOut:nil];
+                return;
+            }
+
             if (!rbxWindow(pid, &bounds, &rbxId)) {
                 rbxId = kCGNullWindowID;
                 [panel orderOut:nil];
@@ -112,7 +119,6 @@ int start(uintptr_t base, pid_t pid) {
         [[NSRunLoop mainRunLoop] addTimer:timer forMode:NSRunLoopCommonModes];
         if (rbxId != kCGNullWindowID)
             [panel orderWindow:NSWindowAbove relativeTo:(NSInteger)rbxId];
-        fflush(stdout);
         [NSApp run];
         [timer invalidate];
         [panel close];

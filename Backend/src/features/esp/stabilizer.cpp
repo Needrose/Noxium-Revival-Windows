@@ -114,7 +114,7 @@ static bool project(const Pose& pose, const basepart::Data& hrp,
     return !first;
 }
 
-bool box(uintptr_t player, uintptr_t character, uintptr_t humanoid,
+bool box(uintptr_t inst, uintptr_t character, uintptr_t humanoid,
     rig::Type type, const visual::State& state, Rect& out) {
     auto hrpInst = instance::findFirstChild(character, "HumanoidRootPart");
     if (!memory::valid(hrpInst))
@@ -124,7 +124,7 @@ bool box(uintptr_t player, uintptr_t character, uintptr_t humanoid,
     if (!basepart::read(hrpInst, hrp))
         return false;
 
-    auto& pose = poses[player];
+    auto& pose = poses[inst];
     bool changed = pose.character != character;
     changed = changed || pose.humanoid != humanoid;
     changed = changed || pose.hrp != hrpInst;
@@ -156,9 +156,9 @@ void clear() {
     poses.clear();
 }
 
-void clean(const std::vector<uintptr_t>& players) {
+void clean(const std::vector<uintptr_t>& instances) {
     for (auto it = poses.begin(); it != poses.end();) {
-        if (std::find(players.begin(), players.end(), it->first) == players.end())
+        if (std::find(instances.begin(), instances.end(), it->first) == instances.end())
             it = poses.erase(it);
         else
             it++;

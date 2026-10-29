@@ -9,15 +9,15 @@ int main() {
     configshit();
 
     return features::run({
-        {config::settings.esp, overlay::run},
-        {config::settings.freecam, freecam::run},
-        {config::settings.infjump && !config::settings.freecam, infjump::run},
-        {config::settings.noclip, noclip::run},
-        {config::settings.fly && !config::settings.velocityspeed && !config::settings.freecam, fly::run},
-        {config::settings.aimbot && !config::settings.freecam, aimbot::run},
-        {config::settings.triggerbot && !config::settings.freecam, triggerbot::run},
-        {config::settings.triggerbot && !config::settings.freecam, wallcheck::run},
-        {config::settings.velocityspeed && !config::settings.freecam, velocityspeed::run},
+        {features::available(features::Name::Esp) || config::settings.fovCircle, overlay::run},
+        {features::available(features::Name::Freecam), freecam::run},
+        {features::available(features::Name::Infjump), infjump::run},
+        {features::available(features::Name::Noclip), noclip::run},
+        {features::available(features::Name::Fly), fly::run},
+        {features::available(features::Name::Aimbot), aimbot::run},
+        {features::available(features::Name::Triggerbot), triggerbot::run},
+        {features::available(features::Name::Triggerbot), wallcheck::run},
+        {config::settings.velocityspeed, velocityspeed::run},
         {config::settings.walkspeed, humanoid::run},
         {config::settings.gravity, workspace::run}
     });

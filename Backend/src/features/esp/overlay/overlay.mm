@@ -7,15 +7,22 @@ static float width = 0;
 static float height = 0;
 
 extern "C" void updateFrames(uintptr_t base) {
-    frames = esp::frames(base);
+    if (features::on(features::Name::Esp))
+        frames = esp::frames(base);
+    else
+        frames.clear();
 
     if (!frames.empty()) {
         width = frames[0].width;
         height = frames[0].height;
-    } else {
-        width = 0;
-        height = 0;
+        return;
     }
+
+    visual::State state{};
+    if (config::settings.fovCircle)
+        visual::state(base, state);
+    width = state.width;
+    height = state.height;
 }
 
 extern "C" float frameWidth(void) {

@@ -1,6 +1,7 @@
 #include "dm.hpp"
 #include <chrono>
 #include <cmath>
+#include <thread>
 
 namespace infjump {
 
@@ -26,6 +27,13 @@ int run(bool) {
     float speed = 0;
 
     while (true) {
+        if (!features::on(features::Name::Infjump)) {
+            input::pressed(49);
+            end = {};
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+            continue;
+        }
+
         bool focused = input::focused();
         auto now = std::chrono::steady_clock::now();
 

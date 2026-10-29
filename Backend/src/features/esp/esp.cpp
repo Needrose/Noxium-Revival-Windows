@@ -10,9 +10,9 @@ namespace esp {
 
 namespace stabilizer {
 
-bool box(uintptr_t player, uintptr_t character, uintptr_t humanoid,
+bool box(uintptr_t inst, uintptr_t character, uintptr_t humanoid,
     rig::Type rigType, const visual::State& state, Rect& out);
-void clean(const std::vector<uintptr_t>& players);
+void clean(const std::vector<uintptr_t>& instances);
 void clear();
 
 }
@@ -84,15 +84,12 @@ static bool animatedBox(uintptr_t character, rig::Type rigType, const visual::St
     return !first;
 }
 
-static Frame playerFrame(uintptr_t player, const visual::State& state) {
+static Frame frame(uintptr_t inst, uintptr_t character, const visual::State& state) {
     Frame out;
-    if (!memory::valid(player))
-        return out;
-
-    auto character = gov::character(player);
-    auto humanoid = gov::humanoid(character);
     if (!memory::valid(character))
         return out;
+
+    auto humanoid = gov::humanoid(character);
     if (!memory::valid(humanoid))
         return out;
 
@@ -100,13 +97,13 @@ static Frame playerFrame(uintptr_t player, const visual::State& state) {
     if (rigType == rig::Type::Unknown)
         return out;
 
-    out.name = instance::name(player);
+    out.name = instance::name(inst);
     out.width = state.width;
     out.height = state.height;
 
     bool gotBox = false;
     if (config::settings.stabilizer)
-        gotBox = stabilizer::box(player, character, humanoid, rigType, state, out.box);
+        gotBox = stabilizer::box(inst, character, humanoid, rigType, state, out.box);
     // this uses the normal box until the stablized one is ready
     if (!gotBox)
         gotBox = animatedBox(character, rigType, state, out.box);
@@ -134,21 +131,28 @@ static Frame playerFrame(uintptr_t player, const visual::State& state) {
         if (!std::isfinite(value) || value <= 0)
             return out;
     }
-    if (gov::character(player) != character)
-        return out;
-
     out.visible = true;
+    return out;
+}
+
+static Frame playerFrame(uintptr_t player, const visual::State& state) {
+    if (!memory::valid(player))
+        return {};
+
+    auto character = gov::character(player);
+    auto out = frame(player, character, state);
+    if (gov::character(player) != character)
+        return {};
     return out;
 }
 
 std::vector<Frame> frames(uptr base) {
     std::vector<Frame> out;
     auto players = gov::players();
+    std::vector<uptr> instances = players;
 
     if (!config::settings.stabilizer)
         stabilizer::clear();
-    else
-        stabilizer::clean(players);
 
     visual::State state{};
     if (!visual::state(base, state))
@@ -159,6 +163,18 @@ std::vector<Frame> frames(uptr base) {
         if (frame.visible)
             out.push_back(std::move(frame));
     }
+
+    if (config::settings.espHumanoids) {
+        for (const auto& model : humanoids::models()) {
+            instances.push_back(model.inst);
+            auto current = frame(model.inst, model.inst, state);
+            if (current.visible)
+                out.push_back(std::move(current));
+        }
+    }
+
+    if (config::settings.stabilizer)
+        stabilizer::clean(instances);
 
     return out;
 }

@@ -13,24 +13,42 @@ struct Data {
     bool esp;
     bool stabilizer;
     bool smoothing;
+    bool espHumanoids;
+    int espToggle;
 
     bool aimbot;
     bool aimbotTeamcheck;
     bool aimbotAlivecheck;
     int aimbotTrigger;
+    std::string aimbotPart;
+    bool aimbotHumanoids;
+    int aimbotToggle;
+
+    bool fovCircle;
+    float fovRadius;
+    float fovThickness;
 
     bool triggerbot;
     bool triggerbotTeamcheck;
     bool triggerbotAlivecheck;
     int triggerbotDelay;
     bool triggerbotRandomizedDelay;
+    int triggerbotDelayMin;
+    int triggerbotDelayMax;
     bool triggerbotRandomizedReactionTime;
+    int triggerbotReactionMin;
+    int triggerbotReactionMax;
+    bool triggerbotHumanoids;
+    int triggerbotToggle;
 
     bool freecam;
     float freecamSpeed;
+    int freecamToggle;
 
     bool infjump;
+    int infjumpToggle;
     bool noclip;
+    int noclipToggle;
 
     bool gravity;
     float gravityValue;
@@ -44,6 +62,7 @@ struct Data {
     int flyRight;
     int flyUp;
     int flyDown;
+    int flyToggle;
 
     bool walkspeed;
     float walkspeedSpeed;
@@ -59,6 +78,11 @@ Data load(const std::string& path);
 }
 
 namespace features {
+
+enum class Name { Esp, Aimbot, Triggerbot, Fly, Freecam, Infjump, Noclip };
+
+bool available(Name name);
+bool on(Name name);
 
 struct Feature {
     bool enabled;
@@ -146,6 +170,21 @@ enum class Type : int32_t {
 
 Type type(uptr humanoid);
 bool bodyPart(const std::string& name, Type type);
+const char* part(const std::string& name, Type type);
+
+}
+
+namespace humanoids {
+
+using uptr = uintptr_t;
+
+struct Model {
+    uptr inst;
+    uptr humanoid;
+    rig::Type type;
+};
+
+std::vector<Model> models();
 
 }
 
