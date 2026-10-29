@@ -10,7 +10,8 @@ void raycast() {
         uptr offset;
         uptr function;
     };
-    std::vector<Raycast> found;
+    std::vector<Raycast> casts;
+    std::vector<Raycast> ignores;
     auto base = memory::base();
     memory::cache(true);
 
@@ -35,7 +36,10 @@ void raycast() {
                 auto type = rtti::name(desc);
                 if (type.find("RBX::Reflection::BoundFuncDesc<RBX::WorldRoot,") != 0)
                     continue;
-                if (memory::rawString(name) != "Raycast")
+                auto method = memory::rawString(name);
+                if (method.empty())
+                    method = memory::readString(name);
+                if (method != "Raycast" && method != "FindPartOnRayWithIgnoreList")
                     continue;
 
                 for (uptr off = 0x40; off < 0xb0; off += 8) {
@@ -43,8 +47,13 @@ void raycast() {
                     if (function % 4)
                         continue;
                     for (const auto& text : memory::segments) {
-                        if (text.name == "__TEXT" && function >= text.start && function - text.start < text.size)
-                            found.push_back({desc - base, off, function - base});
+                        if (text.name != "__TEXT" || function < text.start || function - text.start >= text.size)
+                            continue;
+
+                        if (method == "Raycast")
+                            casts.push_back({desc - base, off, function - base});
+                        else
+                            ignores.push_back({desc - base, off, function - base});
                     }
                 }
             }
@@ -52,12 +61,18 @@ void raycast() {
     }
 
     memory::cache(false);
-    if (found.size() != 1)
+    if (casts.size() != 1)
         dump::couldntFind();
 
-    dump::add("WorldRoot::RaycastBoundDesc", found[0].desc);
-    dump::add("WorldRoot::RaycastBoundFn", found[0].offset);
-    dump::add("WorldRoot::RaycastFn", found[0].function);
+    dump::add("WorldRoot::RaycastBoundDesc", casts[0].desc);
+    dump::add("WorldRoot::RaycastBoundFn", casts[0].offset);
+    dump::add("WorldRoot::RaycastFn", casts[0].function);
+
+    if (ignores.size() == 1) {
+        dump::add("WorldRoot::FindPartOnRayWithIgnoreListBoundDesc", ignores[0].desc);
+        dump::add("WorldRoot::FindPartOnRayWithIgnoreListBoundFn", ignores[0].offset);
+        dump::add("WorldRoot::FindPartOnRayWithIgnoreListFn", ignores[0].function);
+    }
 }
 
 }
