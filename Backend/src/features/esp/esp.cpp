@@ -158,7 +158,15 @@ std::vector<Frame> frames(uptr base) {
     if (!visual::state(base, state))
         return out;
 
+    auto local = localplayer::get().player;
     for (auto player : players) {
+        if (player == local) {
+            if (!config::settings.espLocalplayer)
+                continue;
+        } else if (!config::settings.espLocalplayerTeam && checks::sameTeam(player, local)) {
+            continue;
+        }
+
         auto frame = playerFrame(player, state);
         if (frame.visible)
             out.push_back(std::move(frame));

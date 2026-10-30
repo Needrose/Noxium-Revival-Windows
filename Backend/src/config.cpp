@@ -67,6 +67,8 @@ Data load(const std::string& path) {
     out.espToggle = number(esp, "toggle");
     out.stabilizer = boolean(esp, "stabilizer");
     out.smoothing = boolean(esp, "smoothing");
+    out.espLocalplayer = boolean(esp, "allow_localplayer");
+    out.espLocalplayerTeam = boolean(esp, "allow_localplayer_team");
     out.espHumanoids = boolean(esp, "humanoids");
 
     auto aimbot = section(text, "aimbot");

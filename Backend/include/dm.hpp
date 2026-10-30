@@ -13,6 +13,8 @@ struct Data {
     bool esp;
     bool stabilizer;
     bool smoothing;
+    bool espLocalplayer;
+    bool espLocalplayerTeam;
     bool espHumanoids;
     int espToggle;
 

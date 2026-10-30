@@ -28,7 +28,9 @@
         "toggle": 122, // F1
         "stabilizer": true,
         "smoothing": true,
-        "humanoids": false
+        "allow_localplayer": false,
+        "allow_localplayer_team": false,
+        "humanoids": true
     },
 
     "aimbot": {
@@ -38,7 +40,7 @@
         "part": "Head", // Head, Torso, ArmL, ArmR, LegL, LegR, Random
         "teamcheck": true,
         "alivecheck": true,
-        "humanoids": false
+        "humanoids": true
     },
 
     "fovcircle": {
@@ -57,7 +59,7 @@
         "randomized_delay_range": "1-28",
         "randomized_reaction_time": false,
         "randomized_reaction_time_range": "128-210",
-        "humanoids": false
+        "humanoids": true,
     },
 
     "fly": {
