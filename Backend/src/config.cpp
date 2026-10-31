@@ -132,6 +132,18 @@ Data load(const std::string& path) {
     out.walkspeed = boolean(walkspeed, "enabled");
     out.walkspeedSpeed = number(walkspeed, "speed");
 
+    auto jumppower = section(text, "jumppower");
+    out.jumppower = boolean(jumppower, "enabled");
+    out.jumppowerValue = number(jumppower, "value");
+
+    auto jumpheight = section(text, "jumpheight");
+    out.jumpheight = boolean(jumpheight, "enabled");
+    out.jumpheightValue = number(jumpheight, "value");
+
+    auto usejumppower = section(text, "usejumppower");
+    out.usejumppower = boolean(usejumppower, "enabled");
+    out.usejumppowerValue = boolean(usejumppower, "value");
+
     auto velocityspeed = section(text, "velocityspeed");
     out.velocityspeed = boolean(velocityspeed, "enabled");
     out.velocityspeedSpeed = number(velocityspeed, "speed");

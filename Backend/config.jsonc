@@ -80,6 +80,21 @@
         "speed": 17.6
     },
 
+    "jumppower": {
+        "enabled": false,
+        "value": 100000
+    },
+
+    "jumpheight": {
+        "enabled": false,
+        "value": 100000
+    },
+
+    "usejumppower": {
+        "enabled": false,
+        "value": true
+    },
+
     "velocityspeed": {
         "enabled": false,
         "speed": 80.0

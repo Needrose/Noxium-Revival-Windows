@@ -23,7 +23,7 @@ int main() {
         {features::available(features::Name::Triggerbot), triggerbot::run},
         {features::available(features::Name::Triggerbot), wallcheck::run},
         {config::settings.velocityspeed, velocityspeed::run},
-        {config::settings.walkspeed, humanoid::run},
+        {config::settings.walkspeed || config::settings.jumppower || config::settings.jumpheight || config::settings.usejumppower, humanoid::run},
         {config::settings.gravity, workspace::run}
     });
 }

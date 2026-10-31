@@ -88,6 +88,13 @@ struct Data {
     bool walkspeed;
     float walkspeedSpeed;
 
+    bool jumppower;
+    float jumppowerValue;
+    bool jumpheight;
+    float jumpheightValue;
+    bool usejumppower;
+    bool usejumppowerValue;
+
     bool velocityspeed;
     float velocityspeedSpeed;
 };
@@ -293,6 +300,27 @@ using uptr = uintptr_t;
 
 float get(uptr inst);
 bool set(uptr inst, float speed);
+
+}
+
+namespace jumppower {
+
+float get(uintptr_t inst);
+bool set(uintptr_t inst, float value);
+
+}
+
+namespace jumpheight {
+
+float get(uintptr_t inst);
+bool set(uintptr_t inst, float value);
+
+}
+
+namespace usejumppower {
+
+bool get(uintptr_t inst);
+bool set(uintptr_t inst, bool value);
 
 }
 

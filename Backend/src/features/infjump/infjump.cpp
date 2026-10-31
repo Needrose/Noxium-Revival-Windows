@@ -6,10 +6,10 @@
 namespace infjump {
 
 static float jumpSpeed(const localplayer::Data& local) {
-    if (memory::read<bool>(local.humanoid + Offsets::Humanoid::UseJumpPower))
-        return memory::read<float>(local.humanoid + Offsets::Humanoid::JumpPower);
+    if (usejumppower::get(local.humanoid))
+        return jumppower::get(local.humanoid);
 
-    auto height = memory::read<float>(local.humanoid + Offsets::Humanoid::JumpHeight);
+    auto height = jumpheight::get(local.humanoid);
     return std::sqrt(2 * gravity::get() * height);
 }
 
