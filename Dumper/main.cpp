@@ -44,6 +44,7 @@ int main(int argc, char** argv) {
         if (!memory::attach(pid))
             dump::couldntFind();
 
+        arch::log();
         gov::scan();
         instance::scan();
         arch::raycast();

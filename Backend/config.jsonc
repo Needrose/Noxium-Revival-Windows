@@ -29,8 +29,8 @@
         "stabilizer": true,
         "smoothing": true,
         "allow_localplayer": false,
-        "allow_localplayer_team": false,
-        "humanoids": true
+        "allow_localplayer_team": true,
+        "humanoids": false
     },
 
     "aimbot": {
@@ -40,11 +40,11 @@
         "part": "Head", // Head, Torso, ArmL, ArmR, LegL, LegR, Random
         "teamcheck": true,
         "alivecheck": true,
-        "humanoids": true
+        "humanoids": false
     },
 
     "fovcircle": {
-        "enabled": true,
+        "enabled": false,
         "radius": 220,
         "thickness": 2
     },
@@ -59,13 +59,13 @@
         "randomized_delay_range": "1-28",
         "randomized_reaction_time": false,
         "randomized_reaction_time_range": "128-210",
-        "humanoids": true,
+        "humanoids": false
     },
 
     "fly": {
         "enabled": false,
         "toggle": 118, // F4
-        "speed": 70.0,
+        "speed": 140.0,
         "hover": 3.3,
         "forward": 13, // W
         "left": 0, // A
@@ -82,7 +82,7 @@
 
     "velocityspeed": {
         "enabled": false,
-        "speed": 1000.0
+        "speed": 80.0
     },
 
     "freecam": {
@@ -102,7 +102,7 @@
     },
 
     "noclip": {
-        "enabled": false,
+        "enabled": true,
         "toggle": 98 // F7
     }
 }

@@ -8,6 +8,11 @@ int main() {
     memory::attach();
     configshit();
 
+    //rbxPrint(output, "test");
+    //rbxPrint(info, "test");
+    //rbxPrint(warn, "test");
+    //rbxPrint(error, "test");
+
     return features::run({
         {features::available(features::Name::Esp) || config::settings.fovCircle, overlay::run},
         {features::available(features::Name::Freecam), freecam::run},

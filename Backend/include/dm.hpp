@@ -7,6 +7,25 @@
 #include <mach/mach.h>
 #include "offsets.hpp"
 
+enum PrintType {
+    output,
+    info,
+    warn,
+    error
+};
+
+struct Data {
+    uintptr_t printAddr;
+    uintptr_t self;
+    uintptr_t detach;
+    PrintType type;
+    uintptr_t thread;
+    uintptr_t text;
+    char format[3];
+};
+
+int rbxPrint(PrintType type, const std::string& text);
+
 namespace config {
 
 struct Data {
