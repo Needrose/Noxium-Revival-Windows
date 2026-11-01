@@ -1,10 +1,10 @@
 .DS_Store
-Backend/build/*
-!Backend/build/build.sh
-Backend/archive/
-Dumper/build/*
-!Dumper/build/build.sh
-Dumper/offsets.hpp
-Dumper/*.tmp
+backend/build/
+backend/external/build/
+backend/executor/build/
+backend/archive/
+dumper/build/
+dumper/offsets.hpp
+dumper/*.tmp
 .vscode/*
 .lh/

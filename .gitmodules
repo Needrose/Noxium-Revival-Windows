@@ -1,0 +1,6 @@
+[submodule "backend/executor/src/signer/blake3"]
+	path = backend/executor/src/signer/blake3
+	url = https://github.com/BLAKE3-team/BLAKE3.git
+[submodule "backend/executor/src/signer/xxhash"]
+	path = backend/executor/src/signer/xxhash
+	url = https://github.com/Cyan4973/xxHash.git
