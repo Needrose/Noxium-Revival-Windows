@@ -5,6 +5,45 @@
 
 namespace triggerbot {
 
+static bool over() {
+    auto pid = memory::machPid();
+    if (!pid)
+        return false;
+
+    CGEventRef event = CGEventCreate(nullptr);
+    if (!event)
+        return false;
+    CGPoint p = CGEventGetLocation(event);
+    CFRelease(event);
+
+    auto windows = CGWindowListCopyWindowInfo(kCGWindowListOptionOnScreenOnly | kCGWindowListExcludeDesktopElements, kCGNullWindowID);
+    if (!windows)
+        return false;
+
+    bool hit = false;
+    auto n = CFArrayGetCount(windows);
+    for (CFIndex i = 0; i < n && !hit; i++) {
+        auto info = static_cast<CFDictionaryRef>(CFArrayGetValueAtIndex(windows, i));
+        int owner = 0;
+        int layer = -1;
+        auto ownerRef = static_cast<CFNumberRef>(CFDictionaryGetValue(info, kCGWindowOwnerPID));
+        auto layerRef = static_cast<CFNumberRef>(CFDictionaryGetValue(info, kCGWindowLayer));
+        if (!ownerRef || !layerRef)
+            continue;
+        CFNumberGetValue(ownerRef, kCFNumberIntType, &owner);
+        CFNumberGetValue(layerRef, kCFNumberIntType, &layer);
+        if (owner != pid || layer != 0)
+            continue;
+
+        CGRect rect{};
+        auto bounds = static_cast<CFDictionaryRef>(CFDictionaryGetValue(info, kCGWindowBounds));
+        if (bounds && CGRectMakeWithDictionaryRepresentation(bounds, &rect))
+            hit = CGRectContainsPoint(rect, p);
+    }
+    CFRelease(windows);
+    return hit;
+}
+
 int run(bool) {
     auto base = memory::base();
     if (!base)
@@ -15,6 +54,11 @@ int run(bool) {
         return 1;
     CGEventSourceSetLocalEventsSuppressionInterval(source, 0);
 
+    auto post = [](CGEventRef event) {
+        if (event)
+            CGEventPost(kCGHIDEventTap, event);
+    };
+
     auto next = std::chrono::steady_clock::time_point{};
     auto reaction = std::chrono::steady_clock::time_point{};
     uintptr_t seen = 0;
@@ -22,7 +66,7 @@ int run(bool) {
     while (true) {
         if (!features::on(features::Name::Triggerbot)) {
             if (up) {
-                CGEventPost(kCGHIDEventTap, up);
+                post(up);
                 CFRelease(up);
                 up = nullptr;
             }
@@ -39,7 +83,7 @@ int run(bool) {
                 continue;
             }
 
-            CGEventPost(kCGHIDEventTap, up);
+            post(up);
             CFRelease(up);
             up = nullptr;
             next = std::chrono::steady_clock::now() + std::chrono::milliseconds(delay());
@@ -72,6 +116,11 @@ int run(bool) {
             continue;
         }
 
+        if (!over()) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+            continue;
+        }
+
         CGEventRef event = CGEventCreate(nullptr);
         if (!event)
             continue;
@@ -83,7 +132,7 @@ int run(bool) {
         if (down && up && input::focused()) {
             CGEventSetIntegerValueField(down, kCGMouseEventClickState, 1);
             CGEventSetIntegerValueField(up, kCGMouseEventClickState, 1);
-            CGEventPost(kCGHIDEventTap, down);
+            post(down);
             next = std::chrono::steady_clock::now() + std::chrono::milliseconds(25);
         } else {
             if (up)
