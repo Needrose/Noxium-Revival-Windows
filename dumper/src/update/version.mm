@@ -7,7 +7,7 @@ namespace dump {
 
 std::string version() {
     @autoreleasepool {
-        auto url = [NSURL URLWithString:@"https://setup.rbxcdn.com/mac/version"]; // thanks to https://github.com/matthewdean/roblox-web-apis <3
+        auto url = [NSURL URLWithString:@"https://clientsettingscdn.roblox.com/v1/client-version/MacPlayer"];
         auto config = [NSURLSessionConfiguration ephemeralSessionConfiguration];
         config.URLCache = nil;
         config.requestCachePolicy = NSURLRequestReloadIgnoringLocalCacheData;
