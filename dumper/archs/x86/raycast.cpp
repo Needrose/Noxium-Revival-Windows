@@ -2,17 +2,13 @@
 #include <cstring>
 #include <algorithm>
 
-namespace arch {
+namespace x86 {
 
 void raycast() {
-    struct Raycast {
-        uptr desc;
-        uptr offset;
-        uptr function;
-    };
     std::vector<Raycast> casts;
     std::vector<Raycast> ignores;
     auto base = memory::base();
+
     memory::cache(true);
 
     for (const auto& seg : memory::segments) {
@@ -20,15 +16,16 @@ void raycast() {
             continue;
 
         for (size_t at = 0; at < seg.size; at += 0x10000) {
-            std::vector<uint8_t> bytes(std::min<size_t>(0x10000, seg.size - at));
+            std::vector<uint8_t> bytes(std::min<size_t>(0x10000 + 8, seg.size - at));
             if (!memory::read(seg.start + at, bytes.data(), bytes.size()))
                 continue;
 
-            for (size_t i = 0; i + 16 <= bytes.size(); i += 8) {
+            for (size_t i = 0; i < 0x10000 && i + 16 <= bytes.size(); i += 8) {
                 uptr table;
                 uptr name;
                 std::memcpy(&table, bytes.data() + i, sizeof(table));
                 std::memcpy(&name, bytes.data() + i + 8, sizeof(name));
+
                 if (!memory::inImage(table) || !memory::valid(name))
                     continue;
 
@@ -36,18 +33,20 @@ void raycast() {
                 auto type = rtti::name(desc);
                 if (type.find("RBX::Reflection::BoundFuncDesc<RBX::WorldRoot,") != 0)
                     continue;
-                auto method = memory::rawString(name);
-                if (method.empty())
-                    method = memory::readString(name);
+
+                auto method = memory::readString(name);
+                if (method != "Raycast" && method != "FindPartOnRayWithIgnoreList")
+                    method = memory::rawString(name);
+
                 if (method != "Raycast" && method != "FindPartOnRayWithIgnoreList")
                     continue;
 
                 for (uptr off = 0x40; off < 0xb0; off += 8) {
                     auto function = memory::read<uptr>(desc + off);
-                    if (function % 4)
-                        continue;
-                    for (const auto& text : memory::segments) {
-                        if (text.name != "__TEXT" || function < text.start || function - text.start >= text.size)
+
+                    for (const auto& textSeg : memory::segments) {
+                        if (textSeg.name != "__TEXT" || function < textSeg.start ||
+                            function - textSeg.start >= textSeg.size)
                             continue;
 
                         if (method == "Raycast")
@@ -61,18 +60,30 @@ void raycast() {
     }
 
     memory::cache(false);
-    if (casts.size() != 1)
+    auto matching = casts;
+
+    matching.erase(std::remove_if(matching.begin(), matching.end(), [&](const auto& cast) {
+        return std::none_of(ignores.begin(), ignores.end(), [&](const auto& ignore) {
+            return cast.offset == ignore.offset;
+        });
+    }), matching.end());
+
+    casts = std::move(matching);
+    ignores.erase(std::remove_if(ignores.begin(), ignores.end(), [&](const auto& ignore) {
+        return std::none_of(casts.begin(), casts.end(), [&](const auto& cast) {
+            return cast.offset == ignore.offset;
+        });
+    }), ignores.end());
+
+    if (casts.size() != 1 || ignores.size() != 1)
         dump::couldntFind();
 
     dump::add("WorldRoot::RaycastBoundDesc", casts[0].desc);
     dump::add("WorldRoot::RaycastBoundFn", casts[0].offset);
     dump::add("WorldRoot::RaycastFn", casts[0].function);
-
-    if (ignores.size() == 1) {
-        dump::add("WorldRoot::FindPartOnRayWithIgnoreListBoundDesc", ignores[0].desc);
-        dump::add("WorldRoot::FindPartOnRayWithIgnoreListBoundFn", ignores[0].offset);
-        dump::add("WorldRoot::FindPartOnRayWithIgnoreListFn", ignores[0].function);
-    }
+    dump::add("WorldRoot::FindPartOnRayWithIgnoreListBoundDesc", ignores[0].desc);
+    dump::add("WorldRoot::FindPartOnRayWithIgnoreListBoundFn", ignores[0].offset);
+    dump::add("WorldRoot::FindPartOnRayWithIgnoreListFn", ignores[0].function);
 }
 
 }

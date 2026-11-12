@@ -5,7 +5,8 @@
   <h1>Noxium</h1>
   <p>
     <strong>Roblox MacOS External</strong><br>
-    MacOS arm64 (Silicon) - version-212bac6bdccd4673
+    MacOS arm64 (Silicon) - version-212bac6bdccd4673<br>
+    https://discord.gg/urJGFzdA3s
   </p>
 </div>
 
@@ -41,5 +42,6 @@ This projects dumper was inspired by [Theos Dumper](https://git.imtheo.lol/theo/
 <br>
 
 <div align="center">
-  <strong>REPORT CRASHES TO @yeenrux ON DISCORD OR OPEN AN ISSUE IN THIS REPO!</strong>
+  <strong>REPORT CRASHES TO @yeenrux ON DISCORD OR OPEN AN ISSUE IN THIS REPO!</strong><br>
+  https://discord.gg/urJGFzdA3s
 </div>

@@ -73,6 +73,24 @@ static uptr walkspeedCheck(uptr humanoid, uptr walkspeed) {
     dump::couldntFind();
 }
 
+static uptr rootPart(uptr humanoid) {
+    if (!arch::isX86())
+        return dump::property("RootPart", "Humanoid");
+
+    auto players = services::PlayerService();
+    auto player = memory::read<uptr>(players + dump::get("Player::LocalPlayer"));
+    auto character = memory::read<uptr>(player + dump::get("Player::ModelInstance"));
+    if (!memory::valid(character) || instance::findFirstChild(character, "Humanoid") != humanoid)
+        dump::couldntFind();
+    auto root = instance::findFirstChild(character, "HumanoidRootPart");
+    std::vector<uptr> found;
+    for (auto off : arch::fields("RootPart", "Humanoid", humanoid)) {
+        if (memory::read<uptr>(humanoid + off) == root)
+            found.push_back(off);
+    }
+    return dump::one(found);
+}
+
 void scan(uptr humanoid) {
     auto workspace = services::WorkspaceService();
     auto r6 = instance::findFirstChild(workspace, "Humanoid");
@@ -86,45 +104,45 @@ void scan(uptr humanoid) {
     auto sitting = instance::walk(workspace, "SIT.Humanoid");
     auto seat = instance::findFirstChild(workspace, "Seat");
 
-    auto walkspeed = dump::property("WalkSpeed");
-    auto rigType = dump::property("RigType");
-    auto useJumpPower = dump::property("UseJumpPower");
+    auto walkspeed = dump::property("WalkSpeed", "Humanoid");
+    auto rigType = dump::property("RigType", "Humanoid");
+    auto useJumpPower = dump::property("UseJumpPower", "Humanoid");
     auto stateField = state(humanoid);
     auto currentState = memory::read<uptr>(humanoid + stateField);
 
-    dump::add("Humanoid::Health", dump::property("Health"));
-    dump::add("Humanoid::MaxHealth", dump::property("MaxHealth"));
+    dump::add("Humanoid::Health", dump::property("Health", "Humanoid"));
+    dump::add("Humanoid::MaxHealth", dump::property("MaxHealth", "Humanoid"));
     dump::add("Humanoid::FloorMaterial", dump::number(humanoid, 1056));
-    dump::add("Humanoid::HipHeight", dump::property("HipHeight"));
-    dump::add("Humanoid::MaxSlopeAngle", dump::property("MaxSlopeAngle"));
+    dump::add("Humanoid::HipHeight", dump::property("HipHeight", "Humanoid"));
+    dump::add("Humanoid::MaxSlopeAngle", dump::property("MaxSlopeAngle", "Humanoid"));
     dump::add("Humanoid::Walkspeed", walkspeed);
     dump::add("Humanoid::WalkspeedCheck", walkspeedCheck(humanoid, walkspeed));
-    dump::add("Humanoid::CameraOffset", dump::property("CameraOffset"));
+    dump::add("Humanoid::CameraOffset", dump::property("CameraOffset", "Humanoid"));
     dump::add("Humanoid::MoveDirection", dump::vector(noob, {-0.6884002f, 0.43886614f, 0.5774962f}));
-    dump::add("Humanoid::MoveToPart", dump::property("WalkToPart"));
-    dump::add("Humanoid::MoveToPoint", dump::property("WalkToPoint"));
-    dump::add("Humanoid::RootPart", dump::property("RootPart"));
+    dump::add("Humanoid::MoveToPart", dump::property("WalkToPart", "Humanoid"));
+    dump::add("Humanoid::MoveToPoint", dump::property("WalkToPoint", "Humanoid"));
+    dump::add("Humanoid::RootPart", rootPart(humanoid));
     dump::add("Humanoid::SeatPart", dump::pointer(sitting, seat));
-    dump::add("Humanoid::TargetPoint", dump::property("TargetPoint"));
+    dump::add("Humanoid::TargetPoint", dump::property("TargetPoint", "Humanoid"));
     dump::add("Humanoid::Jump", jump(humanoid, r6, hum3, hum4, rigType, useJumpPower + 1));
-    dump::add("Humanoid::JumpHeight", dump::property("JumpHeight"));
-    dump::add("Humanoid::JumpPower", dump::property("JumpPower"));
+    dump::add("Humanoid::JumpHeight", dump::property("JumpHeight", "Humanoid"));
+    dump::add("Humanoid::JumpPower", dump::property("JumpPower", "Humanoid"));
     dump::add("Humanoid::UseJumpPower", useJumpPower);
-    dump::add("Humanoid::DisplayDistanceType", dump::property("DisplayDistanceType"));
+    dump::add("Humanoid::DisplayDistanceType", dump::property("DisplayDistanceType", "Humanoid"));
     dump::add("Humanoid::DisplayName", dump::string(r6, "wow"));
     dump::add("Humanoid::HealthDisplayDistance", dump::number(r6, 734.457f));
-    dump::add("Humanoid::HealthDisplayType", dump::property("HealthDisplayType"));
+    dump::add("Humanoid::HealthDisplayType", dump::property("HealthDisplayType", "Humanoid"));
     dump::add("Humanoid::NameDisplayDistance", dump::number(r6, 342.789f));
-    dump::add("Humanoid::NameOcclusion", dump::property("NameOcclusion"));
+    dump::add("Humanoid::NameOcclusion", dump::property("NameOcclusion", "Humanoid"));
     dump::add("Humanoid::RigType", rigType);
-    dump::add("Humanoid::AutomaticScalingEnabled", dump::property("AutomaticScalingEnabled"));
+    dump::add("Humanoid::AutomaticScalingEnabled", dump::property("AutomaticScalingEnabled", "Humanoid"));
     dump::add("Humanoid::AutoJumpEnabled", autoJump(hum4, hum5, hum6, hum7, rigType, useJumpPower + 1));
-    dump::add("Humanoid::AutoRotate", dump::property("AutoRotate"));
-    dump::add("Humanoid::BreakJointsOnDeath", dump::property("BreakJointsOnDeath"));
-    dump::add("Humanoid::EvaluateStateMachine", dump::property("EvaluateStateMachine"));
-    dump::add("Humanoid::PlatformStand", dump::property("PlatformStand"));
-    dump::add("Humanoid::RequiresNeck", dump::property("RequiresNeck"));
-    dump::add("Humanoid::Sit", dump::property("Sit"));
+    dump::add("Humanoid::AutoRotate", dump::property("AutoRotate", "Humanoid"));
+    dump::add("Humanoid::BreakJointsOnDeath", dump::property("BreakJointsOnDeath", "Humanoid"));
+    dump::add("Humanoid::EvaluateStateMachine", dump::property("EvaluateStateMachine", "Humanoid"));
+    dump::add("Humanoid::PlatformStand", dump::property("PlatformStand", "Humanoid"));
+    dump::add("Humanoid::RequiresNeck", dump::property("RequiresNeck", "Humanoid"));
+    dump::add("Humanoid::Sit", dump::property("Sit", "Humanoid"));
     dump::add("Humanoid::State", stateField);
     dump::add("HumanoidState::Id", stateId(currentState, memory::read<uptr>(sitting + stateField)));
 }

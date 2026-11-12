@@ -2,7 +2,7 @@
 #include <cstring>
 #include <vector>
 
-namespace arch {
+namespace arm64 {
 
 static bool adrp(uint32_t op, uptr pc, unsigned reg, uptr& out) {
     if ((op & 0x9f00001f) != (0x90000000 | reg))

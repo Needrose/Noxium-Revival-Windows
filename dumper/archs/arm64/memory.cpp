@@ -2,7 +2,7 @@
 #include <mach-o/loader.h>
 #include <cstring>
 
-namespace arch {
+namespace arm64 {
 
 bool load(uptr image) {
     auto header = memory::read<mach_header_64>(image);
@@ -50,10 +50,6 @@ bool load(uptr image) {
         seg.start += image - preferred;
 
     return true;
-}
-
-const char* name() {
-    return "arm64";
 }
 
 }

@@ -2,7 +2,7 @@
 #include <algorithm>
 #include <cstring>
 
-namespace arch {
+namespace arm64 {
 
 void log() {
     const char message[] = "CGAssociateMouseAndMouseCursorPosition() failed, error code is %i"; // yes i'm using a error message to find the func addr

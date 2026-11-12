@@ -1,9 +1,12 @@
 #include "dm.hpp"
 #include <dlfcn.h>
+#if !defined(__x86_64__)
 #include <mach/arm/thread_status.h>
+#endif
 #include <mach/mach_vm.h>
 #include <pthread.h>
 #include <unistd.h>
+#include <iostream>
 
 // hi guys. this is a original method inspired by the raycasting method
 // i wondered if you could print messages to the console the same way raycasting works so this is how i figured this out
@@ -17,6 +20,7 @@ error
 */
 
 
+#if !defined(__x86_64__)
 extern "C" const char printStart[] __asm("section$start$__TEXT$__rbxprint");
 extern "C" const char printEnd[] __asm("section$end$__TEXT$__rbxprint");
 
@@ -32,9 +36,14 @@ static void* print(void* ptr) {
     printAddr(data->type, data->format, reinterpret_cast<const char*>(data->text));
     return nullptr;
 }
+#endif
 
 // rbxPrint(output, "test") 
 int rbxPrint(PrintType type, const std::string& text) {
+#if defined(__x86_64__)
+    std::cerr << "print doesn't work on x86 (yet)\n";
+    return 1;
+#else
     if (text.size() >= 16384 - sizeof(Data))
         return 1;
 
@@ -103,5 +112,6 @@ int rbxPrint(PrintType type, const std::string& text) {
     mach_port_deallocate(mach_task_self(), thread);
     mach_vm_deallocate(task, data, 98304);
     return 0;
+#endif
 }
 

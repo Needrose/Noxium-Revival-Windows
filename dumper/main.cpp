@@ -1,6 +1,7 @@
 #include "dm.hpp"
 #include <iostream>
 #include <charconv>
+#include <exception>
 
 static int number(const char* text) {
     std::string value(text);
@@ -14,7 +15,7 @@ static int number(const char* text) {
 int main(int argc, char** argv) {
     try {
         pid_t pid = 0;
-        std::string output = "offsets.hpp";
+        std::string output;
 
         for (int i = 1; i < argc; ++i) {
             auto arg = std::string(argv[i]);
@@ -44,14 +45,19 @@ int main(int argc, char** argv) {
         if (!memory::attach(pid))
             dump::couldntFind();
 
+        if (output.empty())
+            output = std::string(OFFSETS_DIR) + (arch::isX86() ? "/offsets-x86.hpp" : "/offsets-arm.hpp");
+
         arch::log();
         gov::scan();
         instance::scan();
+        propertymap::scan();
         arch::raycast();
         visualengine::scan();
         workspace::scan();
         camera::scan();
         intvalue::scan();
+        objectvalue::scan();
         script::scan();
 
         auto hum = player::scan();
@@ -61,9 +67,9 @@ int main(int argc, char** argv) {
         dump::save(output);
         memory::close();
         return 0;
-    } catch (const std::exception&) {
+    } catch (const std::exception& error) {
         memory::close();
-        std::cerr << "couldn't find\n";
+        std::cerr << error.what() << '\n';
         return 1;
     }
 }

@@ -3,7 +3,7 @@
 #include <set>
 #include <algorithm>
 
-namespace arch {
+namespace arm64 {
 
 static bool adrp(uint32_t op, uptr pc, unsigned reg, uptr& out) {
     if ((op & 0x9f00001f) != (0x90000000 | reg))
@@ -93,7 +93,9 @@ static std::vector<uptr> strings(const std::string& wanted) {
     return out;
 }
 
-std::vector<uptr> fields(const std::string& name) {
+std::vector<uptr> fields(const std::string& name, const std::string& owner, uptr object) {
+    (void)owner;
+    (void)object;
     auto names = strings(name);
     if (names.empty())
         return {};

@@ -3,7 +3,11 @@
 #include <map>
 #include <algorithm>
 
-namespace gov {
+namespace arm64::gov {
+
+using ::gov::Model;
+using ::gov::Game;
+using ::gov::Chain;
 
 static std::vector<instance::Layout> layouts(uptr game) {
     std::vector<instance::Layout> out;
@@ -31,8 +35,8 @@ static std::vector<instance::Layout> layouts(uptr game) {
 
 void scan() {
     memory::cache(true);
-    std::vector<std::pair<uptr, uptr>> models;
-    std::vector<std::pair<uptr, uptr>> engines;
+    std::vector<Model> models;
+    std::vector<Model> engines;
     for (const auto& seg : memory::segments) {
         if (seg.name.rfind("__DATA", 0) != 0)
             continue;
@@ -48,26 +52,19 @@ void scan() {
                 auto type = rtti::name(object);
                 auto slot = seg.start + at + i - memory::base();
                 if (type == "RBX::DataModel")
-                    models.emplace_back(slot, object);
+                    models.push_back({slot, object});
                 else if (type == "RBX::Graphics::VisualEngine")
-                    engines.emplace_back(slot, object);
+                    engines.push_back({slot, object});
             }
         }
     }
 
-    struct Chain {
-        uptr slot;
-        uptr fake;
-        uptr game;
-        intptr_t offset;
-        instance::Layout layout;
-    };
     std::vector<Chain> chains;
     std::map<uptr, std::vector<std::pair<uptr, instance::Layout>>> objects;
-    for (auto [slot, object] : models) {
-        auto top = rtti::complete(object);
+    for (const auto& model : models) {
+        auto top = rtti::complete(model.object);
 
-        if (!top || top == object)
+        if (!top || top == model.object)
             continue;
         if (!objects.count(top)) {
             auto& found = objects[top];
@@ -83,8 +80,8 @@ void scan() {
 
         for (auto [inst, layout] : objects[top]) {
             for (intptr_t off = -0x400; off <= 0x400; off += 8) {
-                if (memory::read<uptr>(object + off) == inst)
-                    chains.push_back({slot, object, inst, off, layout});
+                if (memory::read<uptr>(model.object + off) == inst)
+                    chains.push_back({model.slot, model.object, inst, off, layout});
             }
         }
     }
@@ -103,8 +100,8 @@ void scan() {
     if (engines.size() != 1)
         dump::couldntFind();
 
-    dump::engine = engines.front().second;
-    dump::add("VisualEngine::Pointer", engines.front().first);
+    dump::engine = engines.front().object;
+    dump::add("VisualEngine::Pointer", engines.front().slot);
     memory::cache(false);
 }
 

@@ -39,6 +39,16 @@ std::string version() {
         while (!out.empty() && std::isspace(static_cast<unsigned char>(out.back())))
             out.pop_back();
 
+        auto prefix = std::string("\"clientVersionUpload\":\"");
+        auto key = out.find(prefix);
+        if (key != std::string::npos) {
+            auto start = key + prefix.size();
+            auto end = out.find('"', start);
+            if (end == std::string::npos)
+                dump::couldntFind();
+            out = out.substr(start, end - start);
+        }
+
         if (out.rfind("version-", 0) != 0)
             dump::couldntFind();
 

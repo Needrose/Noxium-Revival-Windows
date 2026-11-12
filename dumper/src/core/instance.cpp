@@ -104,10 +104,18 @@ static void findStringFlag() {
     std::vector<std::pair<uptr, std::string>> strings;
     auto gameName = nameString(dump::game);
     auto gameClass = classString(dump::game);
-    auto name = memory::rawString(gameName);
-    auto type = memory::rawString(gameClass);
+    std::vector<uptr> starts;
+    for (uptr off = 0; off < 0x40; ++off) {
+        auto name = memory::rawString(gameName + off);
+        auto type = memory::rawString(gameClass + off);
+        if (name == "Ugc" && type == "DataModel")
+            starts.push_back(off);
+    }
+    memory::stringShort = dump::one(starts);
+    auto name = memory::rawString(gameName + memory::stringShort);
+    auto type = memory::rawString(gameClass + memory::stringShort);
 
-    if (name == "Ugc" || name == "Game")
+    if (name == "Ugc")
         strings.emplace_back(gameName, name);
     if (type == "DataModel")
         strings.emplace_back(gameClass, type);
@@ -119,18 +127,20 @@ static void findStringFlag() {
     for (uptr off = 0; off < 0x40; ++off) {
         bool match = true;
         for (const auto& [addr, value] : strings)
-            match &= memory::read<uint8_t>(addr + off) == value.size();
+            match &= memory::read<uint8_t>(addr + off) == (arch::isX86() ? value.size() << 1 : value.size());
         if (match)
             found.push_back(off);
     }
 
     memory::stringFlag = dump::one(found);
+    if (!arch::isX86())
+        memory::stringData = memory::stringShort;
 }
 
 static void addString(std::vector<uptr>& strings, uptr addr) {
     if (!memory::valid(addr))
         return;
-    if (!(memory::read<uint8_t>(addr + memory::stringFlag) & 0x80))
+    if (!(memory::read<uint8_t>(addr + memory::stringFlag) & (arch::isX86() ? 1 : 0x80)))
         return;
 
     if (std::find(strings.begin(), strings.end(), addr) == strings.end())
@@ -155,12 +165,41 @@ static void findStringLength() {
         pending.insert(pending.end(), next.begin(), next.end());
     }
 
+    if (arch::isX86()) {
+        std::vector<std::pair<uptr, uptr>> found;
+        for (uptr data = 0; data < 0x40; data += sizeof(uptr)) {
+            std::vector<std::pair<uptr, size_t>> samples;
+            for (auto addr : strings) {
+                auto ptr = memory::read<uptr>(addr + data);
+                if (!memory::valid(ptr))
+                    continue;
+                auto value = memory::rawString(ptr);
+                if (!value.empty())
+                    samples.emplace_back(addr, value.size());
+            }
+            if (samples.size() < 2)
+                continue;
+            for (uptr size = 0; size < 0x40; size += sizeof(uptr)) {
+                bool match = true;
+                for (const auto& [addr, length] : samples)
+                    match &= memory::read<size_t>(addr + size) == length;
+                if (match)
+                    found.emplace_back(data, size);
+            }
+        }
+        if (found.size() != 1)
+            dump::couldntFind();
+        memory::stringData = found.front().first;
+        memory::stringLength = found.front().second;
+        return;
+    }
+
     std::vector<uptr> found;
     for (uptr off = 0; off < memory::stringFlag; off += sizeof(uptr)) {
         bool used = false;
         bool match = true;
         for (auto addr : strings) {
-            auto ptr = memory::read<uptr>(addr);
+            auto ptr = memory::read<uptr>(addr + memory::stringData);
             auto value = memory::rawString(ptr);
 
             if (value.size() < memory::stringFlag)
@@ -200,6 +239,15 @@ void scan() {
 
     layout.children = dump::one(found);
     dump::add("Instance::ChildrenStart", layout.children);
+
+    auto workspace = findFirstChild(dump::game, "Workspace");
+    auto players = findFirstChild(dump::game, "Players");
+    std::vector<uptr> parents;
+    for (auto off : dump::matches(workspace, &dump::game, sizeof(uptr), 0x200, sizeof(uptr))) {
+        if (memory::read<uptr>(players + off) == dump::game)
+            parents.push_back(off);
+    }
+    dump::add("Instance::Parent", dump::one(parents));
 
     std::vector<uptr> self;
     for (uptr off = 0; off < 0x40; off += 8) {

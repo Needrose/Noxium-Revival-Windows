@@ -69,11 +69,6 @@ static Primitive primitive(uptr pos, uptr size) {
 }
 
 static uptr flags(const std::array<uptr, 6>& parts, uptr end, uint8_t& anchored, uint8_t& collide) {
-    struct Flags {
-        uptr offset;
-        uint8_t anchored;
-        uint8_t collide;
-    };
     std::vector<Flags> found;
 
     for (uptr off = 0x100; off < end; off++) {
@@ -180,7 +175,7 @@ static uptr transparency(uptr transparent, uptr pos) {
 static uptr localTransparency(uptr transparent, uptr pos, uptr trans) {
     uptr found = 0;
 
-    for (auto off : arch::fields("LocalTransparencyModifier")) {
+    for (auto off : arch::fields("LocalTransparencyModifier", "BasePart")) {
         if (off >= trans)
             continue;
 

@@ -2,7 +2,13 @@
 
 namespace instance {
 
-std::string name(uptr inst) { // arm
+uptr parent(uptr inst) {
+    if (!memory::valid(inst))
+        return 0;
+
+    return memory::read<uptr>(inst + Offsets::Instance::Parent);
+}
+std::string name(uptr inst) {
     auto base = memory::read<uptr>(inst + Offsets::Instance::NameContainer);
     if (!memory::valid(base))
         return {};
@@ -10,19 +16,19 @@ std::string name(uptr inst) { // arm
     return memory::readString(base + Offsets::Instance::Name);
 }
 
-std::string className(uptr inst) { // arm
-    auto d = memory::read<uptr>(inst + Offsets::Instance::ClassDescriptor);
-    if (!memory::valid(d))
+std::string className(uptr inst) {
+    auto descriptor = memory::read<uptr>(inst + Offsets::Instance::ClassDescriptor);
+    if (!memory::valid(descriptor))
         return {};
 
-    auto ptr = memory::read<uptr>(d + Offsets::Instance::ClassName);
+    auto ptr = memory::read<uptr>(descriptor + Offsets::Instance::ClassName);
     if (!memory::valid(ptr))
         return {};
 
     return memory::readString(ptr);
 }
 
-std::vector<uptr> children(uptr inst) { // arm
+std::vector<uptr> children(uptr inst) {
     std::vector<uptr> out;
 
     auto list = memory::read<uptr>(inst + Offsets::Instance::ChildrenStart);
@@ -32,13 +38,7 @@ std::vector<uptr> children(uptr inst) { // arm
     auto start = memory::read<uptr>(list);
     auto end = memory::read<uptr>(list + 0x8);
 
-    if (!memory::valid(start))
-        return out;
-    if (!memory::valid(end))
-        return out;
-    if (end <= start)
-        return out;
-    if (end - start > 0x200000)
+    if (!memory::valid(start) || !memory::valid(end) || end <= start || end - start > 0x200000)
         return out;
 
     for (uptr at = start; at < end; at += 0x10) {
@@ -50,6 +50,54 @@ std::vector<uptr> children(uptr inst) { // arm
     return out;
 }
 
+uptr property(uptr inst, const std::string& name, bool* complete) {
+    if (complete)
+        *complete = false;
+
+    uptr descriptor = 0;
+    if (!memory::read(inst + Offsets::Instance::ClassDescriptor, &descriptor, sizeof(descriptor)) || !memory::valid(descriptor))
+        return 0;
+
+    auto map = descriptor + Offsets::Instance::PropertyMap;
+    uptr entries = 0;
+    uint32_t mask = 0;
+    if (!memory::read(map + Offsets::PropertyMap::Entries, &entries, sizeof(entries)) || !memory::valid(entries) ||
+        !memory::read(map + Offsets::PropertyMap::Mask, &mask, sizeof(mask)) || mask > 0xffff)
+        return 0;
+
+    for (uint32_t i = 0; i <= mask; i++) {
+        auto entry = entries + i * Offsets::PropertyMap::EntrySize;
+        uint32_t state = 0;
+        if (!memory::read(entry + Offsets::PropertyMap::EntryState, &state, sizeof(state)))
+            return 0;
+        if (state)
+            continue;
+
+        uptr prop = 0;
+        if (!memory::read(entry, &prop, sizeof(prop)))
+            return 0;
+        if (!prop)
+            continue;
+        if (!memory::valid(prop))
+            return 0;
+
+        uptr propName = 0;
+        if (!memory::read(prop + Offsets::Property::Name, &propName, sizeof(propName)) || !memory::valid(propName))
+            return 0;
+        auto value = memory::readString(propName);
+        if (value.empty())
+            return 0;
+        if (value == name) {
+            if (complete)
+                *complete = true;
+            return prop;
+        }
+    }
+
+    if (complete)
+        *complete = true;
+    return 0;
+}
 
 static uptr find(uptr inst, const std::string& path, bool byClass) {
     if (!memory::valid(inst))

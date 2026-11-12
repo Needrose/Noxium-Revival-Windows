@@ -1,12 +1,11 @@
 #include "dm.hpp"
 
-static void configshit() {
+int main(int argc, char** argv) {
+    if (!memory::select(argc, argv))
+        return 1;
+    if (!memory::attach())
+        return 1;
     config::settings = config::load(CONFIG_PATH);
-}
-
-int main() {
-    memory::attach();
-    configshit();
 
     //rbxPrint(output, "test");
     //rbxPrint(info, "test");

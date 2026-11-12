@@ -21,6 +21,7 @@ add_executable(external
     ${root}/src/roblox/services.cpp
 )
 target_include_directories(external PRIVATE ${root}/include ${root}/src/update)
+set_target_properties(external PROPERTIES OSX_ARCHITECTURES "arm64;x86_64")
 target_compile_options(external PRIVATE
     -O2
     $<$<COMPILE_LANGUAGE:CXX>:-Wall;-Wno-comment>

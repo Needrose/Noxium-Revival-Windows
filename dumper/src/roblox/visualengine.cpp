@@ -81,12 +81,6 @@ static std::array<float, 2> windowSize() {
 
 void scan() {
     auto window = windowSize();
-    struct Pair {
-        uptr dimensions;
-        uptr matrix;
-        float width;
-        float height;
-    };
 
     std::vector<Pair> found;
     std::array<float, 0x2000 / sizeof(float)> data{};

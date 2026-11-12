@@ -1,8 +1,8 @@
 -- bridge made by @yeenrux
 
-pcall(function()
+local ok, err = pcall(function()
     local CoreGui = game:GetService("CoreGui")
-    local RunService = game:GetService("RunService")
+    local RunSer = game:GetService("RunService")
     local RobloxGui = CoreGui:FindFirstChild("RobloxGui")
 
     -- jtlyk the "YEEN" intvalue is what we watch to know when to run modules
@@ -20,7 +20,7 @@ pcall(function()
 
     local lv = bridge.Value
 
-    RunService.Heartbeat:Connect(function()
+    RunSer.Heartbeat:Connect(function()
         local cv = bridge.Value
 
         if cv == lv then
@@ -29,12 +29,14 @@ pcall(function()
 
         lv = cv
 
-        -- look this up at fire time, not bootstrap: during bootstrap
-        -- PlayerListManager+0x8 is still spoofed to this donor
         pcall(function()
             require(RobloxGui.Modules.PlayerList.PlayerListManager)
         end)
     end)
 
-    print("bridge loaded")
+    --print("bridge loaded")
 end)
+
+if not ok then
+    warn("the bridge somehow failed to load", err)
+end

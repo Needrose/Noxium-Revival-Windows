@@ -2,7 +2,7 @@
 namespace intvalue {
 
 void scan() {
-    dump::add("IntValue::Value", dump::property("Value"));
+    dump::add("IntValue::Value", dump::property("Value", "IntValue"));
 }
 
 }

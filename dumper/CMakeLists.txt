@@ -1,29 +1,23 @@
 cmake_minimum_required(VERSION 3.20)
 project(dumper LANGUAGES CXX OBJCXX)
 
-set(ARCH "arm64" CACHE STRING "arm64 or x86")
-
 file(GLOB_RECURSE sources CONFIGURE_DEPENDS
     "src/*.cpp"
     "src/*.mm"
 )
 
 file(GLOB_RECURSE platform CONFIGURE_DEPENDS
-    "${ARCH}/*.cpp"
-    "${ARCH}/*.mm"
+    "archs/*.cpp"
+    "archs/*.mm"
 )
 
-set(cpu "${ARCH}")
-if(ARCH STREQUAL "x86")
-    set(cpu x86_64)
-endif()
-
 add_executable(dumper main.cpp ${sources} ${platform})
-set_target_properties(dumper PROPERTIES CXX_STANDARD 20 OSX_ARCHITECTURES ${cpu})
+set_target_properties(dumper PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED YES OSX_ARCHITECTURES "arm64;x86_64")
 
 target_include_directories(dumper PRIVATE include)
 target_compile_options(dumper PRIVATE -O2 -Wall -Wextra $<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>)
 target_compile_definitions(dumper PRIVATE INTRO="${CMAKE_CURRENT_SOURCE_DIR}/intro.txt")
+target_compile_definitions(dumper PRIVATE OFFSETS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../backend/src/update")
 
 find_library(applicationServices ApplicationServices REQUIRED)
 find_library(foundation Foundation REQUIRED)

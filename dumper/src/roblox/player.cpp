@@ -18,6 +18,10 @@ uptr scan() {
     auto character = instance::findFirstChild(workspace, instance::name(localPlayer));
     auto humanoid = instance::findFirstChild(character, "Humanoid");
 
+    auto parent = memory::read<uptr>(humanoid + dump::get("Instance::Parent"));
+    if (parent != character || instance::className(parent) != "Model")
+        dump::couldntFind();
+
     dump::add("Player::LocalPlayer", dump::pointer(service, localPlayer, 0x1800));
     dump::add("Player::Team", dump::pointer(localPlayer, team, 0x1800));
     dump::add("Player::ModelInstance", dump::pointer(localPlayer, character, 0x1800));

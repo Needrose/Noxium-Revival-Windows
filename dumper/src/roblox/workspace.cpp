@@ -2,11 +2,6 @@
 
 namespace workspace {
 
-struct Gravity {
-    uptr world;
-    uptr value;
-};
-
 static Gravity gravity(uptr workspace) {
     std::vector<Gravity> found;
     float wanted = 165.231f;
@@ -22,6 +17,19 @@ static Gravity gravity(uptr workspace) {
 
     if (found.empty())
         dump::couldntFind();
+
+    std::vector<Gravity> repeated;
+    for (auto value : found) {
+        auto object = memory::read<uptr>(workspace + value.world);
+        for (auto other : found) {
+            if (value.world != other.world && value.value == other.value && object == memory::read<uptr>(workspace + other.world)) {
+                repeated.push_back(value);
+                break;
+            }
+        }
+    }
+    if (!repeated.empty())
+        found = std::move(repeated);
 
     auto result = found.front();
     auto object = memory::read<uptr>(workspace + result.world);

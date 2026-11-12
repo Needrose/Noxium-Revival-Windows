@@ -2,8 +2,8 @@
 
 namespace dump {
 
-uptr property(const std::string& name) {
-    return one(arch::fields(name));
+uptr property(const std::string& name, const std::string& owner) {
+    return one(arch::fields(name, owner));
 }
 
 uptr number(uptr object, float value, size_t limit) { // float

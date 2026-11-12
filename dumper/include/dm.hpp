@@ -1,11 +1,13 @@
 #pragma once
 
+#include <cstdint>
 #include <string>
 #include <vector>
-#include <cstdint>
 #include <mach/mach.h>
 #include <chrono>
-#include <stdexcept>
+#include <optional>
+#include <array>
+#include <cstddef>
 
 namespace memory {
 
@@ -21,6 +23,8 @@ extern pid_t pid;
 extern std::vector<Segment> segments;
 extern uptr stringFlag;
 extern uptr stringLength;
+extern uptr stringData;
+extern uptr stringShort;
 
 bool valid(uptr addr);
 bool read(uptr addr, void* out, size_t size);
@@ -48,20 +52,19 @@ namespace arch {
 
 using uptr = uintptr_t;
 
+struct Raycast {
+    uptr desc;
+    uptr offset;
+    uptr function;
+};
+
 bool load(uptr image);
 const char* name();
-std::vector<uptr> fields(const std::string& name);
+bool isX86();
+std::vector<uptr> fields(const std::string& name, const std::string& owner = {}, uptr object = 0);
 void raycast();
 void log();
 uptr requireBypass();
-
-}
-
-namespace gov {
-
-using uptr = uintptr_t;
-
-void scan();
 
 }
 
@@ -85,6 +88,32 @@ std::vector<uptr> children(uptr inst);
 uptr findFirstChild(uptr inst, const std::string& wanted);
 uptr walk(const std::string& path);
 uptr walk(uptr inst, const std::string& path);
+void scan();
+
+}
+
+namespace gov {
+
+using uptr = uintptr_t;
+
+struct Model {
+    uptr slot;
+    uptr object;
+};
+
+struct Game {
+    uptr inst;
+    instance::Layout layout;
+};
+
+struct Chain {
+    uptr slot;
+    uptr fake;
+    uptr game;
+    intptr_t offset;
+    instance::Layout layout;
+};
+
 void scan();
 
 }
@@ -118,6 +147,11 @@ namespace workspace {
 
 using uptr = uintptr_t;
 
+struct Gravity {
+    uptr world;
+    uptr value;
+};
+
 void scan();
 
 }
@@ -150,6 +184,12 @@ namespace basepart {
 
 using uptr = uintptr_t;
 
+struct Flags {
+    uptr offset;
+    uint8_t anchored;
+    uint8_t collide;
+};
+
 struct Primitive {
     uptr field;
     uptr pos;
@@ -163,6 +203,13 @@ void scan();
 namespace visualengine {
 
 using uptr = uintptr_t;
+
+struct Pair {
+    uptr dimensions;
+    uptr matrix;
+    float width;
+    float height;
+};
 
 void scan();
 float width();
@@ -199,15 +246,183 @@ extern std::chrono::steady_clock::time_point started;
 
 std::string version();
 [[noreturn]] void couldntFind();
-uptr property(const std::string& name);
+[[noreturn]] void x86Unsupported();
+uptr property(const std::string& name, const std::string& owner = {});
 uptr number(uptr object, float value, size_t limit = 0x1000); // float
 uptr number(uptr object, int value, size_t limit = 0x1000); // int
 uptr pointer(uptr object, uptr value, size_t limit = 0x1000);
 uptr vector(uptr object, Vec3 value, size_t limit = 0x1000);
 uptr string(uptr object, const std::string& value, size_t limit = 0x1000);
 void add(const std::string& key, intptr_t value);
+intptr_t get(const std::string& key);
 void save(const std::string& path);
 std::vector<uptr> matches(uptr inst, const void* value, size_t size, size_t limit, size_t step = 4);
 uptr one(const std::vector<uptr>& values);
+
+}
+
+namespace objectvalue {
+
+void scan();
+
+}
+
+namespace x86 {
+
+using uptr = uintptr_t;
+
+struct Segment {
+    uptr vmaddr;
+    uint64_t vmsize;
+    std::string name;
+};
+
+bool commands(const uint8_t* cmds, size_t size, uint32_t ncmds,
+    std::vector<Segment>& out, uptr& preferred);
+
+struct Insn {
+    size_t length = 0;
+    bool mem = false;
+    bool rip = false;
+    bool sib = false;
+    int64_t disp = 0;
+    uint8_t base = 0xff;
+    uint8_t reg = 0xff;
+    uint8_t modrmRm = 0xff;
+    uint8_t mod = 0xff;
+    bool twoByte = false;
+    uint8_t opcode = 0;
+    bool rexW = false;
+    bool rexB = false;
+    bool operand16 = false;
+    bool isConditional = false;
+    bool isTrap = false;
+    bool isRet = false;
+    bool isJmp = false;
+    bool isCall = false;
+    int64_t relTarget = 0;
+    uint64_t imm = 0;
+};
+
+bool decode(const uint8_t* p, size_t max, Insn& out);
+bool writes(const Insn& in, uint8_t reg);
+
+struct TextChunk {
+    uptr start;
+    std::vector<uint8_t> bytes;
+    size_t owned;
+};
+
+struct RipLea {
+    uptr address;
+    uptr target;
+    uint8_t reg;
+    size_t chunk;
+    size_t offset;
+};
+
+const std::vector<TextChunk>& textChunks();
+const std::vector<RipLea>& ripLeas();
+std::vector<uptr> textStrings(const std::string& wanted);
+std::vector<uptr> textReferences(uptr target);
+void resetScans();
+void resetProperties();
+
+constexpr uint8_t REG_RDI = 7;
+constexpr uint8_t REG_RSI = 6;
+
+enum class Step { None, Field };
+
+struct Accessor {
+    Step step = Step::None;
+    int64_t disp = 0;
+    int64_t adjRdi = 0;
+    int64_t adjRsi = 0;
+    uint8_t thisReg = 0xff;
+    bool clean = false;
+};
+
+struct Context {
+    const uint8_t* object;
+    size_t size;
+    int64_t thisOffset;
+};
+
+Accessor accessor(const uint8_t* buf, size_t size, const Context* context = nullptr);
+struct State {
+    size_t off = 0;
+    std::array<std::optional<int64_t>, 16> pointers{};
+};
+
+bool facet(const uint8_t* buf, size_t size, uptr& out);
+
+}
+
+namespace arm64 {
+
+using uptr = uintptr_t;
+using Raycast = arch::Raycast;
+
+bool load(uptr image);
+std::vector<uptr> fields(const std::string& name, const std::string& owner, uptr object);
+void log();
+void raycast();
+uptr requireBypass();
+
+namespace gov {
+void scan();
+}
+
+namespace propertymap {
+void scan();
+}
+
+}
+
+namespace x86 {
+
+using Raycast = arch::Raycast;
+
+bool load(uptr image);
+std::vector<uptr> fields(const std::string& name, const std::string& owner, uptr object);
+void log();
+void raycast();
+uptr requireBypass();
+
+namespace gov {
+void scan();
+}
+
+namespace propertymap {
+void scan();
+}
+
+}
+
+namespace propertymap {
+
+using uptr = uintptr_t;
+
+struct Instruction {
+    uptr address;
+    x86::Insn in;
+};
+
+struct Layout {
+    uptr propertyMap = 0;
+    uptr name = 0;
+    uptr scriptable = 0;
+    uptr scriptableBit = 0;
+    uptr entries = 0;
+    uptr entrySize = 0;
+    uptr entryState = 0;
+    uptr mask = 0;
+
+    bool operator==(const Layout&) const = default;
+};
+
+bool plsValid(uptr object, const Layout& layout);
+void add(const Layout& layout);
+void scan();
 
 }

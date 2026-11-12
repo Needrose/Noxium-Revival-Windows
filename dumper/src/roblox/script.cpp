@@ -31,11 +31,14 @@ static uptr child(uptr inst, const std::string& wanted) {
 }
 
 static bool longString(uptr object, uptr str, uint8_t head[8]) {
-    if (!(memory::read<uint8_t>(object + str + memory::stringFlag) & 0x80))
-        return false;
+    uptr data = 0;
+    size_t size = 0;
 
-    auto data = memory::read<uptr>(object + str);
-    auto size = memory::read<size_t>(object + str + memory::stringLength);
+    if (!(memory::read<uint8_t>(object + str + memory::stringFlag) & (arch::isX86() ? 1 : 0x80)))
+        return false;
+    data = memory::read<uptr>(object + str + memory::stringData);
+    size = memory::read<size_t>(object + str + memory::stringLength);
+
     if (!memory::valid(data) || size < 16 || size > 0x1000000)
         return false;
     if (!memory::read(data, head, 8))
@@ -129,7 +132,7 @@ void scan() {
 
     dump::add("LocalScript::Bytecode", localBytecode);
     dump::add("ModuleScript::Bytecode", bytecode);
-    dump::add("SharedString::Data", moduleStr);
+    dump::add("SharedString::Data", moduleStr + memory::stringData);
     dump::add("SharedString::Size", moduleStr + memory::stringLength);
     dump::add("SharedString::Flag", moduleStr + memory::stringFlag);
 
@@ -145,22 +148,24 @@ void scan() {
         int fresh = 0;
         int loaded = 0;
         int bad = 0;
+        bool marked = true;
         for (auto module : modules) {
             auto word = memory::read<uptr>(module + off);
             auto tagged = word & ~uptr(7);
             if (tagged == 0)
                 fresh++;
-            else if (memory::valid(tagged))
+            else if (memory::valid(tagged)) {
                 loaded++;
-            else
+                marked &= (word & 7) != 0;
+            } else
                 bad++;
         }
 
-        if (bad || !fresh || !loaded)
+        if (bad || !fresh || !loaded || !marked)
             continue;
         if (memory::valid(required)) {
             auto word = memory::read<uptr>(required + off);
-            if ((word & ~uptr(7)) == 0)
+            if ((word & ~uptr(7)) == 0 || (word & 7) == 0)
                 continue;
         }
         context.push_back(off);

@@ -67,6 +67,13 @@ void add(const std::string& key, intptr_t value) {
     std::cout << key << " = " << (value < 0 ? "-0x" : "0x") << std::hex << (value < 0 ? -value : value) << std::dec << '\n';
 }
 
+intptr_t get(const std::string& key) {
+    auto found = fields.find(key);
+    if (found == fields.end())
+        couldntFind();
+    return found->second;
+}
+
 uptr one(const std::vector<uptr>& values) {
     if (values.size() != 1)
         couldntFind();

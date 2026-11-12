@@ -5,7 +5,12 @@
 #include <cstdint>
 #include <initializer_list>
 #include <mach/mach.h>
-#include "offsets.hpp"
+
+#if defined(NOX_X86) || defined(__x86_64__)
+#include "offsets-x86.hpp"
+#else
+#include "offsets-arm.hpp"
+#endif
 
 enum PrintType {
     output,
@@ -137,12 +142,13 @@ using uptr = uintptr_t;
 bool valid(uptr addr);
 bool read(uptr addr, void* out, size_t size);
 bool write(uptr addr, const void* in, size_t size);
-std::string readString(uptr addr);
+std::string readString(uptr addr, size_t limit = 256);
 void setTask(task_t t);
 task_t machTask();
 pid_t machPid();
 
 bool attach();
+bool select(int argc, char** argv);
 uptr base();
 uptr allocate(size_t size);
 bool deallocate(uptr addr, size_t size);
@@ -281,9 +287,11 @@ namespace instance {
 
 using uptr = uintptr_t;
 
+uptr parent(uptr inst);
 std::string name(uptr inst);
 std::string className(uptr inst);
 std::vector<uptr> children(uptr inst);
+uptr property(uptr inst, const std::string& name, bool* complete = nullptr);
 uptr findFirstChild(const std::string& path);
 uptr findFirstChild(uptr inst, const std::string& path);
 uptr findFirstChildOfClass(const std::string& path);

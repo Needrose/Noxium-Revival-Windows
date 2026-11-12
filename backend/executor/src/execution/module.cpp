@@ -5,6 +5,20 @@ namespace script {
 
 constexpr const char* plm = "CoreGui.RobloxGui.Modules.PlayerList.PlayerListManager";
 
+bool findBridge(uptr game, Bridge& out) {
+    auto nox = instance::findFirstChild(game, "CoreGui.RobloxGui.Noxium");
+    if (!memory::valid(nox))
+        return false;
+
+    out.load = instance::findFirstChild(nox, "Load.Id");
+    out.http = instance::findFirstChild(nox, "HTTP.Id");
+    out.byte = instance::findFirstChild(nox, "Bytecode.Id");
+    out.scriptable = instance::findFirstChild(nox, "Property.Id");
+
+    return memory::valid(out.load) && memory::valid(out.http) && memory::valid(out.byte) &&
+        memory::valid(out.scriptable);
+}
+
 bool attached() {
     if (memory::machTask() != MACH_PORT_NULL)
         return true;
@@ -13,6 +27,7 @@ bool attached() {
         std::cerr << "attach failed\n";
         return false;
     }
+
     return true;
 }
 
@@ -28,28 +43,41 @@ bool open(Data& data) {
 
     data.sc = instance::findFirstChildOfClass(data.game, "ScriptContext");
     data.plm = instance::findFirstChild(data.game, plm);
+
     if (!memory::valid(data.sc) || !memory::valid(data.plm)) {
         std::cerr << "couldnt find\n";
         return false;
     }
+
     return true;
 }
 
-uptr bytecode(uptr inst) {
-    auto p = memory::read<uptr>(inst + Offsets::ModuleScript::Bytecode);
+uptr bytecode(uptr inst, uptr offset, uptr limit) {
+    auto p = memory::read<uptr>(inst + offset);
     if (!memory::valid(p))
         return 0;
-    if (!(memory::read<uint8_t>(p + Offsets::SharedString::Flag) & 0x80))
+
+#if defined(NOX_X86) || defined(__x86_64__)
+    constexpr uint8_t flag = 1;
+#else
+    constexpr uint8_t flag = 0x80;
+#endif
+    if (!(memory::read<uint8_t>(p + Offsets::SharedString::Flag) & flag))
         return 0;
 
     auto data = memory::read<uptr>(p + Offsets::SharedString::Data);
     auto size = memory::read<uptr>(p + Offsets::SharedString::Size);
-    if (!memory::valid(data) || !size || size > 0x10000000)
+    if (!memory::valid(data) || !size || size > limit)
         return 0;
+
     return p;
 }
 
-static bool fresh(uptr inst) {
+uptr bytecode(uptr inst) {
+    return bytecode(inst, Offsets::ModuleScript::Bytecode, 0x10000000);
+}
+
+bool fresh(uptr inst) {
     auto state = memory::read<uptr>(inst + Offsets::ModuleScript::Context);
     return (state & ~uptr(7)) == 0;
 }
@@ -60,6 +88,7 @@ uptr donor(const Data& data) {
         root = data.game;
 
     std::vector<uptr> out{root};
+
     for (size_t i = 0; i < out.size() && i < 40000; i++) {
         auto inst = out[i];
         if (instance::className(inst) == "ModuleScript" && fresh(inst) && bytecode(inst))
@@ -68,6 +97,7 @@ uptr donor(const Data& data) {
         for (auto child : instance::children(inst))
             out.push_back(child);
     }
+
     return 0;
 }
 
@@ -85,9 +115,11 @@ bool swap(const Data& data, uptr inst, const std::vector<uint8_t>& buf, Saved& o
     out.bypass = memory::read<uint8_t>(out.sc + Offsets::ScriptContext::RequireBypass);
     out.len = buf.size();
     out.buf = memory::allocate(out.len);
+
     if (!out.buf || !memory::write(out.buf, buf.data(), out.len)) {
         if (out.buf)
             memory::deallocate(out.buf, out.len);
+
         return false;
     }
 
@@ -95,6 +127,7 @@ bool swap(const Data& data, uptr inst, const std::vector<uint8_t>& buf, Saved& o
     memory::write<uptr>(out.bc + Offsets::SharedString::Data, out.buf);
     memory::write<uptr>(out.bc + Offsets::SharedString::Size, out.len);
     memory::write<uptr>(out.plm + Offsets::Instance::This, out.inst);
+
     return true;
 }
 

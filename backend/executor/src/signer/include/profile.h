@@ -9,7 +9,7 @@ namespace signing::profile
 	inline constexpr char version[] = "0.742.0.7421053"; /* my ex sending late night texts cuz she dont know how to let go go go */
 	inline constexpr uint32_t key = 0x74171870;
 	inline constexpr std::array<uint8_t, 4> marker{ 0x32, 0xc4, 0x6a, 1 };
-	inline constexpr size_t minimum_payload = 1024;
+	inline constexpr size_t minimum_payload = 256;
 	inline constexpr size_t maximum_payload = 64 * 1024 * 1024; /* fuck roblox. */
 	inline constexpr size_t trailer_size = 24;
 

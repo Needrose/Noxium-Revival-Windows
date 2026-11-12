@@ -14,6 +14,8 @@ pid_t pid = 0;
 std::vector<Segment> segments;
 uptr stringFlag = std::numeric_limits<uptr>::max();
 uptr stringLength = std::numeric_limits<uptr>::max();
+uptr stringData = std::numeric_limits<uptr>::max();
+uptr stringShort = std::numeric_limits<uptr>::max();
 static task_t task = MACH_PORT_NULL;
 static bool caching = false;
 static std::unordered_map<uptr, std::array<uint8_t, 4096>> pages;
@@ -95,17 +97,20 @@ bool inImage(uptr addr) {
 }
 
 std::string readString(uptr addr) {
-    if (!valid(addr) || stringFlag == std::numeric_limits<uptr>::max())
+    if (!valid(addr))
+        return {};
+
+    if (stringFlag == std::numeric_limits<uptr>::max() || stringShort == std::numeric_limits<uptr>::max())
         return {};
 
     uint8_t flag = read<uint8_t>(addr + stringFlag);
-    uptr data = addr;
-    int64_t len = flag;
+    uptr data = addr + stringShort;
+    int64_t len = arch::isX86() ? flag >> 1 : flag;
 
-    if (flag & 0x80) {
-        if (stringLength == std::numeric_limits<uptr>::max())
+    if (flag & (arch::isX86() ? 1 : 0x80)) {
+        if (stringLength == std::numeric_limits<uptr>::max() || stringData == std::numeric_limits<uptr>::max())
             return {};
-        data = read<uptr>(addr);
+        data = read<uptr>(addr + stringData);
         len = read<int64_t>(addr + stringLength);
     }
 
@@ -136,9 +141,12 @@ std::string rawString(uptr addr) {
     return {};
 }
 
-// all this does is it gets the base address of RobloxPlayer
 uptr base() {
     if (task == MACH_PORT_NULL)
+        return 0;
+
+    char executable[PROC_PIDPATHINFO_MAXSIZE] = {0};
+    if (proc_pidpath(pid, executable, sizeof(executable)) <= 0)
         return 0;
 
     task_dyld_info_data_t dyld;
@@ -158,11 +166,16 @@ uptr base() {
     if (!memory::read(dyld.all_image_info_addr, &all, sizeof(all)))
         return 0;
 
-    dyld_image_info first{};
-    if (!memory::read(reinterpret_cast<uptr>(all.infoArray), &first, sizeof(first)))
-        return 0;
+    for (uint32_t i = 0; i < all.infoArrayCount; ++i) {
+        dyld_image_info info{};
+        auto at = reinterpret_cast<uptr>(all.infoArray) + i * sizeof(info);
+        if (!memory::read(at, &info, sizeof(info)))
+            return 0;
+        if (memory::rawString(reinterpret_cast<uptr>(info.imageFilePath)) == executable)
+            return reinterpret_cast<uptr>(info.imageLoadAddress);
+    }
 
-    return reinterpret_cast<uptr>(first.imageLoadAddress);
+    return 0;
 }
 
 bool attach(pid_t wanted) {
