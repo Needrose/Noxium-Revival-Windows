@@ -1,36 +1,35 @@
 #import <Cocoa/Cocoa.h>
 #include <math.h>
 #include "dm.hpp"
+#include <unordered_map>
 
-static std::vector<esp::Frame> frames;
-static float width = 0;
-static float height = 0;
 
 extern "C" void updateFrames(uintptr_t base) {
+    auto& frames = api::current()->frames;
     if (features::on(features::Name::Esp))
-        frames = esp::frames(base);
+        frames.frames = esp::frames(base);
     else
-        frames.clear();
+        frames.frames.clear();
 
-    if (!frames.empty()) {
-        width = frames[0].width;
-        height = frames[0].height;
+    if (!frames.frames.empty()) {
+        frames.width = frames.frames[0].width;
+        frames.height = frames.frames[0].height;
         return;
     }
 
     visual::State state{};
-    if (config::settings.fovCircle)
+    if (config::current().fovcircle.enabled)
         visual::state(base, state);
-    width = state.width;
-    height = state.height;
+    frames.width = state.width;
+    frames.height = state.height;
 }
 
 extern "C" float frameWidth(void) {
-    return width;
+    return api::current()->frames.width;
 }
 
 extern "C" float frameHeight(void) {
-    return height;
+    return api::current()->frames.height;
 }
 
 // rn it only renders boxes, names, and health of players
@@ -73,6 +72,6 @@ static void drawPlayer(const esp::Frame& frame, NSRect bounds) {
 }
 
 extern "C" void drawFrames(NSRect bounds) {
-    for (const auto& frame : frames)
+    for (const auto& frame : api::current()->frames.frames)
         drawPlayer(frame, bounds);
 }

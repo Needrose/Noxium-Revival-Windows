@@ -5,10 +5,18 @@
 #include <thread>
 #include <cmath>
 #include <unordered_set>
+#include <unordered_map>
+#include <mutex>
 
 namespace wallcheck {
 
-static std::shared_ptr<const std::vector<basepart::Data>> scene;
+using Scene = std::shared_ptr<const std::vector<basepart::Data>>;
+static void save(Scene scene, uint64_t epoch) {
+    auto* client = api::current();
+    std::lock_guard hold(client->wall);
+    if (client->epoch == epoch)
+        client->walls = std::move(scene);
+}
 
 static bool readPart(uintptr_t inst, basepart::Data& part) {
     auto primitive = memory::read<uintptr_t>(inst + Offsets::BasePart::Primitive);
@@ -48,7 +56,7 @@ static std::shared_ptr<const std::vector<basepart::Data>> parts() {
     std::unordered_set<uintptr_t> seen;
     for (auto player : gov::players())
         characters.insert(gov::character(player));
-    if (config::settings.triggerbotHumanoids) {
+    if (config::current().triggerbot.humanoids) {
         for (const auto& model : humanoids::models())
             characters.insert(model.inst);
     }
@@ -101,7 +109,12 @@ static bool hit(const basepart::Data& part, const visual::Vec3& origin, const vi
 }
 
 bool visible(const visual::Vec3& origin, const visual::Vec3& target) {
-    auto parts = std::atomic_load(&scene);
+    Scene parts;
+    {
+        auto* client = api::current();
+        std::lock_guard hold(client->wall);
+        parts = client->walls;
+    }
     if (!parts)
         return false;
 
@@ -122,14 +135,14 @@ bool visible(const visual::Vec3& origin, const visual::Vec3& target) {
 
 int run(bool) {
     while (true) {
-        if (!features::on(features::Name::Triggerbot)) {
-            std::shared_ptr<const std::vector<basepart::Data>> empty;
-            std::atomic_store(&scene, empty);
+        if (!api::ready() || !features::on(features::Name::Triggerbot)) {
+            save({}, api::current()->epoch);
             std::this_thread::sleep_for(std::chrono::milliseconds(20));
             continue;
         }
 
-        std::atomic_store(&scene, parts());
+        auto epoch = api::current()->epoch.load();
+        save(parts(), epoch);
         std::this_thread::sleep_for(std::chrono::milliseconds(500));
     }
 }

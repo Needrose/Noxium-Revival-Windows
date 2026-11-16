@@ -17,7 +17,7 @@ int run(bool background) {
 
     bool wasOn = false;
     while (background || running) {
-        if (!features::on(features::Name::Fly)) {
+        if (!api::ready() || !features::on(features::Name::Fly)) {
             if (wasOn)
                 reset();
             wasOn = false;
@@ -28,12 +28,12 @@ int run(bool background) {
         wasOn = true;
         bool focused = input::focused();
         bool keys[] = {
-            focused && input::key(config::settings.flyForward),
-            focused && input::key(config::settings.flyLeft),
-            focused && input::key(config::settings.flyBackward),
-            focused && input::key(config::settings.flyRight),
-            focused && input::key(config::settings.flyUp),
-            focused && input::key(config::settings.flyDown)
+            focused && input::key(config::current().fly.forward),
+            focused && input::key(config::current().fly.left),
+            focused && input::key(config::current().fly.back),
+            focused && input::key(config::current().fly.right),
+            focused && input::key(config::current().fly.up),
+            focused && input::key(config::current().fly.down)
         };
 
         float x = keys[3] - keys[1];

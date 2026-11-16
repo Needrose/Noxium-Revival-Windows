@@ -14,4 +14,10 @@ bool set(uptr inst, float speed) {
     return memory::write(inst + Offsets::Humanoid::WalkspeedCheck, speed);
 }
 
+void run(uptr inst) {
+    auto& saved = api::store();
+    saved.set("walkspeed", inst, Offsets::Humanoid::Walkspeed, "speed");
+    saved.set("walkspeed", inst, Offsets::Humanoid::WalkspeedCheck, "speed");
+}
+
 }

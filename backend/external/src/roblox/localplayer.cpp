@@ -1,28 +1,33 @@
 #include "dm.hpp"
 #include <chrono>
-#include <mutex>
 
 namespace localplayer {
 
-static Data saved{};
-static auto next = std::chrono::steady_clock::time_point{};
-static std::mutex lock;
-
 Data get() {
-    std::lock_guard<std::mutex> guard(lock);
-    auto now = std::chrono::steady_clock::now();
-    if (!memory::valid(saved.primitive) || !memory::valid(saved.cam) || now >= next) {
-        auto players = services::PlayerService();
-        saved.player = memory::read<uptr>(players + Offsets::Player::LocalPlayer);
-        saved.character = gov::character(saved.player);
-        saved.humanoid = gov::humanoid(saved.character);
-        saved.hrp = instance::findFirstChild(saved.character, "HumanoidRootPart");
-        saved.primitive = memory::read<uptr>(saved.hrp + Offsets::BasePart::Primitive);
-        saved.cam = instance::findFirstChildOfClass(services::WorkspaceService(), "Camera");
-        next = now + std::chrono::milliseconds(250);
-    }
+    auto* client = api::current();
+    auto& cache = client->player;
+    std::lock_guard hold(cache.lock);
 
-    return saved;
+    auto game = client->game.load();
+    if (!game || gov::game(memory::base()) != game)
+        return {};
+
+    auto now = std::chrono::steady_clock::now();
+    if (now < cache.next && memory::valid(cache.data.primitive) && memory::valid(cache.data.cam))
+        return cache.data;
+
+    auto players = services::PlayerService();
+    Data data{};
+    data.player = memory::read<uptr>(players + Offsets::Player::LocalPlayer);
+    data.character = gov::character(data.player);
+    data.humanoid = gov::humanoid(data.character);
+    data.hrp = instance::findFirstChild(data.character, "HumanoidRootPart");
+    data.primitive = memory::read<uptr>(data.hrp + Offsets::BasePart::Primitive);
+    data.cam = instance::findFirstChildOfClass(services::WorkspaceService(), "Camera");
+
+    cache.data = data;
+    cache.next = now + std::chrono::milliseconds(250);
+    return data;
 }
 
 }

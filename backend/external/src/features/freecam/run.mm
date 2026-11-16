@@ -21,7 +21,7 @@ int run(bool background) {
 
     while (background || running) {
         @autoreleasepool {
-            if (!features::on(features::Name::Freecam)) {
+            if (!api::ready() || !features::on(features::Name::Freecam)) {
                 if (wasOn)
                     reset();
                 wasOn = false;
@@ -40,9 +40,9 @@ int run(bool background) {
             float z = 0;
 
             if (input::focused()) {
-                x = input::key(config::settings.flyRight) - input::key(config::settings.flyLeft);
-                y = input::key(config::settings.flyUp) - input::key(config::settings.flyDown);
-                z = input::key(config::settings.flyForward) - input::key(config::settings.flyBackward);
+                x = input::key(config::current().fly.right) - input::key(config::current().fly.left);
+                y = input::key(config::current().fly.up) - input::key(config::current().fly.down);
+                z = input::key(config::current().fly.forward) - input::key(config::current().fly.back);
             }
 
             update(x, y, z, seconds);

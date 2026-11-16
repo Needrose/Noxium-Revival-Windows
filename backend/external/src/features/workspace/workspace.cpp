@@ -3,7 +3,7 @@
 namespace workspace {
 
 int run(bool) {
-    gravity::set(config::settings.gravityValue);
+    gravity::run();
     return 0;
 }
 

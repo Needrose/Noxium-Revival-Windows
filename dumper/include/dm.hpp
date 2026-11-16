@@ -253,8 +253,8 @@ uptr number(uptr object, int value, size_t limit = 0x1000); // int
 uptr pointer(uptr object, uptr value, size_t limit = 0x1000);
 uptr vector(uptr object, Vec3 value, size_t limit = 0x1000);
 uptr string(uptr object, const std::string& value, size_t limit = 0x1000);
-void add(const std::string& key, intptr_t value);
-intptr_t get(const std::string& key);
+void add(const std::string& field, intptr_t value);
+intptr_t get(const std::string& field);
 void save(const std::string& path);
 std::vector<uptr> matches(uptr inst, const void* value, size_t size, size_t limit, size_t step = 4);
 uptr one(const std::vector<uptr>& values);

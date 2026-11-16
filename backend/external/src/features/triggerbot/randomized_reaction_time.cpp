@@ -5,10 +5,13 @@
 namespace triggerbot {
 
 int reactionTime() {
-    if (!config::settings.triggerbotRandomizedReactionTime)
+    const auto& settings = config::current().triggerbot;
+
+    if (!settings.randomizedReactionTime.enabled)
         return 0;
-    auto min = std::max(config::settings.triggerbotReactionMin, 0);
-    auto max = std::max(config::settings.triggerbotReactionMax, min);
+
+    auto min = std::max(settings.randomizedReactionTime.min, 0);
+    auto max = std::max(settings.randomizedReactionTime.max, min);
     return min + arc4random_uniform(static_cast<uint32_t>(max - min) + 1);
 }
 

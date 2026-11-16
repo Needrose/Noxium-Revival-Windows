@@ -38,24 +38,30 @@ static bool fire(const std::vector<uint8_t>& bytes) {
     for (int i = 0; i < 200 && script::fresh(saved.inst); i++)
         usleep(50000);
 
+    bool sent = !script::fresh(saved.inst);
     usleep(50000);
     script::rst(saved);
 
-    return true;
+    return sent;
 }
 
 static bool install() {
     auto bytes = script::package(bridge);
     script::Data data{};
     script::Saved saved{};
-    if (bytes.empty() || !script::open(data) || !script::swap(data, script::donor(data), bytes, saved))
+    if (bytes.empty() || !script::open(data))
+        return false;
+
+    if (!script::swap(data, script::donor(data), bytes, saved))
         return false;
 
     script::uptr yeen = 0;
     for (int i = 0; i < 250 && !memory::valid(yeen); i++) {
         if (i % 5 == 0)
             escape();
+
         yeen = findYeen(data);
+
         usleep(100000);
     }
     if (memory::valid(yeen))
@@ -389,6 +395,8 @@ static void runBridge() {
     script::Data data{};
     if (!script::open(data))
         return;
+    auto game = data.game;
+    auto handle = api::current() ? std::atomic_load(&api::current()->handle) : nullptr;
 
     script::Bridge current{};
     if (!script::findBridge(data.game, current))
@@ -409,10 +417,20 @@ static void runBridge() {
         idle = std::chrono::steady_clock::now();
     };
 
-    while (script::websocket::active() || std::chrono::steady_clock::now() - idle < std::chrono::seconds(180)) {
-        if (!script::open(data))
+    while (api::current() || script::websocket::active() || std::chrono::steady_clock::now() - idle < std::chrono::seconds(180)) {
+        if (api::current()) {
+            if (!api::ready() || std::atomic_load(&api::current()->handle) != handle)
+                return;
+        }
+        if (!script::open(data) || data.game != game)
             return;
-
+        if (api::current()) {
+            std::string source;
+            if (api::nextScript(source)) {
+                fire(script::packageSource(source));
+                idle = std::chrono::steady_clock::now();
+            }
+        }
         for (const auto& event : script::websocket::events()) {
             websocketEvent(event);
             idle = std::chrono::steady_clock::now();
@@ -440,21 +458,40 @@ static void runBridge() {
 
 namespace script {
 
-bool execute(const std::string& path) {
-    auto bytes = package(path);
-    Data data{};
-    if (bytes.empty() || !open(data))
-        return false;
+void runApi() {
+    uptr game = 0;
+    std::shared_ptr<api::Attachment> handle;
+    while (true) {
+        Data data{};
+        if (!api::ready() || !open(data)) {
+            usleep(250000);
+            continue;
+        }
 
-    if (!memory::valid(findYeen(data)) && (!install() || !open(data)))
-        return false;
-
-    if (!fire(bytes))
-        return false;
-
-    runBridge();
-    return true;
+        auto current = std::atomic_load(&api::current()->handle);
+        Bridge bridge{};
+        std::string source;
+        if (!api::nextScript(source)) {
+            if (game == data.game && current == handle && findBridge(data.game, bridge)) {
+                runBridge();
+                continue;
+            }
+            usleep(50000);
+            continue;
+        }
+        auto bytes = packageSource(source);
+        bool sent = !bytes.empty() && open(data);
+        if (sent && !memory::valid(findYeen(data)))
+            sent = install() && open(data);
+        sent = sent && fire(bytes);
+        if (sent) {
+            game = data.game;
+            handle = current;
+            runBridge();
+        }
+    }
 }
+
 
 }
 

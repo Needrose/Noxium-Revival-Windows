@@ -13,4 +13,8 @@ bool set(uintptr_t inst, float value) {
     return memory::write(inst + Offsets::Humanoid::JumpHeight, value);
 }
 
+void run(uintptr_t inst) {
+    api::store().set("jumpheight", inst, Offsets::Humanoid::JumpHeight);
+}
+
 }

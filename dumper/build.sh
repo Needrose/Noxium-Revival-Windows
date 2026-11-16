@@ -2,5 +2,5 @@
 set -e
 
 cd "$(dirname "$0")"
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build --parallel
+cmake -S . -B ../backend/build/dumper -DCMAKE_BUILD_TYPE=Release
+cmake --build ../backend/build/dumper --parallel

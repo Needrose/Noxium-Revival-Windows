@@ -20,4 +20,9 @@ bool set(float value) {
     return memory::write(world + Offsets::World::Gravity, value);
 }
 
+void run() {
+    auto world = memory::read<uintptr_t>(services::WorkspaceService() + Offsets::Workspace::World);
+    api::store().set("gravity", world, Offsets::World::Gravity);
+}
+
 }

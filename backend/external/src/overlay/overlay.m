@@ -11,6 +11,9 @@ float frameHeight(void);
 void drawFrames(NSRect bounds);
 void drawFov(NSRect bounds);
 bool showOverlay(void);
+bool useRbx(void* rbx);
+pid_t rbxPid(void);
+uintptr_t rbxBase(void);
 
 static bool rbxWindow(pid_t pid, NSRect* out, CGWindowID* id) {
     NSArray* windows = CFBridgingRelease(CGWindowListCopyWindowInfo(kCGWindowListOptionOnScreenOnly | kCGWindowListExcludeDesktopElements, kCGNullWindowID));
@@ -56,6 +59,7 @@ static bool rbxWindow(pid_t pid, NSRect* out, CGWindowID* id) {
 @end
 
 @interface View : NSView
+@property void* rbx;
 @end
 
 @implementation View
@@ -64,6 +68,8 @@ static bool rbxWindow(pid_t pid, NSRect* out, CGWindowID* id) {
 - (BOOL)isFlipped { return YES; }
 
 - (void)drawRect:(NSRect)dirtyRect {
+    if (!useRbx(self.rbx))
+        return;
     [[NSColor clearColor] setFill];
     NSRectFillUsingOperation(self.bounds, NSCompositingOperationCopy);
     drawFrames(self.bounds);
@@ -72,14 +78,14 @@ static bool rbxWindow(pid_t pid, NSRect* out, CGWindowID* id) {
 
 @end
 
-int start(uintptr_t base, pid_t pid) {
+int start(void* rbx) {
     @autoreleasepool {
         [NSApplication sharedApplication];
         [NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory];
 
         __block NSRect bounds = NSMakeRect(0, 0, 100, 100);
         __block CGWindowID rbxId = kCGNullWindowID;
-        rbxWindow(pid, &bounds, &rbxId);
+        rbxWindow(rbxPid(), &bounds, &rbxId);
 
         Panel* panel = [[Panel alloc] initWithContentRect:bounds styleMask:NSWindowStyleMaskBorderless | NSWindowStyleMaskNonactivatingPanel backing:NSBackingStoreBuffered defer:NO];
         panel.opaque = NO;
@@ -91,21 +97,22 @@ int start(uintptr_t base, pid_t pid) {
         panel.collectionBehavior = NSWindowCollectionBehaviorCanJoinAllSpaces | NSWindowCollectionBehaviorFullScreenAuxiliary | NSWindowCollectionBehaviorIgnoresCycle;
 
         View* view = [[View alloc] initWithFrame:panel.contentView.bounds];
+        view.rbx = rbx;
         view.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
         panel.contentView = view;
 
         NSTimer* timer = [NSTimer timerWithTimeInterval:1.0 / 60 repeats:YES block:^(NSTimer* timer) {
-            if (!showOverlay()) {
+            if (!useRbx(rbx) || !showOverlay()) {
                 [panel orderOut:nil];
                 return;
             }
 
-            if (!rbxWindow(pid, &bounds, &rbxId)) {
+            if (!rbxWindow(rbxPid(), &bounds, &rbxId)) {
                 rbxId = kCGNullWindowID;
                 [panel orderOut:nil];
                 return;
             }
-            updateFrames(base);
+            updateFrames(rbxBase());
 
             NSRect content = bounds;
             if (frameWidth() > 0)
@@ -119,9 +126,6 @@ int start(uintptr_t base, pid_t pid) {
         [[NSRunLoop mainRunLoop] addTimer:timer forMode:NSRunLoopCommonModes];
         if (rbxId != kCGNullWindowID)
             [panel orderWindow:NSWindowAbove relativeTo:(NSInteger)rbxId];
-        [NSApp run];
-        [timer invalidate];
-        [panel close];
     }
 
     return 0;

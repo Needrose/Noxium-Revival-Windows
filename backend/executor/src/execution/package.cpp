@@ -173,7 +173,13 @@ std::vector<uint8_t> package(const std::string& path) {
     if (text.empty())
         return {};
 
-    if (!named(path, "init.luau") && !named(path, "bridge.luau")) {
+    if (named(path, "init.luau") || named(path, "bridge.luau"))
+        return packageText(text);
+    return packageSource(std::move(text));
+}
+
+std::vector<uint8_t> packageSource(std::string text) {
+    {
         auto boot = read(SCRIPTS "/internal/init.luau");
         auto lz4 = read(SCRIPTS "/internal/libs/lz4lib.luau");
         auto hashes = read(SCRIPTS "/internal/libs/hashlib.luau");

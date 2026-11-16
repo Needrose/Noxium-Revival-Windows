@@ -41,9 +41,9 @@ uintptr_t target(uintptr_t base) {
 
         auto character = gov::character(player);
         auto humanoid = gov::humanoid(character);
-        if (config::settings.triggerbotAlivecheck && !checks::alive(humanoid))
+        if (config::current().triggerbot.alivecheck && !checks::alive(humanoid))
             continue;
-        if (config::settings.triggerbotTeamcheck && checks::sameTeam(player, local.player))
+        if (config::current().triggerbot.teamcheck && checks::sameTeam(player, local.player))
             continue;
 
         auto type = rig::type(humanoid);
@@ -51,11 +51,11 @@ uintptr_t target(uintptr_t base) {
             return player;
     }
 
-    if (config::settings.triggerbotHumanoids) {
+    if (config::current().triggerbot.humanoids) {
         for (const auto& model : humanoids::models()) {
             if (model.inst == local.character)
                 continue;
-            if (config::settings.triggerbotAlivecheck && !checks::alive(model.humanoid))
+            if (config::current().triggerbot.alivecheck && !checks::alive(model.humanoid))
                 continue;
             if (hit(model.inst, model.type, state, origin))
                 return model.inst;

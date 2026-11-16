@@ -14,10 +14,6 @@ local ok, err = pcall(function()
 
     local bridge = Instance.new("IntValue")
     bridge.Name = "YEEN"
-    bridge.Parent = RobloxGui
-
-    _G.__YEEN = bridge
-
     local lv = bridge.Value
 
     RunSer.Heartbeat:Connect(function()
@@ -33,6 +29,9 @@ local ok, err = pcall(function()
             require(RobloxGui.Modules.PlayerList.PlayerListManager)
         end)
     end)
+
+    bridge.Parent = RobloxGui
+    _G.__YEEN = bridge
 
     --print("bridge loaded")
 end)

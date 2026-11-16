@@ -42,9 +42,9 @@ static bool pickPart(uptr character, uptr humanoid, const std::string& name, boo
 }
 
 bool update(uptr base, uptr& target) {
-    static std::string part;
+    static thread_local std::string part;
     if (!target) {
-        part = config::settings.aimbotPart;
+        part = config::current().aimbot.part;
         if (part == "Random") {
             static const char* parts[] = {"Head", "Torso", "ArmL", "ArmR", "LegL", "LegR"};
             part = parts[arc4random_uniform(6)];
@@ -59,7 +59,7 @@ bool update(uptr base, uptr& target) {
     if (!target && !visual::state(base, state))
         return false;
 
-    float best = config::settings.fovRadius * config::settings.fovRadius;
+    float best = config::current().fovcircle.radius * config::current().fovcircle.radius;
     visual::Vec3 point{};
     uptr picked = 0;
     uptr character = 0;
@@ -72,10 +72,10 @@ bool update(uptr base, uptr& target) {
             continue;
 
         auto model = gov::character(player);
-        if (config::settings.aimbotTeamcheck && checks::sameTeam(player, localplayer.player))
+        if (config::current().aimbot.teamcheck && checks::sameTeam(player, localplayer.player))
             continue;
-        auto humanoid = config::settings.aimbotAlivecheck || part != "Head" ? gov::humanoid(model) : 0;
-        if (config::settings.aimbotAlivecheck && !checks::alive(humanoid))
+        auto humanoid = config::current().aimbot.alivecheck || part != "Head" ? gov::humanoid(model) : 0;
+        if (config::current().aimbot.alivecheck && !checks::alive(humanoid))
             continue;
 
         if (!pickPart(model, humanoid, part, target != 0, state, best, point))
@@ -87,11 +87,11 @@ bool update(uptr base, uptr& target) {
             break;
     }
 
-    if (config::settings.aimbotHumanoids && (!target || !picked)) {
+    if (config::current().aimbot.humanoids && (!target || !picked)) {
         for (const auto& model : humanoids::models()) {
             if (model.inst == localplayer.character || (target && model.inst != target))
                 continue;
-            if (config::settings.aimbotAlivecheck && !checks::alive(model.humanoid))
+            if (config::current().aimbot.alivecheck && !checks::alive(model.humanoid))
                 continue;
 
             if (!pickPart(model.inst, model.humanoid, part, target != 0, state, best, point))

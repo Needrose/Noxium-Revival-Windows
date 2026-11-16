@@ -32,17 +32,18 @@ struct Smooth {
     }
 };
 
-static uptr humanoid = 0;
-static uptr primitive = 0;
-static visual::Vec3 offset{};
-static visual::Vec3 playerPos{};
-static visual::Vec3 savedOffset{};
-static bool savedAutoRotate = false;
-static bool savedPlatformStand = false;
-static bool savedSit = false;
-static bool savedStateMachine = false;
-static bool active = false;
-static Smooth smooth;
+static thread_local uptr humanoid = 0;
+static thread_local uptr primitive = 0;
+static thread_local visual::Vec3 offset{};
+static thread_local visual::Vec3 playerPos{};
+static thread_local visual::Vec3 savedOffset{};
+static thread_local bool savedAutoRotate = false;
+static thread_local bool savedPlatformStand = false;
+static thread_local bool savedSit = false;
+static thread_local bool savedStateMachine = false;
+static thread_local bool active = false;
+static thread_local Smooth smooth;
+static thread_local uint64_t epoch = 0;
 
 // this saves everything that gets changed
 static bool save(const localplayer::Data& player) {
@@ -63,12 +64,14 @@ static bool save(const localplayer::Data& player) {
 
     humanoid = player.humanoid;
     primitive = player.primitive;
+    epoch = api::current()->epoch;
     return true;
 }
 
 // storation 
 void reset() {
-    if (active && memory::valid(humanoid)) {
+    if (active && memory::valid(humanoid) && epoch == api::current()->epoch &&
+        gov::game(memory::base()) == api::current()->game && localplayer::get().humanoid == humanoid) {
         memory::write(humanoid + Offsets::Humanoid::CameraOffset, savedOffset);
         memory::write(humanoid + Offsets::Humanoid::AutoRotate, savedAutoRotate);
         memory::write(humanoid + Offsets::Humanoid::PlatformStand, savedPlatformStand);
@@ -83,6 +86,10 @@ void reset() {
 }
 
 bool update(float x, float y, float z, float seconds) {
+    if (epoch != api::current()->epoch) {
+        active = false;
+        reset();
+    }
     auto player = localplayer::get();
     if (!memory::valid(player.humanoid) || !memory::valid(player.hrp) ||
         !memory::valid(player.primitive) || !memory::valid(player.cam)) {
@@ -127,7 +134,7 @@ bool update(float x, float y, float z, float seconds) {
         frame[6] * velocity.x - frame[8] * velocity.z
     };
 
-    float distance = config::settings.freecamSpeed * seconds;
+    float distance = config::current().freecam.speed * seconds;
     offset.x += move.x * distance;
     offset.y += move.y * distance;
     offset.z += move.z * distance;

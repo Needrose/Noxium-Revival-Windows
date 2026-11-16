@@ -102,7 +102,7 @@ static Frame frame(uintptr_t inst, uintptr_t character, const visual::State& sta
     out.height = state.height;
 
     bool gotBox = false;
-    if (config::settings.stabilizer)
+    if (config::current().esp.stabilizer)
         gotBox = stabilizer::box(inst, character, humanoid, rigType, state, out.box);
     // this uses the normal box until the stablized one is ready
     if (!gotBox)
@@ -151,7 +151,7 @@ std::vector<Frame> frames(uptr base) {
     auto players = gov::players();
     std::vector<uptr> instances = players;
 
-    if (!config::settings.stabilizer)
+    if (!config::current().esp.stabilizer)
         stabilizer::clear();
 
     visual::State state{};
@@ -161,9 +161,9 @@ std::vector<Frame> frames(uptr base) {
     auto local = localplayer::get().player;
     for (auto player : players) {
         if (player == local) {
-            if (!config::settings.espLocalplayer)
+            if (!config::current().esp.allowLocalplayer)
                 continue;
-        } else if (!config::settings.espLocalplayerTeam && checks::sameTeam(player, local)) {
+        } else if (!config::current().esp.allowLocalplayerTeam && checks::sameTeam(player, local)) {
             continue;
         }
 
@@ -172,7 +172,7 @@ std::vector<Frame> frames(uptr base) {
             out.push_back(std::move(frame));
     }
 
-    if (config::settings.espHumanoids) {
+    if (config::current().esp.humanoids) {
         for (const auto& model : humanoids::models()) {
             instances.push_back(model.inst);
             auto current = frame(model.inst, model.inst, state);
@@ -181,7 +181,7 @@ std::vector<Frame> frames(uptr base) {
         }
     }
 
-    if (config::settings.stabilizer)
+    if (config::current().esp.stabilizer)
         stabilizer::clean(instances);
 
     return out;

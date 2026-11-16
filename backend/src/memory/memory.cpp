@@ -7,7 +7,6 @@
 #include <mach-o/dyld_images.h>
 #include <mach-o/loader.h>
 #include <limits>
-#include <unistd.h>
 
 namespace memory {
 
@@ -15,8 +14,13 @@ static task_t task = MACH_PORT_NULL;
 static pid_t pid = 0;
 static uptr imageBase = 0;
 static cpu_type_t cpu = 0;
+static thread_local Target* current = nullptr;
 
 static uptr scanImage(task_t t, cpu_type_t& cpu);
+
+void use(Target* target) {
+    current = target;
+}
 
 void setTask(task_t t) {
     task = t;
@@ -25,11 +29,11 @@ void setTask(task_t t) {
 }
 
 task_t machTask() {
-    return task;
+    return current ? current->task : task;
 }
 
 pid_t machPid() {
-    return pid;
+    return current ? current->pid : pid;
 }
 
 bool valid(uptr addr) {
@@ -43,13 +47,13 @@ bool valid(uptr addr) {
     return true;
 }
 
-bool read(uptr addr, void* out, size_t size) {
-    if (!valid(addr) || !out || task == MACH_PORT_NULL)
+bool read(task_t target, uptr addr, void* out, size_t size) {
+    if (!valid(addr) || !out || target == MACH_PORT_NULL)
         return false;
 
     mach_vm_size_t got = 0;
     kern_return_t kr = mach_vm_read_overwrite(
-        task,
+        target,
         addr,
         size,
         reinterpret_cast<mach_vm_address_t>(out),
@@ -59,12 +63,17 @@ bool read(uptr addr, void* out, size_t size) {
     return kr == KERN_SUCCESS && got == size;
 }
 
+bool read(uptr addr, void* out, size_t size) {
+    return read(machTask(), addr, out, size);
+}
+
 bool write(uptr addr, const void* in, size_t size) {
-    if (!valid(addr) || !in || task == MACH_PORT_NULL || size > std::numeric_limits<mach_msg_type_number_t>::max())
+    auto target = machTask();
+    if (!valid(addr) || !in || target == MACH_PORT_NULL || size > std::numeric_limits<mach_msg_type_number_t>::max())
         return false;
 
     kern_return_t kr = mach_vm_write(
-        task,
+        target,
         addr,
         reinterpret_cast<vm_offset_t>(in),
         static_cast<mach_msg_type_number_t>(size)
@@ -73,7 +82,10 @@ bool write(uptr addr, const void* in, size_t size) {
     return kr == KERN_SUCCESS;
 }
 
-static bool isX86() {
+bool isX86() {
+    if (current)
+        return current->arch == CPU_TYPE_X86_64;
+
     if (!cpu)
         base();
     return cpu == CPU_TYPE_X86_64;
@@ -158,67 +170,41 @@ bool attach() {
     return false;
 }
 
-bool select(int argc, char** argv) {
-    pid_t pids[4096]{};
-    auto bytes = proc_listpids(PROC_ALL_PIDS, 0, pids, sizeof(pids));
-    if (bytes <= 0)
+bool inspect(pid_t pid, task_t& target, uptr& image, cpu_type_t& arch) {
+    target = MACH_PORT_NULL;
+    image = 0;
+    arch = 0;
+
+    if (task_for_pid(mach_task_self(), pid, &target) != KERN_SUCCESS)
+        return false;
+
+    image = scanImage(target, arch);
+    if (image && (arch == CPU_TYPE_ARM64 || arch == CPU_TYPE_X86_64))
         return true;
 
-    for (int i = 0; i < bytes / static_cast<int>(sizeof(pid_t)); ++i) {
-        char name[256]{};
-        if (proc_name(pids[i], name, sizeof(name)) <= 0 || strcmp(name, "RobloxPlayer") != 0)
-            continue;
-
-        task_t t = MACH_PORT_NULL;
-        if (task_for_pid(mach_task_self(), pids[i], &t) != KERN_SUCCESS)
-            continue;
-        cpu_type_t type = 0;
-        auto image = scanImage(t, type);
-        mach_port_deallocate(mach_task_self(), t);
-        if (!image || (type != CPU_TYPE_ARM64 && type != CPU_TYPE_X86_64))
-            continue;
-
-#if defined(__x86_64__)
-        constexpr cpu_type_t current = CPU_TYPE_X86_64;
-#else
-        constexpr cpu_type_t current = CPU_TYPE_ARM64;
-#endif
-        if (type == current)
-            return true;
-
-        char path[PROC_PIDPATHINFO_MAXSIZE]{};
-        if (proc_pidpath(getpid(), path, sizeof(path)) <= 0)
-            return false;
-
-        std::vector<char*> args;
-        args.push_back(const_cast<char*>("arch"));
-        args.push_back(const_cast<char*>(type == CPU_TYPE_X86_64 ? "-x86_64" : "-arm64"));
-        args.push_back(path);
-        for (int j = 1; j < argc; ++j)
-            args.push_back(argv[j]);
-        args.push_back(nullptr);
-        execv("/usr/bin/arch", args.data());
-        return false;
-    }
-    return true;
+    mach_port_deallocate(mach_task_self(), target);
+    target = MACH_PORT_NULL;
+    return false;
 }
 
 uptr allocate(size_t size) {
-    if (task == MACH_PORT_NULL || size == 0)
+    auto target = machTask();
+    if (target == MACH_PORT_NULL || size == 0)
         return 0;
 
     mach_vm_address_t addr = 0;
-    if (mach_vm_allocate(task, &addr, size, VM_FLAGS_ANYWHERE) != KERN_SUCCESS)
+    if (mach_vm_allocate(target, &addr, size, VM_FLAGS_ANYWHERE) != KERN_SUCCESS)
         return 0;
 
     return static_cast<uptr>(addr);
 }
 
 bool deallocate(uptr addr, size_t size) {
-    if (task == MACH_PORT_NULL || !addr || size == 0)
+    auto target = machTask();
+    if (target == MACH_PORT_NULL || !addr || size == 0)
         return false;
 
-    return mach_vm_deallocate(task, addr, size) == KERN_SUCCESS;
+    return mach_vm_deallocate(target, addr, size) == KERN_SUCCESS;
 }
 
 // all this does is it gets the base address of RobloxPlayer along with the cpu type for base() to use
@@ -268,6 +254,9 @@ static uptr scanImage(task_t t, cpu_type_t& cpu) {
 
 // this gets the base address of RobloxPlayer with the help of the above function ofc
 uptr base() {
+    if (current)
+        return current->image;
+
     if (task == MACH_PORT_NULL)
         return 0;
     if (imageBase)

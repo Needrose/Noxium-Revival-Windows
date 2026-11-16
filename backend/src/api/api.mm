@@ -1,0 +1,374 @@
+#include "dm.hpp"
+#import <Cocoa/Cocoa.h>
+#include <cstring>
+#include <algorithm>
+#include <thread>
+#include <array>
+#include <chrono>
+#include <libproc.h>
+#include <limits>
+
+namespace api {
+
+std::vector<Process> robloxProcesses() {
+    std::vector<Process> out;
+
+    auto size = proc_listpids(PROC_ALL_PIDS, 0, nullptr, 0);
+
+    if (size <= 0)
+        return out;
+
+    std::vector<pid_t> pids(static_cast<size_t>(size) / sizeof(pid_t) + 64);
+    auto bytes = proc_listpids(PROC_ALL_PIDS, 0, pids.data(), static_cast<int>(pids.size() * sizeof(pid_t)));
+
+    if (bytes <= 0)
+        return out;
+
+    for (size_t i = 0; i < static_cast<size_t>(bytes) / sizeof(pid_t); i++) {
+        char name[256]{};
+
+        if (proc_name(pids[i], name, sizeof(name)) <= 0 || std::strcmp(name, "RobloxPlayer") != 0)
+            continue;
+
+        proc_bsdinfo info{};
+
+        if (proc_pidinfo(pids[i], PROC_PIDTBSDINFO, 0, &info, sizeof(info)) != sizeof(info))
+            continue;
+
+        Process proc{pids[i], info.pbi_start_tvsec, info.pbi_start_tvusec};
+        task_t task = MACH_PORT_NULL;
+
+        if (memory::inspect(proc.pid, task, proc.image, proc.arch)) {
+            auto ptr = proc.arch == CPU_TYPE_X86_64 ? X86Offsets::FakeDataModel::Pointer : ArmOffsets::FakeDataModel::Pointer;
+            auto offset = proc.arch == CPU_TYPE_X86_64 ? X86Offsets::FakeDataModel::RealDataModel : ArmOffsets::FakeDataModel::RealDataModel;
+
+            uintptr_t fake = 0;
+            uintptr_t game = 0;
+
+            proc.ready = memory::read(task, proc.image + ptr, &fake, sizeof(fake)) && memory::valid(fake) &&
+                memory::read(task, fake + offset, &game, sizeof(game)) && memory::valid(game);
+
+            mach_port_deallocate(mach_task_self(), task);
+        }
+
+        out.push_back(proc);
+    }
+
+    return out;
+}
+
+Attachment::~Attachment() {
+    if (target.task != MACH_PORT_NULL)
+        mach_port_deallocate(mach_task_self(), target.task);
+}
+
+Client::Client(const config::Data& defaults) : settings(std::make_shared<config::State>(defaults)), server(settings) {
+    server.route = [this](const std::string& method, const std::string& path, const std::string& body) -> std::pair<int, std::string> {
+        std::lock_guard<std::mutex> hold(lock);
+        auto attached = std::atomic_load(&handle);
+
+        if (path != "execute" || method != "POST")
+            return {405, {}};
+
+        if (!attached)
+            return {503, {}};
+
+        if (body.empty())
+            return {400, {}};
+
+        if (jobs.size() >= 4)
+            return {429, {}};
+
+        auto id = ++nextId;
+        jobs.push_back(body);
+
+        return {202, "{\"id\":" + std::to_string(id) + ",\"state\":\"queued\"}"};
+    };
+}
+
+bool Client::attach(const Process& value) {
+    auto target = std::make_shared<Attachment>();
+
+    if (!memory::inspect(value.pid, target->target.task, target->target.image, target->target.arch))
+        return false;
+
+    target->target.pid = value.pid;
+
+    proc_bsdinfo info{};
+
+    if (proc_pidinfo(value.pid, PROC_PIDTBSDINFO, 0, &info, sizeof(info)) != sizeof(info) ||
+        info.pbi_start_tvsec != value.sec || info.pbi_start_tvusec != value.usec)
+        return false;
+
+    clear();
+    proc = value;
+    std::atomic_store(&handle, std::move(target));
+
+    return true;
+}
+
+void Client::detach() {
+    {
+        std::lock_guard<std::mutex> hold(lock);
+        jobs.clear();
+        std::atomic_store(&handle, std::shared_ptr<Attachment>{});
+        proc = {};
+    }
+
+    clear();
+}
+
+void Client::clear() {
+    game = 0;
+    ++epoch;
+
+    script::websocket::clear(*this);
+
+    std::scoped_lock hold(player.lock, npcs.lock, wall);
+
+    walls.reset();
+    frames = {};
+    poses.clear();
+
+    for (auto& key : keys)
+        key = false;
+
+    player.data = {};
+    player.next = {};
+
+    npcs.saved.clear();
+}
+
+static thread_local Client* bound = nullptr;
+static thread_local std::shared_ptr<Attachment> active;
+static thread_local memory::Target empty;
+static thread_local config::Data options{};
+
+void bind(Client* client) {
+    bound = client;
+    refresh();
+}
+
+bool refresh() {
+    if (!bound) {
+        memory::use(nullptr);
+        active.reset();
+        return false;
+    }
+
+    options = bound->settings->current();
+
+    auto target = std::atomic_load(&bound->handle);
+    memory::use(target ? &target->target : &empty);
+    active = std::move(target);
+
+    auto game = bound->game.load();
+
+    return active && game && gov::game(memory::base()) == game;
+}
+
+bool ready() {
+    return !bound || refresh();
+}
+
+Client* current() {
+    return bound;
+}
+
+Store& store() {
+    return bound->saved;
+}
+
+bool nextScript(std::string& source) {
+    if (!bound)
+        return false;
+
+    std::lock_guard<std::mutex> hold(bound->lock);
+
+    if (std::atomic_load(&bound->handle) != active)
+        return false;
+
+    if (bound->jobs.empty())
+        return false;
+
+    source = std::move(bound->jobs.front());
+    bound->jobs.pop_front();
+
+    return true;
+}
+
+Core::Core(const config::Data& value) : defaults(value) {}
+
+bool Core::update(std::vector<Process> list) {
+    std::sort(list.begin(), list.end(), [](const Process& left, const Process& right) {
+        if (left.sec != right.sec)
+            return left.sec < right.sec;
+
+        if (left.usec != right.usec)
+            return left.usec < right.usec;
+
+        return left.pid < right.pid;
+    });
+
+    list.erase(std::unique(list.begin(), list.end()), list.end());
+
+    for (auto& client : clients) {
+        if (client->proc.pid && std::find(list.begin(), list.end(), client->proc) == list.end())
+            client->detach();
+    }
+
+    for (const auto& proc : list) {
+        auto found = std::find_if(clients.begin(), clients.end(), [&](const auto& client) {
+            return client->proc == proc;
+        });
+
+        if (found != clients.end()) {
+            (*found)->proc = proc;
+            continue;
+        }
+
+        if (!proc.ready)
+            continue;
+
+        auto free = std::find_if(clients.begin(), clients.end(), [](const auto& client) {
+            return client->proc.pid == 0;
+        });
+
+        if (free != clients.end()) {
+            if (!(*free)->attach(proc))
+                return false;
+
+            continue;
+        }
+
+        if (clients.size() > std::numeric_limits<uint16_t>::max() - 6760)
+            return false;
+
+        auto client = std::make_unique<Client>(defaults);
+
+        if (!client->attach(proc))
+            return false;
+
+        if (!client->server.start(static_cast<uint16_t>(6760 + clients.size())))
+            return false;
+
+        clients.push_back(std::move(client));
+    }
+
+    return true;
+}
+
+int Core::run() {
+    @autoreleasepool {
+        [NSApplication sharedApplication];
+        [NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory];
+
+        size_t started = 0;
+        auto next = std::chrono::steady_clock::time_point{};
+
+        while (true) {
+            auto now = std::chrono::steady_clock::now();
+
+            if (now >= next) {
+                auto list = robloxProcesses();
+                update(list);
+
+                for (auto& client : clients) {
+                    bind(client.get());
+                    auto game = active ? gov::game(memory::base()) : 0;
+
+                    if (client->game != game) {
+                        client->clear();
+                        client->game = game;
+                    }
+                }
+
+                next = now + std::chrono::seconds(1);
+            }
+
+            while (started < clients.size()) {
+                auto client = clients[started++].get();
+                bind(client);
+                features::start();
+
+                std::thread([client] {
+                    bind(client);
+                    uint64_t epoch = 0;
+
+                    while (true) {
+                        if (!ready()) {
+                            client->saved.values.clear();
+                        } else {
+                            if (epoch != client->epoch) {
+                                client->saved.values.clear();
+                                epoch = client->epoch;
+                            }
+
+                            humanoid::run(true);
+                            workspace::run(true);
+                        }
+
+                        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+                    }
+                }).detach();
+
+                std::thread([client] {
+                    bind(client);
+                    script::runApi();
+                }).detach();
+
+                overlay::run(true);
+            }
+
+            std::array<pid_t, 128> pressed{};
+
+            for (int code = 0; code < 128; ++code)
+                pressed[code] = input::take(code);
+
+            for (const auto& client : clients) {
+                bind(client.get());
+
+                if (!ready() || !input::focused())
+                    continue;
+
+                const auto& settings = config::current();
+                auto pid = memory::machPid();
+                bool jump = features::on(features::Name::Infjump);
+
+                if (!jump)
+                    client->keys[49] = false;
+
+                for (int code = 0; code < 128; ++code) {
+                    if (code == 49 && !jump)
+                        continue;
+
+                    if (pressed[code] == pid)
+                        client->keys[code] = true;
+                }
+
+                for (const auto& [name, code] : settings.toggles()) {
+                    if (code < 0 || code >= 128)
+                        continue;
+
+                    if (pressed[code] == pid)
+                        client->settings->toggle(name);
+                }
+            }
+
+            @autoreleasepool {
+                [[NSRunLoop mainRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.005]];
+            }
+        }
+    }
+}
+
+}
+
+namespace config {
+
+const Data& current() {
+    return api::current() ? api::options : settings;
+}
+
+}
+

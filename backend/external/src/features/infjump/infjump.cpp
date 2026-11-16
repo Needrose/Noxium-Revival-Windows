@@ -25,10 +25,15 @@ int run(bool) {
     localplayer::Data local{};
     auto end = std::chrono::steady_clock::time_point{};
     float speed = 0;
+    uint64_t epoch = 0;
 
     while (true) {
-        if (!features::on(features::Name::Infjump)) {
-            input::pressed(49);
+        if (epoch != api::current()->epoch) {
+            local = {};
+            end = {};
+            epoch = api::current()->epoch;
+        }
+        if (!api::ready() || !features::on(features::Name::Infjump)) {
             end = {};
             std::this_thread::sleep_for(std::chrono::milliseconds(5));
             continue;
@@ -37,7 +42,7 @@ int run(bool) {
         bool focused = input::focused();
         auto now = std::chrono::steady_clock::now();
 
-        if (input::pressed(49)) { // space
+        if (focused && input::pressed(49)) { // space
             if (!focused)
                 continue;
 

@@ -45,10 +45,6 @@ static bool over() {
 }
 
 int run(bool) {
-    auto base = memory::base();
-    if (!base)
-        return 1;
-
     CGEventSourceRef source = CGEventSourceCreate(kCGEventSourceStatePrivate);
     if (!source)
         return 1;
@@ -64,7 +60,7 @@ int run(bool) {
     uintptr_t seen = 0;
     CGEventRef up = nullptr;
     while (true) {
-        if (!features::on(features::Name::Triggerbot)) {
+        if (!api::ready() || !features::on(features::Name::Triggerbot)) {
             if (up) {
                 post(up);
                 CFRelease(up);
@@ -96,7 +92,7 @@ int run(bool) {
             continue;
         }
 
-        auto player = target(base);
+        auto player = target(memory::base());
         if (!player) {
             seen = 0;
             std::this_thread::sleep_for(std::chrono::milliseconds(5));

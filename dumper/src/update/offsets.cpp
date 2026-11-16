@@ -20,6 +20,69 @@ int width = 0;
 int height = 0;
 std::chrono::steady_clock::time_point started;
 
+static std::map<std::string, std::string> names(const std::filesystem::path& path) {
+    std::ifstream file(path);
+    if (!file)
+        couldntFind();
+
+    std::map<std::string, std::string> out;
+    std::string line, group;
+
+    while (std::getline(file, line)) {
+        std::istringstream in(line);
+        std::string word, name, type;
+        in >> word;
+        if (word == "namespace") {
+            in >> name;
+            if (name != "Offsets")
+                group = name;
+        } else if (word == "inline") {
+            in >> word >> type >> name;
+            if (word != "constexpr" || group.empty() || (type != "uintptr_t" && type != "intptr_t"))
+                couldntFind();
+            if (!out.emplace(group + "::" + name, type).second)
+                couldntFind();
+        }
+    }
+
+    if (!file.eof() || out.empty())
+        couldntFind();
+    return out;
+}
+
+static std::string entries(const std::filesystem::path& current, const std::filesystem::path& other,
+    const std::filesystem::path& header) {
+    auto offsets = names(current);
+    auto paired = names(other);
+
+    std::ifstream file(header);
+    if (!file)
+        couldntFind();
+    std::string text{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
+    auto start = text.find("\nOFFSET(");
+    auto end = text.find("\n#undef OFFSET", start);
+    if (start == std::string::npos || end == std::string::npos)
+        couldntFind();
+
+    std::string list = "\n";
+    size_t count = 0;
+    for (const auto& [field, type] : offsets) {
+        auto found = paired.find(field);
+        if (found == paired.end())
+            continue;
+        if (found->second != type)
+            couldntFind();
+        auto split = field.find("::");
+        list += "OFFSET(" + field.substr(0, split) + ", " + field.substr(split + 2) + ", " + type + ")\n";
+        ++count;
+    }
+    if (!count)
+        couldntFind();
+
+    text.replace(start, end - start, list);
+    return text;
+}
+
 static void replace(std::string& text, const std::string& from, const std::string& to) {
     auto at = text.find(from);
     if (at == std::string::npos)
@@ -62,13 +125,13 @@ static std::string intro() {
     return text;
 }
 
-void add(const std::string& key, intptr_t value) {
-    fields[key] = value;
-    std::cout << key << " = " << (value < 0 ? "-0x" : "0x") << std::hex << (value < 0 ? -value : value) << std::dec << '\n';
+void add(const std::string& field, intptr_t value) {
+    fields[field] = value;
+    std::cout << field << " = " << (value < 0 ? "-0x" : "0x") << std::hex << (value < 0 ? -value : value) << std::dec << '\n';
 }
 
-intptr_t get(const std::string& key) {
-    auto found = fields.find(key);
+intptr_t get(const std::string& field) {
+    auto found = fields.find(field);
     if (found == fields.end())
         couldntFind();
     return found->second;
@@ -107,9 +170,9 @@ void save(const std::string& path) {
     out << "\n#pragma once\n\n#include <cstdint>\n\nnamespace Offsets {\n";
     std::string current;
 
-    for (const auto& [key, value] : fields) {
-        auto split = key.find("::");
-        auto group = key.substr(0, split);
+    for (const auto& [field, value] : fields) {
+        auto split = field.find("::");
+        auto group = field.substr(0, split);
         if (group != current) {
             if (!current.empty())
                 out << "    }\n";
@@ -117,8 +180,8 @@ void save(const std::string& path) {
             current = group;
         }
 
-        auto type = key == "FakeDataModel::RealDataModel" ? "intptr_t " : "uintptr_t ";
-        auto name = key.substr(split + 2);
+        auto type = field == "FakeDataModel::RealDataModel" ? "intptr_t " : "uintptr_t ";
+        auto name = field.substr(split + 2);
         auto sign = value < 0 ? "-0x" : "0x";
         auto number = value < 0 ? -value : value;
 
@@ -134,7 +197,27 @@ void save(const std::string& path) {
         couldntFind();
     }
 
+    auto folder = std::filesystem::path(OFFSETS_DIR);
+    auto target = folder / (arch::isX86() ? "offsets-x86.hpp" : "offsets-arm.hpp");
+    bool shared = std::filesystem::absolute(path).lexically_normal() == std::filesystem::absolute(target).lexically_normal();
+    auto header = folder.parent_path().parent_path() / "include/offsets.hpp";
+    auto next = header.string() + ".tmp";
+
+    if (shared) {
+        auto other = folder / (arch::isX86() ? "offsets-arm.hpp" : "offsets-x86.hpp");
+        auto text = entries(temp, other, header);
+        std::ofstream file(next, std::ios::trunc);
+        file << text;
+        file.close();
+        if (!file) {
+            std::filesystem::remove(next);
+            couldntFind();
+        }
+    }
+
     std::filesystem::rename(temp, path);
+    if (shared)
+        std::filesystem::rename(next, header);
     std::cout << "done\n";
     std::cout << "dumper by: @yeenrux <3\n";
     std::cout << "inspired by: https://git.imtheo.lol/theo/RbxDumperV2\n"; // much love to theo <333

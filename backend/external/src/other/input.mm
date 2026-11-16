@@ -9,8 +9,9 @@
 
 namespace input {
 
-static std::array<std::atomic_bool, 128> presses{};
+static std::array<std::atomic<pid_t>, 128> presses{};
 static std::atomic_bool active = false;
+static std::atomic<pid_t> frontPid = 0;
 static std::mutex focusLock;
 static auto check = std::chrono::steady_clock::time_point{};
 
@@ -21,8 +22,11 @@ static CGEventRef keyEvent(CGEventTapProxy, CGEventType type, CGEventRef event, 
         return event;
 
     auto code = static_cast<size_t>(CGEventGetIntegerValueField(event, kCGKeyboardEventKeycode));
-    if (code < presses.size())
-        presses[code] = true;
+    if (code < presses.size()) {
+        @autoreleasepool {
+            presses[code] = [NSWorkspace sharedWorkspace].frontmostApplication.processIdentifier;
+        }
+    }
 
     return event;
 }
@@ -55,32 +59,35 @@ bool pressed(int code) {
     if (code < 0 || code >= 128)
         return false;
 
+    auto* client = api::current();
+    return client && client->keys[code].exchange(false);
+}
+
+pid_t take(int code) {
     start();
-    return presses[code].exchange(false);
+    return presses[code].exchange(0);
 }
 
 bool focused() {
     @autoreleasepool {
-        std::lock_guard<std::mutex> guard(focusLock);
+        std::lock_guard<std::mutex> hold(focusLock);
         auto now = std::chrono::steady_clock::now();
         if (now < check)
-            return active.load();
+            return active.load() && (!api::current() || frontPid.load() == memory::machPid());
 
         check = now + std::chrono::milliseconds(10);
 
-        if ([NSThread isMainThread])
-            [[NSRunLoop mainRunLoop] runMode:NSDefaultRunLoopMode beforeDate:[NSDate date]];
-
         NSRunningApplication* app = [NSWorkspace sharedWorkspace].frontmostApplication;
         if (!app)
-            return active.load();
+            return false;
 
         NSString* id = app.bundleIdentifier;
         if (!id)
-            return active.load();
+            return false;
 
+        frontPid = app.processIdentifier;
         active = std::string(id.UTF8String) == "com.roblox.RobloxPlayer";
-        return active.load();
+        return active.load() && (!api::current() || frontPid.load() == memory::machPid());
     }
 }
 

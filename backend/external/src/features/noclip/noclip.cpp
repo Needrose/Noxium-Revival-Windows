@@ -31,6 +31,10 @@ static void update(uintptr_t inst, std::unordered_map<uintptr_t, uintptr_t>& sav
 }
 
 static void rst(std::unordered_map<uintptr_t, uintptr_t>& saved) {
+    if (gov::game(memory::base()) != api::current()->game) {
+        saved.clear();
+        return;
+    }
     for (auto [inst, primitive] : saved) {
         if (memory::read<uintptr_t>(inst + Offsets::BasePart::Primitive) != primitive)
             continue;
@@ -51,9 +55,16 @@ int run(bool background) {
     std::unordered_map<uintptr_t, uintptr_t> saved;
     uintptr_t character = 0;
     bool wasOn = false;
+    uint64_t epoch = 0;
 
     while (background || running) {
-        if (!features::on(features::Name::Noclip)) {
+        if (epoch != api::current()->epoch) {
+            saved.clear();
+            character = 0;
+            wasOn = false;
+            epoch = api::current()->epoch;
+        }
+        if (!api::ready() || !features::on(features::Name::Noclip)) {
             if (wasOn)
                 rst(saved);
             wasOn = false;

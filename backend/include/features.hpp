@@ -1,0 +1,208 @@
+#pragma once
+
+#include "roblox.hpp"
+
+namespace features {
+
+enum class Name { Esp, Aimbot, Triggerbot, Fly, Freecam, Infjump, Noclip };
+
+bool on(Name name);
+void start();
+
+}
+
+namespace input {
+
+bool key(int code);
+bool button(int code);
+bool pressed(int code);
+pid_t take(int code);
+bool focused();
+
+}
+
+namespace humanoid {
+
+int run(bool background = false);
+
+}
+
+namespace walkspeed {
+
+using uptr = uintptr_t;
+
+float get(uptr inst);
+bool set(uptr inst, float speed);
+void run(uptr inst);
+
+}
+
+namespace jumppower {
+
+float get(uintptr_t inst);
+bool set(uintptr_t inst, float value);
+void run(uintptr_t inst);
+
+}
+
+namespace jumpheight {
+
+float get(uintptr_t inst);
+bool set(uintptr_t inst, float value);
+void run(uintptr_t inst);
+
+}
+
+namespace usejumppower {
+
+bool get(uintptr_t inst);
+bool set(uintptr_t inst, bool value);
+void run(uintptr_t inst);
+
+}
+
+namespace velocityspeed {
+
+using uptr = uintptr_t;
+
+bool set(float x, float z, float speed);
+int run(bool background = false);
+
+}
+
+namespace esp {
+
+using uptr = uintptr_t;
+
+struct Rect {
+    float x = 0;
+    float y = 0;
+    float width = 0;
+    float height = 0;
+};
+
+struct Frame {
+    std::string name;
+    Rect box;
+    float health = 0;
+    float maxHealth = 0;
+    float width = 0;
+    float height = 0;
+    bool visible = false;
+};
+
+bool partBox(const basepart::Data& part, const visual::State& state, Rect& out);
+void addBox(Rect& out, const Rect& box, bool& first);
+std::vector<Frame> frames(uptr base);
+
+struct Frames {
+    std::vector<Frame> frames;
+    float width = 0;
+    float height = 0;
+};
+
+namespace stabilizer {
+struct Pose {
+    uintptr_t character = 0;
+    uintptr_t humanoid = 0;
+    uintptr_t hrp = 0;
+    std::vector<basepart::Data> parts;
+    visual::Vec3 hrpPos;
+    int idleTicks = 0;
+    bool ready = false;
+};
+}
+
+}
+
+namespace overlay {
+
+int run(bool background = false);
+
+}
+
+namespace camera {
+
+using uptr = uintptr_t;
+
+bool aim(uptr cam, const visual::Vec3& point);
+
+}
+
+namespace freecam {
+
+using uptr = uintptr_t;
+
+void reset();
+bool update(float x, float y, float z, float sec);
+int run(bool background = false);
+
+}
+
+namespace infjump {
+
+int run(bool background = false);
+
+}
+
+namespace noclip {
+
+int run(bool background = false);
+
+}
+
+namespace workspace {
+
+int run(bool background = false);
+
+}
+
+namespace gravity {
+
+float get();
+bool set(float value);
+void run();
+
+}
+
+namespace aimbot {
+
+using uptr = uintptr_t;
+
+bool update(uptr base, uptr& target);
+int run(bool background = false);
+
+}
+
+namespace wallcheck {
+
+bool visible(const visual::Vec3& origin, const visual::Vec3& target);
+int run(bool background = false);
+
+}
+
+namespace checks {
+
+bool alive(uintptr_t humanoid);
+bool sameTeam(uintptr_t player, uintptr_t local);
+
+}
+
+namespace triggerbot {
+
+uintptr_t target(uintptr_t base);
+int delay();
+int reactionTime();
+int run(bool background = false);
+
+}
+
+namespace fly {
+
+using uptr = uintptr_t;
+
+void reset();
+bool update(float x, float y, float z);
+int run(bool background = false);
+
+}

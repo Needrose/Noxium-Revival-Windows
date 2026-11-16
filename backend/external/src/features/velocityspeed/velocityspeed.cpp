@@ -35,18 +35,19 @@ bool set(float x, float z, float speed) {
 
 int run(bool) {
     while (true) {
-        if (features::on(features::Name::Freecam)) {
+        if (!api::ready() || !config::current().velocityspeed.enabled || features::on(features::Name::Freecam)) {
             std::this_thread::sleep_for(std::chrono::milliseconds(5));
             continue;
         }
 
         bool focused = input::focused();
+        const auto& settings = config::current();
 
-        float x = focused && input::key(config::settings.flyRight);
-        x -= focused && input::key(config::settings.flyLeft);
-        float z = focused && input::key(config::settings.flyForward);
-        z -= focused && input::key(config::settings.flyBackward);
-        set(x, z, config::settings.velocityspeedSpeed);
+        float x = focused && input::key(settings.fly.right);
+        x -= focused && input::key(settings.fly.left);
+        float z = focused && input::key(settings.fly.forward);
+        z -= focused && input::key(settings.fly.back);
+        set(x, z, settings.velocityspeed.speed);
     }
 }
 

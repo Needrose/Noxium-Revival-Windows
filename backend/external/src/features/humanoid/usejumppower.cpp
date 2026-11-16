@@ -13,4 +13,8 @@ bool set(uintptr_t inst, bool value) {
     return memory::write(inst + Offsets::Humanoid::UseJumpPower, value);
 }
 
+void run(uintptr_t inst) {
+    api::store().set<bool>("usejumppower", inst, Offsets::Humanoid::UseJumpPower);
+}
+
 }

@@ -36,18 +36,14 @@ bool open(Data& data) {
         return false;
 
     data.game = gov::game(memory::base());
-    if (!memory::valid(data.game)) {
-        std::cerr << "no datamodel\n";
+    if (!memory::valid(data.game))
         return false;
-    }
 
     data.sc = instance::findFirstChildOfClass(data.game, "ScriptContext");
     data.plm = instance::findFirstChild(data.game, plm);
 
-    if (!memory::valid(data.sc) || !memory::valid(data.plm)) {
-        std::cerr << "couldnt find\n";
+    if (!memory::valid(data.sc) || !memory::valid(data.plm))
         return false;
-    }
 
     return true;
 }
@@ -57,11 +53,7 @@ uptr bytecode(uptr inst, uptr offset, uptr limit) {
     if (!memory::valid(p))
         return 0;
 
-#if defined(NOX_X86) || defined(__x86_64__)
-    constexpr uint8_t flag = 1;
-#else
-    constexpr uint8_t flag = 0x80;
-#endif
+    const uint8_t flag = memory::isX86() ? 1 : 0x80;
     if (!(memory::read<uint8_t>(p + Offsets::SharedString::Flag) & flag))
         return 0;
 

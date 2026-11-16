@@ -9,17 +9,6 @@
 
 namespace esp::stabilizer {
 
-struct Pose {
-    uintptr_t character = 0;
-    uintptr_t humanoid = 0;
-    uintptr_t hrp = 0;
-    std::vector<basepart::Data> parts;
-    visual::Vec3 hrpPos;
-    int idleTicks = 0;
-    bool ready = false;
-};
-
-static std::unordered_map<uintptr_t, Pose> poses;
 
 // this checks if the hrp stopped moving
 // i COULD check the humanoid state and i might do that later on if I decide to
@@ -71,7 +60,7 @@ static bool capture(uintptr_t character, uintptr_t humanoid, uintptr_t hrpInst,
 }
 
 static void smoothenHrp(Pose& pose, basepart::Data& hrp) {
-    if (!config::settings.smoothing)
+    if (!config::current().esp.smoothing)
         return;
 
     visual::Vec3 change{
@@ -124,7 +113,7 @@ bool box(uintptr_t inst, uintptr_t character, uintptr_t humanoid,
     if (!basepart::read(hrpInst, hrp))
         return false;
 
-    auto& pose = poses[inst];
+    auto& pose = api::current()->poses[inst];
     bool changed = pose.character != character;
     changed = changed || pose.humanoid != humanoid;
     changed = changed || pose.hrp != hrpInst;
@@ -153,10 +142,11 @@ bool box(uintptr_t inst, uintptr_t character, uintptr_t humanoid,
 }
 
 void clear() {
-    poses.clear();
+    api::current()->poses.clear();
 }
 
 void clean(const std::vector<uintptr_t>& instances) {
+    auto& poses = api::current()->poses;
     for (auto it = poses.begin(); it != poses.end();) {
         if (std::find(instances.begin(), instances.end(), it->first) == instances.end())
             it = poses.erase(it);

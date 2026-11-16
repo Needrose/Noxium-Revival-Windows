@@ -1,6 +1,5 @@
 #include "dm.hpp"
 #include <chrono>
-#include <mutex>
 #include <algorithm>
 #include <thread>
 #include <unordered_set>
@@ -9,9 +8,6 @@
 
 namespace humanoids {
 
-static std::vector<Model> saved;
-static std::mutex lock;
-
 static std::unordered_set<uptr> playerModels() {
     std::unordered_set<uptr> out;
     for (auto player : gov::players())
@@ -19,8 +15,20 @@ static std::unordered_set<uptr> playerModels() {
     return out;
 }
 
-static void scan() {
+static void scan(api::Client* client) {
+    auto* cache = &client->npcs;
+    api::bind(client);
     while (true) {
+        if (!api::ready()) {
+            {
+                std::lock_guard<std::mutex> hold(cache->lock);
+                cache->saved.clear();
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(250));
+            continue;
+        }
+        auto handle = std::atomic_load(&client->handle);
+        auto game = gov::game(memory::base());
         std::vector<Model> found;
         std::vector<uptr> pending{services::WorkspaceService()};
         std::unordered_set<uptr> seen;
@@ -58,19 +66,20 @@ static void scan() {
         std::erase_if(found, [&](const Model& model) { return players.count(model.inst); });
 
         {
-            std::lock_guard<std::mutex> guard(lock);
-            saved = std::move(found);
+            std::lock_guard<std::mutex> hold(cache->lock);
+            if (handle == std::atomic_load(&client->handle) && game == gov::game(memory::base()))
+                cache->saved = std::move(found);
         }
         std::this_thread::sleep_for(std::chrono::milliseconds(1500));
     }
 }
 
 std::vector<Model> models() {
-    static std::once_flag once;
-    std::call_once(once, [] { std::thread(scan).detach(); });
-
-    std::lock_guard<std::mutex> guard(lock);
-    return saved;
+    auto client = api::current();
+    auto* cache = &client->npcs;
+    std::call_once(cache->once, [client] { std::thread(scan, client).detach(); });
+    std::lock_guard hold(cache->lock);
+    return cache->saved;
 }
 
 }

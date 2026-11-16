@@ -1,9 +1,17 @@
 #pragma once
 
-#include "../../include/dm.hpp"
+#include "memory.hpp"
 #include <map>
 #include <vector>
 #include <string>
+#include <mutex>
+
+namespace api { struct Client; }
+
+#ifdef __OBJC__
+@class NSURLSession;
+@class NSURLSessionWebSocketTask;
+#endif
 
 namespace script {
 
@@ -23,7 +31,8 @@ struct Bridge {
 };
 
 bool findBridge(uptr game, Bridge& out);
-bool execute(const std::string& path);
+void runApi();
+std::vector<uint8_t> packageSource(std::string text);
 
 struct Saved {
     uptr sc;
@@ -88,6 +97,20 @@ struct Event {
     std::string type;
     std::string data;
 };
+
+#ifdef __OBJC__
+struct State {
+    std::mutex lock;
+    bool closed = false;
+    int next = 1;
+    std::vector<Event> pending;
+    std::map<int, NSURLSessionWebSocketTask*> sockets;
+    NSURLSession* session = nullptr;
+    ~State();
+};
+#endif
+
+void clear(api::Client& client);
 
 int connect(const std::string& url);
 bool send(int id, const std::string& data);

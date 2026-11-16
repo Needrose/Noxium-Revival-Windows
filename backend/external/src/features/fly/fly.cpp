@@ -28,13 +28,13 @@ bool update(float x, float y, float z) {
     };
 
     if (visual::unit(velocity)) {
-        velocity.x *= config::settings.flySpeed;
-        velocity.y *= config::settings.flySpeed;
-        velocity.z *= config::settings.flySpeed;
+        velocity.x *= config::current().fly.speed;
+        velocity.y *= config::current().fly.speed;
+        velocity.z *= config::current().fly.speed;
     }
 
     // this stops velocity from slowly floating down which pmtfo
-    velocity.y += config::settings.flyHover;
+    velocity.y += config::current().fly.hover;
     return memory::write(localplayer.primitive + Offsets::Primitive::AssemblyLinearVelocity, velocity);
 }
 
