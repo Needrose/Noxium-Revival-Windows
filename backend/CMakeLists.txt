@@ -63,7 +63,7 @@ target_compile_options(backend_core PRIVATE
     $<$<COMPILE_LANGUAGE:OBJC>:-Wall;-fobjc-arc>
     $<$<COMPILE_LANGUAGE:OBJCXX>:-Wall;-fobjc-arc>
 )
-target_compile_definitions(backend_core PUBLIC NOX_MULTI_CLIENT "CONFIG_PATH=\"${CMAKE_CURRENT_SOURCE_DIR}/external/config.jsonc\"")
+target_compile_definitions(backend_core PUBLIC NOX_MULTI_CLIENT "CONFIG_PATH=\"${CMAKE_CURRENT_SOURCE_DIR}/config.jsonc\"")
 target_link_libraries(backend_core PUBLIC execution)
 
 add_executable(backend main.cpp)
