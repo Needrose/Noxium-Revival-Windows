@@ -119,8 +119,11 @@ int start(void* rbx) {
             if (frameWidth() > 0)
                 content.size.height = frameHeight() * bounds.size.width / frameWidth();
             [panel setFrame:content display:NO];
-            if (rbxId != kCGNullWindowID)
-                [panel orderWindow:NSWindowAbove relativeTo:(NSInteger)rbxId];
+            BOOL focused = [NSWorkspace sharedWorkspace].frontmostApplication.processIdentifier == rbxPid();
+            NSInteger level = focused ? NSNormalWindowLevel + 1 : NSNormalWindowLevel;
+            if (panel.level != level)
+                panel.level = level;
+            [panel orderWindow:NSWindowAbove relativeTo:focused ? 0 : (NSInteger)rbxId];
             [view setNeedsDisplay:YES];
         }];
 
