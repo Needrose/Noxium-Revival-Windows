@@ -5,7 +5,7 @@ from pathlib import Path
 # 8257 values w/ 12 bytes
 SEED_SIZE = 99084
 SEED_COUNT = 8257
-OUT_PATH = Path(__file__).resolve().parents[3] / "backend/executor/src/signer/tables/signatures_tables.h"
+OUT_PATH = Path(__file__).resolve().parents[3] / "backend/src/exps/executor/src/signer/tables/signatures_tables.h"
 
 SEED_MAGIC = b"\x47\x59\x4d\x14\xd9\x2f\x89\x80\xd4\x2f\xb8\x40"
 

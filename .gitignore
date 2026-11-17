@@ -1,7 +1,5 @@
 .DS_Store
 backend/build/
-backend/external/build/
-backend/executor/build/
 backend/archive/
 dumper/build/
 dumper/build-*/

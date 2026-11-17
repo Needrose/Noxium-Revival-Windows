@@ -35,27 +35,27 @@ find_package(CURL REQUIRED)
 find_library(cocoa Cocoa REQUIRED)
 find_library(applicationServices ApplicationServices REQUIRED)
 
-file(GLOB_RECURSE execution CONFIGURE_DEPENDS executor/src/*.cpp executor/src/*.mm)
+file(GLOB_RECURSE execution CONFIGURE_DEPENDS src/exps/executor/src/*.cpp src/exps/executor/src/*.mm)
 add_library(execution STATIC ${execution} ${blake3})
-set_source_files_properties(executor/src/network/websocket.mm PROPERTIES COMPILE_FLAGS "-fobjc-arc")
+set_source_files_properties(src/exps/executor/src/network/websocket.mm PROPERTIES COMPILE_FLAGS "-fobjc-arc")
 target_include_directories(execution PRIVATE
-    executor/src include src src/update
+    src/exps/executor/src include src src/update
     deps/blake3/c deps/xxhash deps/zstd/lib
 )
 target_compile_options(execution PRIVATE -O2 -Wall -Wno-comment)
-target_compile_definitions(execution PRIVATE NOX_MULTI_CLIENT "SCRIPTS=\"${CMAKE_CURRENT_SOURCE_DIR}/executor/scripts\"")
+target_compile_definitions(execution PRIVATE NOX_MULTI_CLIENT "SCRIPTS=\"${CMAKE_CURRENT_SOURCE_DIR}/src/exps/executor/scripts\"")
 target_link_libraries(execution PUBLIC Luau.Compiler Luau.Ast libzstd_static ${cocoa} ${applicationServices} CURL::libcurl)
 
-file(GLOB_RECURSE sources CONFIGURE_DEPENDS external/src/*.cpp external/src/*.m external/src/*.mm src/api/*.cpp src/api/*.mm)
+file(GLOB_RECURSE sources CONFIGURE_DEPENDS src/exps/external/src/*.cpp src/exps/external/src/*.m src/exps/external/src/*.mm src/api/*.cpp src/api/*.mm)
 add_library(backend_core STATIC
     ${sources}
     src/config.mm
     src/memory/memory.cpp
     src/memory/instance.cpp
-    src/gov.cpp
+    src/roblox/game.cpp
     src/roblox/services.cpp
 )
-target_include_directories(backend_core PUBLIC external/src src include src/update)
+target_include_directories(backend_core PUBLIC src/exps/external/src src include src/update)
 target_include_directories(backend_core PRIVATE deps/httplib)
 target_compile_options(backend_core PRIVATE
     -O2
