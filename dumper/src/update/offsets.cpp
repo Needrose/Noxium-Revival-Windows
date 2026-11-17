@@ -156,6 +156,10 @@ std::vector<uptr> matches(uptr object, const void* value, size_t size, size_t li
 }
 
 void save(const std::string& path) {
+    memory::cache(false);
+    if (instance::name(game) != "Ugc" || instance::className(game) != "DataModel")
+        couldntFind();
+
     if (memory::read<uptr>(memory::base() + fields.at("FakeDataModel::Pointer")) != fake || memory::read<uptr>(fake + fields.at("FakeDataModel::RealDataModel")) != game)
         couldntFind();
     if (memory::read<uptr>(memory::base() + fields.at("VisualEngine::Pointer")) != engine)

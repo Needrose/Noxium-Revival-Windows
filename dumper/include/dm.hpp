@@ -114,6 +114,7 @@ struct Chain {
     instance::Layout layout;
 };
 
+bool owns(const Model& model);
 void scan();
 
 }

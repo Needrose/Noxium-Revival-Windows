@@ -35,7 +35,7 @@ static std::vector<instance::Layout> layouts(uptr game) {
                 if (!memory::valid(nameStr))
                     continue;
                 auto name = stringAt(nameStr);
-                if (name == "Ugc" || name == "Game")
+                if (name == "Ugc")
                     out.push_back({nameBase, 0, descOff, classOff, 0});
             }
         }
@@ -70,6 +70,11 @@ void scan() {
         }
     }
 
+    if (engines.size() != 1)
+        dump::couldntFind();
+
+    dump::engine = engines.front().object;
+
     std::vector<Game> games;
     std::unordered_set<uptr> seenGame;
     for (const auto& model : models) {
@@ -92,8 +97,11 @@ void scan() {
 
     std::vector<Chain> chains;
     for (const auto& model : models) {
+        if (!::gov::owns(model))
+            continue;
+
         for (const auto& g : games) {
-            if (model.object == g.inst)
+            if (model.object == g.inst || rtti::complete(model.object) != rtti::complete(g.inst))
                 continue;
             for (intptr_t off = -0x400; off <= 0x400; off += 8) {
                 if (memory::read<uptr>(model.object + off) == g.inst)
@@ -122,10 +130,6 @@ void scan() {
     dump::add("FakeDataModel::Pointer", chain.slot);
     dump::add("FakeDataModel::RealDataModel", chain.offset);
 
-    if (engines.size() != 1)
-        dump::couldntFind();
-
-    dump::engine = engines.front().object;
     dump::add("VisualEngine::Pointer", engines.front().slot);
     memory::cache(false);
 }

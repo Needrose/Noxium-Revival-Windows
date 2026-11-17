@@ -24,7 +24,7 @@ static std::vector<instance::Layout> layouts(uptr game) {
                     continue;
                 for (uptr nameOff = 0; nameOff < 0x30; nameOff += 8) {
                     auto name = memory::rawString(ptr + nameOff);
-                    if (name == "Ugc" || name == "Game")
+                    if (name == "Ugc")
                         out.push_back({nameBase, nameOff, descOff, classOff, 0});
                 }
             }
@@ -59,12 +59,20 @@ void scan() {
         }
     }
 
+    if (engines.size() != 1)
+        dump::couldntFind();
+
+    dump::engine = engines.front().object;
+
     std::vector<Chain> chains;
     std::map<uptr, std::vector<std::pair<uptr, instance::Layout>>> objects;
     for (const auto& model : models) {
+        if (!::gov::owns(model))
+            continue;
+
         auto top = rtti::complete(model.object);
 
-        if (!top || top == model.object)
+        if (!top)
             continue;
         if (!objects.count(top)) {
             auto& found = objects[top];
@@ -86,8 +94,16 @@ void scan() {
         }
     }
 
-    if (chains.size() != 1) {
+    std::sort(chains.begin(), chains.end(), [](const Chain& a, const Chain& b) {
+        return a.slot < b.slot;
+    });
+    if (chains.empty())
         dump::couldntFind();
+
+    for (const auto& chain : chains) {
+        if (chain.fake != chains.front().fake || chain.game != chains.front().game ||
+            chain.offset != chains.front().offset)
+            dump::couldntFind();
     }
 
     auto chain = chains.front();
@@ -97,10 +113,6 @@ void scan() {
     dump::add("FakeDataModel::Pointer", chain.slot);
     dump::add("FakeDataModel::RealDataModel", chain.offset);
 
-    if (engines.size() != 1)
-        dump::couldntFind();
-
-    dump::engine = engines.front().object;
     dump::add("VisualEngine::Pointer", engines.front().slot);
     memory::cache(false);
 }
