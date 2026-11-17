@@ -37,6 +37,7 @@
         "enabled": true,
         "toggle": 120, // F2
         "trigger": 1, // Right Mouse
+        "mode": "Camera", // "Camera", "Mouse"
         "part": "Head", // Head, Torso, ArmL, ArmR, LegL, LegR, Random
         "teamcheck": true,
         "alivecheck": true,

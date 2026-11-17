@@ -1,11 +1,14 @@
+#include "dm.hpp"
 #import <Cocoa/Cocoa.h>
 #import <ApplicationServices/ApplicationServices.h>
-#include "dm.hpp"
 #include <array>
 #include <atomic>
 #include <chrono>
 #include <mutex>
 #include <thread>
+#include <cmath>
+
+extern "C" bool rbxWindow(pid_t pid, NSRect* out, CGWindowID* id);
 
 namespace input {
 
@@ -53,6 +56,36 @@ bool key(int code) {
 
 bool button(int code) {
     return CGEventSourceButtonState(kCGEventSourceStateHIDSystemState, static_cast<CGMouseButton>(code));
+}
+
+bool position(const visual::State& state, visual::Vec2& point) {
+    NSRect bounds;
+    if (state.width <= 0 || state.height <= 0 || !rbxWindow(memory::machPid(), &bounds, nullptr))
+        return false;
+
+    NSPoint mouse = [NSEvent mouseLocation];
+    float scale = state.width / bounds.size.width;
+    point.x = (mouse.x - bounds.origin.x) * scale;
+    point.y = state.height - (mouse.y - bounds.origin.y) * scale;
+
+    return point.x >= 0 && point.x <= state.width && point.y >= 0 && point.y <= state.height;
+}
+
+bool move(const visual::State& state, const visual::Vec2& point) {
+    if (!std::isfinite(point.x) || !std::isfinite(point.y))
+        return false;
+    if (point.x < 0 || point.x > state.width || point.y < 0 || point.y > state.height)
+        return false;
+
+    NSRect bounds;
+    if (state.width <= 0 || state.height <= 0 || !rbxWindow(memory::machPid(), &bounds, nullptr))
+        return false;
+
+    float scale = bounds.size.width / state.width;
+    CGPoint mouse = CGPointMake(bounds.origin.x + point.x * scale,
+        NSMaxY([NSScreen screens].firstObject.frame) - bounds.origin.y - (state.height - point.y) * scale);
+
+    return focused() && CGWarpMouseCursorPosition(mouse) == kCGErrorSuccess;
 }
 
 bool pressed(int code) {

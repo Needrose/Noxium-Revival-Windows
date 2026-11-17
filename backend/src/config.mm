@@ -68,6 +68,7 @@ void Data::read() {
     aimbot.enabled = boolean("aimbot", "enabled");
     aimbot.toggle = integer("aimbot", "toggle");
     aimbot.trigger = integer("aimbot", "trigger");
+    aimbot.mode = text("aimbot", "mode");
     aimbot.part = text("aimbot", "part");
     aimbot.teamcheck = boolean("aimbot", "teamcheck");
     aimbot.alivecheck = boolean("aimbot", "alivecheck");
@@ -211,6 +212,8 @@ bool updateSettings(Data& data, const std::string& group, const std::string& jso
                 }
             } else if ([before isKindOfClass:[NSString class]]) {
                 valid = [after isKindOfClass:[NSString class]];
+                if (valid && group == "aimbot" && [key isEqualToString:@"mode"])
+                    valid = [after isEqualToString:@"Camera"] || [after isEqualToString:@"Mouse"];
                 Range bounds;
                 if (valid && rangeValue([before UTF8String], bounds))
                     valid = rangeValue([after UTF8String], bounds);

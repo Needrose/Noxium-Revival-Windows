@@ -9,13 +9,13 @@ void updateFrames(uintptr_t base);
 float frameWidth(void);
 float frameHeight(void);
 void drawFrames(NSRect bounds);
-void drawFov(NSRect bounds);
+void drawFov(NSRect bounds, NSPoint mouse);
 bool showOverlay(void);
 bool useRbx(void* rbx);
 pid_t rbxPid(void);
 uintptr_t rbxBase(void);
 
-static bool rbxWindow(pid_t pid, NSRect* out, CGWindowID* id) {
+bool rbxWindow(pid_t pid, NSRect* out, CGWindowID* id) {
     NSArray* windows = CFBridgingRelease(CGWindowListCopyWindowInfo(kCGWindowListOptionOnScreenOnly | kCGWindowListExcludeDesktopElements, kCGNullWindowID));
     CGRect best = CGRectZero;
     CGWindowID bestId = kCGNullWindowID;
@@ -73,7 +73,8 @@ static bool rbxWindow(pid_t pid, NSRect* out, CGWindowID* id) {
     [[NSColor clearColor] setFill];
     NSRectFillUsingOperation(self.bounds, NSCompositingOperationCopy);
     drawFrames(self.bounds);
-    drawFov(self.bounds);
+    NSPoint mouse = [self.window convertPointFromScreen:[NSEvent mouseLocation]];
+    drawFov(self.bounds, [self convertPoint:mouse fromView:nil]);
 }
 
 @end

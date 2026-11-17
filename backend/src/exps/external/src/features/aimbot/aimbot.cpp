@@ -1,11 +1,9 @@
 #include "dm.hpp"
 #include <stdlib.h>
 
-// for now, this aimbot just forces your camera to look at the targetted players selected bodypart and it doesn't use your mouse (this will be an option later in the future ofc)
-
 namespace aimbot {
 
-static bool pickPart(uptr character, uptr humanoid, const std::string& name, bool locked, const visual::State& state, float& best, visual::Vec3& point) {
+static bool pickPart(uptr character, uptr humanoid, const std::string& name, bool locked, const visual::State& state, const visual::Vec2& center, float& best, visual::Vec3& point) {
     auto type = name == "Head" ? rig::Type::Unknown : rig::type(humanoid);
     auto wanted = rig::part(name, type);
     if (!*wanted)
@@ -30,8 +28,8 @@ static bool pickPart(uptr character, uptr humanoid, const std::string& name, boo
     if (screen.y < 0 || screen.y > state.height)
         return false;
 
-    float x = screen.x - state.width * 0.5f;
-    float y = screen.y - state.height * 0.5f;
+    float x = screen.x - center.x;
+    float y = screen.y - center.y;
     float distance = x * x + y * y;
     if (distance >= best)
         return false;
@@ -41,7 +39,7 @@ static bool pickPart(uptr character, uptr humanoid, const std::string& name, boo
     return true;
 }
 
-bool update(uptr base, uptr& target) {
+bool pick(uptr& target, const visual::State& state, const visual::Vec2& center, visual::Vec3& point) {
     static thread_local std::string part;
     if (!target) {
         part = config::current().aimbot.part;
@@ -55,12 +53,7 @@ bool update(uptr base, uptr& target) {
     if (!memory::valid(localplayer.player) || !memory::valid(localplayer.cam))
         return false;
 
-    visual::State state{};
-    if (!target && !visual::state(base, state))
-        return false;
-
     float best = config::current().fovcircle.radius * config::current().fovcircle.radius;
-    visual::Vec3 point{};
     uptr picked = 0;
     uptr character = 0;
 
@@ -78,7 +71,7 @@ bool update(uptr base, uptr& target) {
         if (config::current().aimbot.alivecheck && !checks::alive(humanoid))
             continue;
 
-        if (!pickPart(model, humanoid, part, target != 0, state, best, point))
+        if (!pickPart(model, humanoid, part, target != 0, state, center, best, point))
             continue;
 
         picked = player;
@@ -94,7 +87,7 @@ bool update(uptr base, uptr& target) {
             if (config::current().aimbot.alivecheck && !checks::alive(model.humanoid))
                 continue;
 
-            if (!pickPart(model.inst, model.humanoid, part, target != 0, state, best, point))
+            if (!pickPart(model.inst, model.humanoid, part, target != 0, state, center, best, point))
                 continue;
 
             picked = model.inst;
@@ -110,7 +103,7 @@ bool update(uptr base, uptr& target) {
         return false;
     }
 
-    return camera::aim(localplayer.cam, point);
+    return true;
 }
 
 }

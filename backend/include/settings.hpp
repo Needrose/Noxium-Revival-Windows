@@ -25,6 +25,7 @@ struct Values {
         bool enabled{};
         int toggle{};
         int trigger{};
+        std::string mode{};
         std::string part{};
         bool teamcheck{};
         bool alivecheck{};

@@ -4,7 +4,7 @@
 extern "C" float frameWidth(void);
 extern "C" float frameHeight(void);
 
-extern "C" void drawFov(NSRect bounds) {
+extern "C" void drawFov(NSRect bounds, NSPoint mouse) {
     if (!config::current().fovcircle.enabled)
         return;
 
@@ -15,7 +15,8 @@ extern "C" void drawFov(NSRect bounds) {
 
     CGFloat x = config::current().fovcircle.radius * bounds.size.width / width;
     CGFloat y = config::current().fovcircle.radius * bounds.size.height / height;
-    NSRect circle = NSMakeRect(NSMidX(bounds) - x, NSMidY(bounds) - y, x * 2, y * 2);
+    NSPoint center = config::current().aimbot.mode == "Mouse" ? mouse : NSMakePoint(NSMidX(bounds), NSMidY(bounds));
+    NSRect circle = NSMakeRect(center.x - x, center.y - y, x * 2, y * 2);
     NSBezierPath* line = [NSBezierPath bezierPathWithOvalInRect:circle];
 
     [[NSColor colorWithWhite:1 alpha:0.15] setFill];

@@ -1,5 +1,5 @@
-#import <Cocoa/Cocoa.h>
 #include "dm.hpp"
+#import <Cocoa/Cocoa.h>
 #include <chrono>
 #include <thread>
 
@@ -20,7 +20,14 @@ int run(bool) {
 
             // if the trigger keybind is being held down, then we will keep aiming at the target's selected bodypart until the trigger is released
             if (input::focused() && held) {
-                if (!update(memory::base(), target))
+                bool mouse = config::current().aimbot.mode == "Mouse";
+                bool aimed;
+                if (mouse)
+                    aimed = mouseMode(memory::base(), target);
+                else
+                    aimed = cameraMode(memory::base(), target);
+
+                if (!aimed || mouse)
                     std::this_thread::sleep_for(std::chrono::milliseconds(5));
             } else {
                 target = 0;

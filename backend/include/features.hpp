@@ -18,6 +18,8 @@ bool button(int code);
 bool pressed(int code);
 pid_t take(int code);
 bool focused();
+bool position(const visual::State& state, visual::Vec2& point);
+bool move(const visual::State& state, const visual::Vec2& point);
 
 }
 
@@ -169,7 +171,9 @@ namespace aimbot {
 
 using uptr = uintptr_t;
 
-bool update(uptr base, uptr& target);
+bool pick(uptr& target, const visual::State& state, const visual::Vec2& center, visual::Vec3& point);
+bool cameraMode(uptr base, uptr& target);
+bool mouseMode(uptr base, uptr& target);
 int run(bool background = false);
 
 }
