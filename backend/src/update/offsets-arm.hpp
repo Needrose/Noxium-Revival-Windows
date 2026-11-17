@@ -8,11 +8,11 @@ ___________________________________________
      ⠀⣰⠋⠀⠀⠀⢹⠊⢠⠔⠛⢢⡀⠀⠀⠀⢠⣾⣿⣿⣿⠀⢀⣴⣿⣆⠀⠀      =========================================================
      ⠀⢿⠀⠀⠀⠀⠸⡀⠈⢤⠤⠼⠁⠀⠀⣰⣿⣿⣿⣿⣿⠀⣾⣿⣿⣿⡀⠀      =========================================================
      ⠀⠈⠣⣀⡀⠀⠀⠀⠀⠀⣆⠀⣀⣠⣴⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡇⠀      =======
-     ⠀⠀⠀⣳⠀⠀⠀⡴⠞⢲⡗⠀⠈⣻⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡇⠀      =======   version-8001f8762ae44efe (ARM64)
+     ⠀⠀⠀⣳⠀⠀⠀⡴⠞⢲⡗⠀⠈⣻⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡇⠀      =======   version-445548190fe44ee2 (ARM64)
      ⢰⠳⠚⠁⠊⢰⠛⠣⠀⠘⠀⠐⠛⠛⠻⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣧⡀      =======
      ⢸⠀⠀⠀⠀⠘⠦⢼⡆⠀⠀⠀⠀⣀⣠⣜⢿⣿⣿⣿⣿⣶⣿⣿⣿⣿⣧⠀      =======   Total Dumped Offsets: 97
-     ⠈⠳⠤⢴⠀⡴⠤⠞⣀⡤⠐⠀⠉⠀⠀⣸⠖⢩⣾⣶⣿⣿⣿⣷⠈⠁⠈⠁      =======   Dumped At: 17:42 11/10/26 (CST)
-     ⠀⠀⠀⠈⠳⣇⣴⣾⣧⢄⠀⠀⢀⡠⠈⠁⠀⣾⢻⣿⣿⣿⣿⣿⡇⠀⠀⠀      =======   Dumped in: 29.20s
+     ⠈⠳⠤⢴⠀⡴⠤⠞⣀⡤⠐⠀⠉⠀⠀⣸⠖⢩⣾⣶⣿⣿⣿⣷⠈⠁⠈⠁      =======   Dumped At: 11:12 11/17/26 (CST)
+     ⠀⠀⠀⠈⠳⣇⣴⣾⣧⢄⠀⠀⢀⡠⠈⠁⠀⣾⢻⣿⣿⣿⣿⣿⡇⠀⠀⠀      =======   Dumped in: 26.22s
      ⠀⠀⠀⠀⠀⠀⠳⣿⣿⣷⣀⠄⠈⠀⠀⠀⠘⠁⠸⣿⣿⣿⣿⡏⠃⠀⠀⠀      =======
      ⠀⠀⠀⠀⠀⠀⠀⠙⠿⠝⠁⠀⠀⠀⠀⠀⠀⠀⠀⠋⠉⠙⢿⡧⠀⠀⠀⠀      =========================================================
      ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠃⠀⠀⠀⠀      =========================================================
@@ -43,7 +43,7 @@ namespace Offsets {
     }
 
     namespace FakeDataModel {
-        inline constexpr uintptr_t Pointer = 0x7077490;
+        inline constexpr uintptr_t Pointer = 0x6cab898;
         inline constexpr intptr_t RealDataModel = -0xe0;
     }
 
@@ -71,17 +71,17 @@ namespace Offsets {
         inline constexpr uintptr_t MoveToPoint = 0x148;
         inline constexpr uintptr_t NameDisplayDistance = 0x198;
         inline constexpr uintptr_t NameOcclusion = 0x19c;
-        inline constexpr uintptr_t PlatformStand = 0x1c6;
-        inline constexpr uintptr_t RequiresNeck = 0x1c7;
+        inline constexpr uintptr_t PlatformStand = 0x1c5;
+        inline constexpr uintptr_t RequiresNeck = 0x1c6;
         inline constexpr uintptr_t RigType = 0x1a8;
         inline constexpr uintptr_t RootPart = 0xd0;
         inline constexpr uintptr_t SeatPart = 0xe0;
-        inline constexpr uintptr_t Sit = 0x1c8;
-        inline constexpr uintptr_t State = 0x818;
+        inline constexpr uintptr_t Sit = 0x1c7;
+        inline constexpr uintptr_t State = 0x810;
         inline constexpr uintptr_t TargetPoint = 0x130;
-        inline constexpr uintptr_t UseJumpPower = 0x1ca;
+        inline constexpr uintptr_t UseJumpPower = 0x1c9;
         inline constexpr uintptr_t Walkspeed = 0x1b8;
-        inline constexpr uintptr_t WalkspeedCheck = 0x394;
+        inline constexpr uintptr_t WalkspeedCheck = 0x38c;
     }
 
     namespace HumanoidState {
@@ -95,7 +95,7 @@ namespace Offsets {
         inline constexpr uintptr_t Name = 0x0;
         inline constexpr uintptr_t NameContainer = 0x68;
         inline constexpr uintptr_t Parent = 0x60;
-        inline constexpr uintptr_t PropertyMap = 0x200;
+        inline constexpr uintptr_t PropertyMap = 0x208;
         inline constexpr uintptr_t This = 0x8;
     }
 
@@ -108,7 +108,7 @@ namespace Offsets {
     }
 
     namespace LogService {
-        inline constexpr uintptr_t Print = 0x281d274;
+        inline constexpr uintptr_t Print = 0x27ac3a0;
     }
 
     namespace Misc {
@@ -118,7 +118,7 @@ namespace Offsets {
 
     namespace ModuleScript {
         inline constexpr uintptr_t Bytecode = 0x110;
-        inline constexpr uintptr_t Context = 0x138;
+        inline constexpr uintptr_t Context = 0x120;
     }
 
     namespace ObjectValue {
@@ -160,7 +160,7 @@ namespace Offsets {
     }
 
     namespace ScriptContext {
-        inline constexpr uintptr_t RequireBypass = 0xba0;
+        inline constexpr uintptr_t RequireBypass = 0xb3c;
     }
 
     namespace SharedString {
@@ -171,7 +171,7 @@ namespace Offsets {
 
     namespace VisualEngine {
         inline constexpr uintptr_t Dimensions = 0xb40;
-        inline constexpr uintptr_t Pointer = 0x72e7c50;
+        inline constexpr uintptr_t Pointer = 0x6f1c0d8;
         inline constexpr uintptr_t ViewMatrix = 0x1e0;
     }
 
@@ -185,12 +185,12 @@ namespace Offsets {
     }
 
     namespace WorldRoot {
-        inline constexpr uintptr_t FindPartOnRayWithIgnoreListBoundDesc = 0x6dff570;
+        inline constexpr uintptr_t FindPartOnRayWithIgnoreListBoundDesc = 0x7193be0;
         inline constexpr uintptr_t FindPartOnRayWithIgnoreListBoundFn = 0xa8;
-        inline constexpr uintptr_t FindPartOnRayWithIgnoreListFn = 0x112ae64;
-        inline constexpr uintptr_t RaycastBoundDesc = 0x6dfe998;
+        inline constexpr uintptr_t FindPartOnRayWithIgnoreListFn = 0x10ff7c8;
+        inline constexpr uintptr_t RaycastBoundDesc = 0x7193008;
         inline constexpr uintptr_t RaycastBoundFn = 0xa8;
-        inline constexpr uintptr_t RaycastFn = 0x1130920;
+        inline constexpr uintptr_t RaycastFn = 0x1105284;
     }
 
 }
