@@ -85,6 +85,7 @@ int start(void* rbx) {
 
         __block NSRect bounds = NSMakeRect(0, 0, 100, 100);
         __block CGWindowID rbxId = kCGNullWindowID;
+        useRbx(rbx);
         rbxWindow(rbxPid(), &bounds, &rbxId);
 
         Panel* panel = [[Panel alloc] initWithContentRect:bounds styleMask:NSWindowStyleMaskBorderless | NSWindowStyleMaskNonactivatingPanel backing:NSBackingStoreBuffered defer:NO];

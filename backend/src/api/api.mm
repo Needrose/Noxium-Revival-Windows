@@ -263,10 +263,10 @@ int Core::run() {
         [NSApplication sharedApplication];
         [NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory];
 
-        size_t started = 0;
-        auto next = std::chrono::steady_clock::time_point{};
+        __block size_t started = 0;
+        __block auto next = std::chrono::steady_clock::time_point{};
 
-        while (true) {
+        NSTimer* timer = [NSTimer timerWithTimeInterval:0.005 repeats:YES block:^(NSTimer* timer) {
             auto now = std::chrono::steady_clock::now();
 
             if (now >= next) {
@@ -354,11 +354,12 @@ int Core::run() {
                         client->settings->toggle(name);
                 }
             }
+        }];
 
-            @autoreleasepool {
-                [[NSRunLoop mainRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.005]];
-            }
-        }
+        [[NSRunLoop mainRunLoop] addTimer:timer forMode:NSRunLoopCommonModes];
+        [NSApp run];
+        [timer invalidate];
+        return 0;
     }
 }
 

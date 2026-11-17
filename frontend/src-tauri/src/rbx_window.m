@@ -5,6 +5,9 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <unistd.h>
+#include <libproc.h>
+#include <string.h>
+#include <math.h>
 
 extern int _CGSDefaultConnection(void);
 extern CGError CGSSetConnectionProperty(int cid, int targetCid, CFStringRef key, CFTypeRef value);
@@ -34,6 +37,12 @@ void makeOverlay(void* nsWindow) {
     CGSSetConnectionProperty(connection, connection, CFSTR("SetsCursorInBackground"), kCFBooleanTrue);
 }
 
+static bool owner(NSDictionary* info, const char* name) {
+    char process[64] = {0};
+    pid_t pid = [info[(__bridge NSString*)kCGWindowOwnerPID] intValue];
+    return proc_name(pid, process, sizeof(process)) > 0 && strcmp(process, name) == 0;
+}
+
 bool rbxContentRect(double* out, uint32_t* id, double* covers, int* coverCount) {
     NSArray* windows = CFBridgingRelease(CGWindowListCopyWindowInfo(kCGWindowListOptionOnScreenOnly | kCGWindowListExcludeDesktopElements, kCGNullWindowID));
     CGRect best = CGRectZero;
@@ -42,8 +51,7 @@ bool rbxContentRect(double* out, uint32_t* id, double* covers, int* coverCount) 
 
     for (NSUInteger index = 0; index < windows.count; index++) {
         NSDictionary* info = windows[index];
-        NSString* owner = info[(__bridge NSString*)kCGWindowOwnerName];
-        if (![owner containsString:@"Roblox"])
+        if (!owner(info, "RobloxPlayer"))
             continue;
         if ([info[(__bridge NSString*)kCGWindowLayer] intValue] != 0)
             continue;
@@ -62,8 +70,9 @@ bool rbxContentRect(double* out, uint32_t* id, double* covers, int* coverCount) 
         return false;
 
     int count = 0;
+    uint32_t above = bestId;
     pid_t self = getpid();
-    for (NSUInteger index = 0; index < bestIndex && count < 8; index++) {
+    for (NSUInteger index = 0; index < bestIndex; index++) {
         NSDictionary* info = windows[index];
         if ([info[(__bridge NSString*)kCGWindowLayer] intValue] != 0)
             continue;
@@ -73,8 +82,15 @@ bool rbxContentRect(double* out, uint32_t* id, double* covers, int* coverCount) 
         CGRect rect = CGRectZero;
         if (!CGRectMakeWithDictionaryRepresentation((__bridge CFDictionaryRef)info[(__bridge NSString*)kCGWindowBounds], &rect))
             continue;
+        if (owner(info, "backend")) {
+            if (above == bestId && fabs(rect.origin.x - best.origin.x) < 2 &&
+                fabs(rect.size.width - best.size.width) < 2 && CGRectIntersectsRect(rect, best)) {
+                above = [info[(__bridge NSString*)kCGWindowNumber] unsignedIntValue];
+            }
+            continue;
+        }
         CGRect overlap = CGRectIntersection(rect, best);
-        if (overlap.size.width * overlap.size.height > 64) {
+        if (count < 8 && overlap.size.width * overlap.size.height > 64) {
             covers[count * 4] = rect.origin.x;
             covers[count * 4 + 1] = rect.origin.y;
             covers[count * 4 + 2] = rect.size.width;
@@ -92,7 +108,7 @@ bool rbxContentRect(double* out, uint32_t* id, double* covers, int* coverCount) 
     *(out + 1) = best.origin.y + bar;
     *(out + 2) = best.size.width;
     *(out + 3) = best.size.height - bar;
-    *id = bestId;
+    *id = above;
     *coverCount = count;
     return true;
 }
