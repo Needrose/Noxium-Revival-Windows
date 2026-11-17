@@ -25,7 +25,7 @@
 
 ## Installing:
 
-* Please install from releases or build from source.
+* Please install from [releases](https://github.com/yeenrux/Noxium-Revival/releases) or [build from source](https://github.com/yeenrux/Noxium-Revival/archive/refs/heads/main.zip).
 
 ## Todo:
 
@@ -33,8 +33,6 @@
 - [x] example
 
 <br>
-
-Intel (x86) will be supported later on.
 
 This project uses my [POC Mac External](https://github.com/yeenrux/Roblox-POC-Mac-External) as a modified base.<br>
 This projects dumper was inspired by [Theos Dumper](https://git.imtheo.lol/theo/RbxDumperV2). Much love to Theo <33
