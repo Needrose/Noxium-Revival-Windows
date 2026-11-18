@@ -36,7 +36,7 @@ bool plsValid(uptr object, const Layout& layout) {
             continue;
 
         if (!memory::inImage(prop))
-            return false;
+            continue;
 
         auto name = memory::readString(memory::read<uptr>(prop + layout.name));
         if (name.empty())

@@ -62,6 +62,7 @@ int main(int argc, char** argv) {
         script::scan();
 
         auto hum = player::scan();
+        userinputservice::scan();
         humanoid::scan(hum);
         basepart::scan();
 

@@ -141,6 +141,14 @@ void scan();
 
 }
 
+namespace userinputservice {
+
+using uptr = uintptr_t;
+
+void scan();
+
+}
+
 namespace services {
 
 using uptr = uintptr_t;
