@@ -107,6 +107,7 @@ static void visible(uptr character) {
         memory::write(part + Offsets::BasePart::LocalTransparencyModifier, 0.0f);
 }
 
+/*
 // we jump twice because sometimes the first jump doesn't work but the main reason why we jump is because our players legs fall through the ground due to EvaluateStateMachine
 static void jump() {
     if (!saved.state)
@@ -139,6 +140,7 @@ static void jump() {
             std::this_thread::sleep_for(std::chrono::milliseconds(40));
     }
 }
+*/
 
 // this saves everything that gets changed
 static bool save(const localplayer::Data& player, const basepart::Data& root, const float* frame) {
@@ -157,9 +159,22 @@ static bool save(const localplayer::Data& player, const basepart::Data& root, co
     if (!memory::read(player.humanoid + Offsets::Humanoid::CameraOffset, &data.offset, sizeof(data.offset)))
         return false;
 
-    if (!memory::read(player.humanoid + Offsets::Humanoid::AutoRotate, &data.rotate, sizeof(data.rotate)) ||
-        !memory::read(player.humanoid + Offsets::Humanoid::EvaluateStateMachine, &data.state, sizeof(data.state)))
+    if (!memory::read(player.humanoid + Offsets::Humanoid::AutoRotate, &data.rotate, sizeof(data.rotate)))
         return false;
+
+    //if (!memory::read(player.humanoid + Offsets::Humanoid::EvaluateStateMachine, &data.state, sizeof(data.state)))
+        //return false;
+
+    if (!memory::read(player.humanoid + Offsets::Humanoid::Walkspeed, &data.speed, sizeof(data.speed)) ||
+        !memory::read(player.humanoid + Offsets::Humanoid::WalkspeedCheck, &data.check, sizeof(data.check)) ||
+        !memory::read(player.humanoid + Offsets::Humanoid::JumpPower, &data.power, sizeof(data.power)) ||
+        !memory::read(player.humanoid + Offsets::Humanoid::JumpHeight, &data.height, sizeof(data.height)))
+        return false;
+
+    for (float value : {data.speed, data.check, data.power, data.height}) {
+        if (!std::isfinite(value))
+            return false;
+    }
 
     if (!memory::read(player.player + Offsets::Player::MinZoomDistance, &data.min, sizeof(data.min)) ||
         !memory::read(player.player + Offsets::Player::MaxZoomDistance, &data.max, sizeof(data.max)))
@@ -233,8 +248,6 @@ static void restore(const localplayer::Data& player) {
             !memory::write(saved.camera + Offsets::Camera::CFrame, next.data(), sizeof(next)))
             return;
 
-        memory::write(player.primitive + Offsets::Primitive::AssemblyLinearVelocity, visual::Vec3{});
-        memory::write(player.primitive + Offsets::Primitive::AssemblyAngularVelocity, visual::Vec3{});
         visible(player.character);
 
         if (t == 1.0f)
@@ -267,8 +280,12 @@ void reset() {
                 memory::write(saved.player + Offsets::Player::MinZoomDistance, saved.min);
                 if (current.humanoid == saved.humanoid) {
                     memory::write(saved.humanoid + Offsets::Humanoid::AutoRotate, saved.rotate);
-                    memory::write(saved.humanoid + Offsets::Humanoid::EvaluateStateMachine, saved.state);
-                    jump();
+                    memory::write(saved.humanoid + Offsets::Humanoid::Walkspeed, saved.speed);
+                    memory::write(saved.humanoid + Offsets::Humanoid::WalkspeedCheck, saved.check);
+                    memory::write(saved.humanoid + Offsets::Humanoid::JumpPower, saved.power);
+                    memory::write(saved.humanoid + Offsets::Humanoid::JumpHeight, saved.height);
+                    //memory::write(saved.humanoid + Offsets::Humanoid::EvaluateStateMachine, saved.state);
+                    //jump();
                     for (const auto& [part, value] : saved.parts)
                         memory::write(part + Offsets::BasePart::LocalTransparencyModifier, value);
                 }
@@ -329,20 +346,26 @@ bool update(float x, float y, float z, float seconds) {
 
     position = next;
 
-    if (!active) {
-        active = true;
+    bool first = !active;
+    active = true;
+
+    if (!memory::write(saved.humanoid + Offsets::Humanoid::Walkspeed, 0.0f) ||
+        !memory::write(saved.humanoid + Offsets::Humanoid::WalkspeedCheck, 0.0f) ||
+        !memory::write(saved.humanoid + Offsets::Humanoid::JumpPower, 0.0f) ||
+        !memory::write(saved.humanoid + Offsets::Humanoid::JumpHeight, 0.0f) ||
+        !memory::write(saved.humanoid + Offsets::Humanoid::AutoRotate, false))
+        return false;
+
+    if (first) {
         if (!memory::write(saved.player + Offsets::Player::MaxZoomDistance, 0.0f) ||
-            !memory::write(saved.player + Offsets::Player::MinZoomDistance, 0.0f) ||
-            !memory::write(saved.humanoid + Offsets::Humanoid::AutoRotate, false) ||
-            !memory::write(saved.humanoid + Offsets::Humanoid::EvaluateStateMachine, false))
+            !memory::write(saved.player + Offsets::Player::MinZoomDistance, 0.0f))
             return false;
+        //memory::write(saved.humanoid + Offsets::Humanoid::EvaluateStateMachine, false);
         visible(player.character);
         if (!refreshZoom())
             return false;
     }
 
-    memory::write(player.primitive + Offsets::Primitive::AssemblyLinearVelocity, visual::Vec3{});
-    memory::write(player.primitive + Offsets::Primitive::AssemblyAngularVelocity, visual::Vec3{});
     visible(player.character);
 
     return true;

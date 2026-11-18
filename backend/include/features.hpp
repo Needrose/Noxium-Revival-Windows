@@ -148,6 +148,10 @@ struct Saved {
     float min = 0;
     float max = 0;
     float zoom = 0;
+    float speed = 0;
+    float check = 0;
+    float power = 0;
+    float height = 0;
     bool rotate = false;
     bool state = false;
     uint64_t epoch = 0;
