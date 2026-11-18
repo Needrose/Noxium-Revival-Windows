@@ -94,8 +94,12 @@ static std::vector<uptr> strings(const std::string& wanted) {
 }
 
 std::vector<uptr> fields(const std::string& name, const std::string& owner, uptr object) {
-    (void)owner;
-    (void)object;
+    std::optional<intptr_t> base;
+    if (object && !owner.empty()) {
+        base = rtti::offset(object, owner + "Prop");
+        if (!base)
+            return {};
+    }
     auto names = strings(name);
     if (names.empty())
         return {};
@@ -136,7 +140,9 @@ std::vector<uptr> fields(const std::string& name, const std::string& owner, uptr
                 auto getter = address(seg.start + at + i, 3);
                 auto setter = address(seg.start + at + i, 5);
                 auto off = field(getter);
-                if (off && setter)
+                if (off && base && *base >= 0 && off + *base < 0x8000)
+                    found.insert(off + *base);
+                else if (off && setter)
                     found.insert(off + adjustment(setter));
             }
         }

@@ -267,8 +267,16 @@ std::vector<uptr> fields(const std::string& name, const std::string& owner, uptr
         return {};
 
     int64_t adjust = 0;
-    if (!owner.empty() && !base(owner, adjust))
-        return {};
+    if (!owner.empty()) {
+        if (object) {
+            auto value = rtti::offset(object, owner + "Prop");
+            if (!value || *value < 0 || *value >= 0x8000)
+                return {};
+            adjust = *value;
+        } else if (!base(owner, adjust)) {
+            return {};
+        }
+    }
     std::vector<uint8_t> sample;
     if (object) {
         sample.resize(0x1000);
@@ -310,10 +318,9 @@ std::vector<uptr> fields(const std::string& name, const std::string& owner, uptr
                 continue;
 
             int64_t off = 0;
-            if (sample.empty()) {
-                if (cached(target, off) && off >= 0 && off < 0x8000)
-                    candidates.insert(off);
-            } else if (!owner.empty()) {
+            if (cached(target, off) && off >= 0 && off < 0x8000) {
+                candidates.insert(off);
+            } else if (!sample.empty() && !owner.empty()) {
                 x86::Context context{sample.data(), sample.size(), adjust};
                 if (resolve(target, off, &context) && off >= 0 && off < 0x8000)
                     candidates.insert(off);

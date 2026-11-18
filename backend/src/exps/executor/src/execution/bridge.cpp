@@ -1,5 +1,4 @@
 #include "dm.hpp"
-#include <ApplicationServices/ApplicationServices.h>
 #include <algorithm>
 #include <chrono>
 #include <cstring>
@@ -9,17 +8,6 @@ constexpr const char* bridge = SCRIPTS "/internal/bridge.luau";
 
 static script::uptr findYeen(const script::Data& data) {
     return instance::findFirstChild(data.game, "CoreGui.RobloxGui.YEEN");
-}
-
-static void escape() {
-    // https://eastmanreference.com/complete-list-of-applescript-key-codes
-    auto down = CGEventCreateKeyboardEvent(nullptr, 0x35, true);
-    auto up = CGEventCreateKeyboardEvent(nullptr, 0x35, false);
-    CGEventPostToPid(memory::machPid(), down);
-    usleep(40000);
-    CGEventPostToPid(memory::machPid(), up);
-    CFRelease(down);
-    CFRelease(up);
 }
 
 static bool fire(const std::vector<uint8_t>& bytes) {
@@ -58,14 +46,14 @@ static bool install() {
     script::uptr yeen = 0;
     for (int i = 0; i < 250 && !memory::valid(yeen); i++) {
         if (i % 5 == 0)
-            escape();
+            input::tap(0x35); // escape
 
         yeen = findYeen(data);
 
         usleep(100000);
     }
     if (memory::valid(yeen))
-        escape();
+        input::tap(0x35); // escape
 
     script::rst(saved);
     return memory::valid(yeen);

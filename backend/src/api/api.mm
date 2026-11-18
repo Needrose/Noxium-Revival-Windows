@@ -7,8 +7,19 @@
 #include <chrono>
 #include <libproc.h>
 #include <limits>
+#include <csignal>
 
 namespace api {
+
+static std::atomic_flag closing = ATOMIC_FLAG_INIT;
+
+static void quit(int) {
+    closing.test_and_set(std::memory_order_relaxed);
+}
+
+bool stopping() {
+    return closing.test(std::memory_order_relaxed);
+}
 
 std::vector<Process> robloxProcesses() {
     std::vector<Process> out;
@@ -259,6 +270,9 @@ bool Core::update(std::vector<Process> list) {
 }
 
 int Core::run() {
+    std::signal(SIGINT, quit);
+    std::signal(SIGTERM, quit);
+
     @autoreleasepool {
         [NSApplication sharedApplication];
         [NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory];
@@ -267,6 +281,16 @@ int Core::run() {
         __block auto next = std::chrono::steady_clock::time_point{};
 
         NSTimer* timer = [NSTimer timerWithTimeInterval:0.005 repeats:YES block:^(NSTimer* timer) {
+            if (stopping()) {
+                for (auto& client : clients) {
+                    if (client->freecam.joinable())
+                        client->freecam.join();
+                }
+
+                [NSApp terminate:nil];
+                return;
+            }
+
             auto now = std::chrono::steady_clock::now();
 
             if (now >= next) {

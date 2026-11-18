@@ -135,6 +135,12 @@ void scan();
 
 }
 
+namespace guiservice {
+
+void scan();
+
+}
+
 namespace services {
 
 using uptr = uintptr_t;
@@ -224,6 +230,7 @@ using uptr = uintptr_t;
 
 std::string name(uptr inst);
 uptr complete(uptr inst);
+std::optional<intptr_t> offset(uptr inst, const std::string& base);
 void clear();
 
 }

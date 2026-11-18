@@ -14,6 +14,7 @@ void start();
 namespace input {
 
 bool key(int code);
+bool tap(int code);
 bool button(int code);
 bool pressed(int code);
 pid_t take(int code);

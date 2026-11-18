@@ -54,6 +54,30 @@ bool key(int code) {
     return CGEventSourceKeyState(kCGEventSourceStateHIDSystemState, static_cast<CGKeyCode>(code));
 }
 
+// https://eastmanreference.com/complete-list-of-applescript-key-codes
+bool tap(int code) {
+    auto pid = memory::machPid();
+    if (pid <= 0)
+        return false;
+
+    auto down = CGEventCreateKeyboardEvent(nullptr, static_cast<CGKeyCode>(code), true);
+    auto up = CGEventCreateKeyboardEvent(nullptr, static_cast<CGKeyCode>(code), false);
+    if (!down || !up) {
+        if (down) CFRelease(down);
+        if (up) CFRelease(up);
+        return false;
+    }
+
+    CGEventSetFlags(down, 0);
+    CGEventSetFlags(up, 0);
+    CGEventPostToPid(pid, down);
+    std::this_thread::sleep_for(std::chrono::milliseconds(40));
+    CGEventPostToPid(pid, up);
+    CFRelease(down);
+    CFRelease(up);
+    return true;
+}
+
 bool button(int code) {
     return CGEventSourceButtonState(kCGEventSourceStateHIDSystemState, static_cast<CGMouseButton>(code));
 }

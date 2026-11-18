@@ -7,8 +7,12 @@ namespace features {
 void start() {
     auto client = api::current();
 
+    client->freecam = std::thread([client] {
+        api::bind(client);
+        freecam::run(true);
+    });
+
     for (auto run : {
-        freecam::run,
         infjump::run,
         noclip::run,
         fly::run,

@@ -1,7 +1,40 @@
 #include "dm.hpp"
 #include <cmath>
+#include <thread>
+#include <algorithm>
+#include <chrono>
 
 namespace freecam {
+
+// we check if the menu is open because we can't refresh player zoom if we are in the menu
+static bool waitMenu(bool open) {
+    for (int i = 0; i < 25; ++i) {
+        bool value = false;
+        if (!localplayer::menuIsOpened(value))
+            return false;
+        if (value == open)
+            return true;
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+
+    return false;
+}
+
+// basically we press O which updates the characters camera to the new min and max zoom distances
+static bool refreshZoom() {
+    bool open = false;
+    if (!localplayer::menuIsOpened(open))
+        return false;
+    if (!open)
+        return input::tap(0x1f); // o
+
+    if (!input::tap(0x35) || !waitMenu(false)) // escape
+        return false;
+
+    bool updated = input::tap(0x1f); // o
+    bool reopened = input::tap(0x35) && waitMenu(true); // escape
+    return updated && reopened;
+}
 
 // camera start and stop smoothly like how roblox studios camera is
 struct Smooth {
@@ -34,6 +67,10 @@ struct Smooth {
 
 static thread_local uptr humanoid = 0;
 static thread_local uptr primitive = 0;
+static thread_local uptr zoomPlayer = 0;
+static thread_local float savedMin = 0;
+static thread_local float savedMax = 0;
+static thread_local float savedZoom = 0;
 static thread_local visual::Vec3 position{};
 static thread_local visual::Vec3 savedOffset{};
 static thread_local bool savedAutoRotate = false;
@@ -51,6 +88,18 @@ static bool save(const localplayer::Data& player, const basepart::Data& root) {
         !memory::read(player.humanoid + Offsets::Humanoid::EvaluateStateMachine, &savedStateMachine, sizeof(savedStateMachine)))
         return false;
 
+    if (!memory::read(player.player + Offsets::Player::MinZoomDistance, &savedMin, sizeof(savedMin)) ||
+        !memory::read(player.player + Offsets::Player::MaxZoomDistance, &savedMax, sizeof(savedMax)))
+        return false;
+    if (!std::isfinite(savedMin) || !std::isfinite(savedMax) || savedMin < 0 || savedMax < savedMin)
+        return false;
+
+    float distance = 0;
+    if (!localplayer::zoom(distance))
+        return false;
+
+    savedZoom = std::clamp(distance, savedMin, savedMax);
+    zoomPlayer = player.player;
     position = basepart::world(root, savedOffset);
     humanoid = player.humanoid;
     primitive = player.primitive;
@@ -60,16 +109,32 @@ static bool save(const localplayer::Data& player, const basepart::Data& root) {
 
 // storation 
 void reset() {
-    if (active && memory::valid(humanoid) && epoch == api::current()->epoch &&
-        gov::game(memory::base()) == api::current()->game && localplayer::get().humanoid == humanoid) {
-        memory::write(humanoid + Offsets::Humanoid::CameraOffset, savedOffset);
-        memory::write(humanoid + Offsets::Humanoid::AutoRotate, savedAutoRotate);
-        memory::write(humanoid + Offsets::Humanoid::EvaluateStateMachine, savedStateMachine);
+    if (active && epoch == api::current()->epoch && gov::game(memory::base()) == api::current()->game) {
+        auto player = localplayer::get();
+        if (memory::valid(humanoid) && player.humanoid == humanoid) {
+            memory::write(humanoid + Offsets::Humanoid::CameraOffset, savedOffset);
+            memory::write(humanoid + Offsets::Humanoid::AutoRotate, savedAutoRotate);
+            memory::write(humanoid + Offsets::Humanoid::EvaluateStateMachine, savedStateMachine);
+        }
+
+        if (memory::valid(zoomPlayer) && player.player == zoomPlayer) {
+            memory::write(zoomPlayer + Offsets::Player::MaxZoomDistance, savedZoom);
+            memory::write(zoomPlayer + Offsets::Player::MinZoomDistance, savedZoom);
+            refreshZoom();
+            std::this_thread::sleep_for(std::chrono::milliseconds(50));
+
+            if (epoch == api::current()->epoch && gov::game(memory::base()) == api::current()->game &&
+                localplayer::get().player == zoomPlayer) {
+                memory::write(zoomPlayer + Offsets::Player::MaxZoomDistance, savedMax);
+                memory::write(zoomPlayer + Offsets::Player::MinZoomDistance, savedMin);
+            }
+        }
     }
 
     active = false;
     humanoid = 0;
     primitive = 0;
+    zoomPlayer = 0;
     smooth.reset();
 }
 
@@ -79,7 +144,7 @@ bool update(float x, float y, float z, float seconds) {
         reset();
     }
     auto player = localplayer::get();
-    if (!memory::valid(player.humanoid) || !memory::valid(player.hrp) ||
+    if (!memory::valid(player.player) || !memory::valid(player.humanoid) || !memory::valid(player.hrp) ||
         !memory::valid(player.primitive) || !memory::valid(player.cam)) {
         return false;
     }
@@ -123,8 +188,12 @@ bool update(float x, float y, float z, float seconds) {
 
     if (!active) {
         active = true;
-        if (!memory::write(humanoid + Offsets::Humanoid::AutoRotate, false) ||
+        if (!memory::write(zoomPlayer + Offsets::Player::MaxZoomDistance, 0.0f) ||
+            !memory::write(zoomPlayer + Offsets::Player::MinZoomDistance, 0.0f) ||
+            !memory::write(humanoid + Offsets::Humanoid::AutoRotate, false) ||
             !memory::write(humanoid + Offsets::Humanoid::EvaluateStateMachine, false))
+            return false;
+        if (!refreshZoom())
             return false;
     }
 

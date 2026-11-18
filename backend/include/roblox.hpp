@@ -49,6 +49,8 @@ struct Data {
 };
 
 Data get();
+bool zoom(float& distance);
+bool menuIsOpened(bool& open);
 
 struct Cache {
     Data data{};

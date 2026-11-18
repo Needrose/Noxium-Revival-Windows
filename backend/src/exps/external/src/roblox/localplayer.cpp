@@ -1,5 +1,6 @@
 #include "dm.hpp"
 #include <chrono>
+#include <cmath>
 
 namespace localplayer {
 
@@ -28,6 +29,32 @@ Data get() {
     cache.data = data;
     cache.next = now + std::chrono::milliseconds(250);
     return data;
+}
+
+bool zoom(float& distance) {
+    auto player = get();
+    if (!memory::valid(player.humanoid) || !memory::valid(player.cam))
+        return false;
+
+    basepart::Data root{};
+    visual::Vec3 offset{}, camera{};
+    if (!basepart::read(player.hrp, root) ||
+        !memory::read(player.humanoid + Offsets::Humanoid::CameraOffset, &offset, sizeof(offset)) ||
+        !memory::read(player.cam + Offsets::Camera::CFrame + 9 * sizeof(float), &camera, sizeof(camera)))
+        return false;
+
+    auto focus = basepart::world(root, {offset.x, offset.y + 1.5f, offset.z});
+    float value = std::hypot(camera.x - focus.x, camera.y - focus.y, camera.z - focus.z);
+    if (!std::isfinite(value))
+        return false;
+
+    distance = value;
+    return true;
+}
+
+bool menuIsOpened(bool& open) {
+    auto service = instance::findFirstChildOfClass("game.GuiService");
+    return memory::valid(service) && memory::read(service + Offsets::GuiService::MenuIsOpen, &open, sizeof(open));
 }
 
 }

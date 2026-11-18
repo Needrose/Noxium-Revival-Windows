@@ -52,6 +52,7 @@ int main(int argc, char** argv) {
         gov::scan();
         instance::scan();
         propertymap::scan();
+        guiservice::scan();
         arch::raycast();
         visualengine::scan();
         workspace::scan();

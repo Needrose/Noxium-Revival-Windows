@@ -2,25 +2,15 @@
 #import <Cocoa/Cocoa.h>
 #include <algorithm>
 #include <chrono>
-#include <csignal>
 #include <thread>
 
 namespace freecam {
 
-static volatile sig_atomic_t running = 1;
-
-static void quit(int) {
-    running = 0;
-}
-
-int run(bool background) {
-    if (!background)
-        std::signal(SIGINT, quit);
-
+int run(bool) {
     auto last = std::chrono::steady_clock::now();
     bool wasOn = false;
 
-    while (background || running) {
+    while (!api::stopping()) {
         @autoreleasepool {
             if (!api::ready() || !features::on(features::Name::Freecam)) {
                 if (wasOn)

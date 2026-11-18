@@ -111,6 +111,7 @@ namespace script::websocket { struct State; }
 namespace api {
 
 struct Client {
+    std::thread freecam;
     esp::Frames frames;
     std::unordered_map<uintptr_t, esp::stabilizer::Pose> poses;
     std::mutex wall;
@@ -139,6 +140,7 @@ struct Client {
 void bind(Client* client);
 bool refresh();
 bool ready();
+bool stopping();
 Client* current();
 bool nextScript(std::string& source);
 Store& store();
