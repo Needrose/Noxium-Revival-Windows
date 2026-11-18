@@ -1,6 +1,8 @@
 #pragma once
 
 #include "roblox.hpp"
+#include <array>
+#include <map>
 
 namespace features {
 
@@ -135,6 +137,23 @@ bool aim(uptr cam, const visual::Vec3& point);
 namespace freecam {
 
 using uptr = uintptr_t;
+
+struct Saved {
+    uptr player = 0;
+    uptr humanoid = 0;
+    uptr primitive = 0;
+    uptr camera = 0;
+    std::array<float, 12> frame{};
+    visual::Vec3 offset{};
+    float min = 0;
+    float max = 0;
+    float zoom = 0;
+    bool rotate = false;
+    bool state = false;
+    uint64_t epoch = 0;
+    std::map<uptr, float> parts;
+    std::chrono::steady_clock::time_point next{};
+};
 
 void reset();
 bool update(float x, float y, float z, float sec);

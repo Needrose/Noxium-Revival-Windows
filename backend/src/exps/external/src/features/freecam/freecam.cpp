@@ -3,6 +3,9 @@
 #include <thread>
 #include <algorithm>
 #include <chrono>
+#include <array>
+#include <simd/simd.h>
+#include <map>
 
 namespace freecam {
 
@@ -65,81 +68,221 @@ struct Smooth {
     }
 };
 
-static thread_local uptr humanoid = 0;
-static thread_local uptr primitive = 0;
-static thread_local uptr zoomPlayer = 0;
-static thread_local float savedMin = 0;
-static thread_local float savedMax = 0;
-static thread_local float savedZoom = 0;
+static thread_local Saved saved;
 static thread_local visual::Vec3 position{};
-static thread_local visual::Vec3 savedOffset{};
-static thread_local bool savedAutoRotate = false;
-static thread_local bool savedStateMachine = false;
 static thread_local bool active = false;
 static thread_local Smooth smooth;
-static thread_local uint64_t epoch = 0;
+
+// roblox internally makes your player invisible so this is the only way i can make the player visible by attempting to undo roblox's internal changes :sob:
+static void visible(uptr character) {
+    auto now = std::chrono::steady_clock::now();
+    if (now >= saved.next) {
+        std::map<uptr, float> found;
+        auto list = instance::children(character);
+
+        for (size_t i = 0; i < list.size(); ++i) {
+            auto part = list[i];
+            auto children = instance::children(part);
+            list.insert(list.end(), children.begin(), children.end());
+
+            if (!basepart::isaBasePart(instance::className(part)))
+                continue;
+
+            auto old = saved.parts.find(part);
+            if (old != saved.parts.end()) {
+                found.emplace(part, old->second);
+                continue;
+            }
+
+            float value = 0;
+            if (memory::read(part + Offsets::BasePart::LocalTransparencyModifier, &value, sizeof(value)) && std::isfinite(value))
+                found.emplace(part, value);
+        }
+
+        saved.parts = std::move(found);
+        saved.next = now + std::chrono::milliseconds(250);
+    }
+
+    for (const auto& [part, value] : saved.parts)
+        memory::write(part + Offsets::BasePart::LocalTransparencyModifier, 0.0f);
+}
+
+// we jump twice because sometimes the first jump doesn't work but the main reason why we jump is because our players legs fall through the ground due to EvaluateStateMachine
+static void jump() {
+    if (!saved.state)
+        return;
+
+    for (int attempt = 0; attempt < 2; ++attempt) {
+        for (int i = 0; i < 25; ++i) {
+            if (saved.epoch != api::current()->epoch || gov::game(memory::base()) != api::current()->game ||
+                localplayer::get().humanoid != saved.humanoid)
+                return;
+
+            if (!memory::write(saved.humanoid + Offsets::Humanoid::Jump, true))
+                return;
+
+            std::this_thread::sleep_for(std::chrono::milliseconds(4));
+
+            auto state = memory::read<uptr>(saved.humanoid + Offsets::Humanoid::State);
+            if (memory::valid(state) && memory::read<int>(state + Offsets::HumanoidState::Id) == 3)
+                break;
+        }
+
+        if (saved.epoch != api::current()->epoch || gov::game(memory::base()) != api::current()->game ||
+            localplayer::get().humanoid != saved.humanoid)
+            return;
+
+        if (!memory::write(saved.humanoid + Offsets::Humanoid::Jump, false))
+            return;
+
+        if (attempt == 0)
+            std::this_thread::sleep_for(std::chrono::milliseconds(40));
+    }
+}
 
 // this saves everything that gets changed
-static bool save(const localplayer::Data& player, const basepart::Data& root) {
-    if (!memory::read(player.humanoid + Offsets::Humanoid::CameraOffset, &savedOffset, sizeof(savedOffset)))
+static bool save(const localplayer::Data& player, const basepart::Data& root, const float* frame) {
+    Saved data;
+    data.player = player.player;
+    data.humanoid = player.humanoid;
+    data.primitive = player.primitive;
+    data.camera = player.cam;
+    data.epoch = api::current()->epoch;
+
+    for (size_t i = 0; i < data.frame.size(); ++i) {
+        if (!std::isfinite(frame[i]))
+            return false;
+    }
+
+    if (!memory::read(player.humanoid + Offsets::Humanoid::CameraOffset, &data.offset, sizeof(data.offset)))
         return false;
 
-    if (!memory::read(player.humanoid + Offsets::Humanoid::AutoRotate, &savedAutoRotate, sizeof(savedAutoRotate)) ||
-        !memory::read(player.humanoid + Offsets::Humanoid::EvaluateStateMachine, &savedStateMachine, sizeof(savedStateMachine)))
+    if (!memory::read(player.humanoid + Offsets::Humanoid::AutoRotate, &data.rotate, sizeof(data.rotate)) ||
+        !memory::read(player.humanoid + Offsets::Humanoid::EvaluateStateMachine, &data.state, sizeof(data.state)))
         return false;
 
-    if (!memory::read(player.player + Offsets::Player::MinZoomDistance, &savedMin, sizeof(savedMin)) ||
-        !memory::read(player.player + Offsets::Player::MaxZoomDistance, &savedMax, sizeof(savedMax)))
-        return false;
-    if (!std::isfinite(savedMin) || !std::isfinite(savedMax) || savedMin < 0 || savedMax < savedMin)
+    if (!memory::read(player.player + Offsets::Player::MinZoomDistance, &data.min, sizeof(data.min)) ||
+        !memory::read(player.player + Offsets::Player::MaxZoomDistance, &data.max, sizeof(data.max)))
         return false;
 
-    float distance = 0;
-    if (!localplayer::zoom(distance))
+    if (!std::isfinite(data.min) || !std::isfinite(data.max) || data.min < 0 || data.max < data.min)
         return false;
 
-    savedZoom = std::clamp(distance, savedMin, savedMax);
-    zoomPlayer = player.player;
-    position = basepart::world(root, savedOffset);
-    humanoid = player.humanoid;
-    primitive = player.primitive;
-    epoch = api::current()->epoch;
+    if (!localplayer::zoom(data.zoom))
+        return false;
+
+    if (data.epoch != api::current()->epoch || gov::game(memory::base()) != api::current()->game)
+        return false;
+
+    data.zoom = std::clamp(data.zoom, data.min, data.max);
+    std::copy_n(frame, data.frame.size(), data.frame.begin());
+    position = basepart::world(root, data.offset);
+    saved = std::move(data);
     return true;
+}
+
+static void restore(const localplayer::Data& player) {
+    std::array<float, 12> frame;
+    visual::Vec3 offset;
+    if (!memory::read(saved.camera + Offsets::Camera::CFrame, frame.data(), sizeof(frame)) ||
+        !memory::read(saved.humanoid + Offsets::Humanoid::CameraOffset, &offset, sizeof(offset)))
+        return;
+
+    for (float value : frame) {
+        if (!std::isfinite(value))
+            return;
+    }
+
+    auto rotation = [](const auto& value) {
+        return simd_quaternion(simd_matrix(
+            simd_make_float3(value[0], value[3], value[6]),
+            simd_make_float3(value[1], value[4], value[7]),
+            simd_make_float3(value[2], value[5], value[8])));
+    };
+
+    auto from = rotation(frame);
+    auto to = rotation(saved.frame);
+    auto start = std::chrono::steady_clock::now();
+
+    while (true) {
+        auto local = localplayer::get();
+        if (saved.epoch != api::current()->epoch || gov::game(memory::base()) != api::current()->game ||
+            local.cam != saved.camera || local.humanoid != saved.humanoid || local.primitive != player.primitive)
+            return;
+
+        float seconds = std::chrono::duration<float>(std::chrono::steady_clock::now() - start).count();
+        float t = std::clamp(seconds / 0.2f, 0.0f, 1.0f);
+        float alpha = t * t * (3.0f - 2.0f * t);
+        auto rot = simd_matrix3x3(simd_slerp(from, to, alpha));
+        auto next = frame;
+
+        for (int row = 0; row < 3; ++row) {
+            for (int col = 0; col < 3; ++col)
+                next[row * 3 + col] = rot.columns[col][row];
+
+            next[9 + row] += (saved.frame[9 + row] - frame[9 + row]) * alpha;
+        }
+
+        visual::Vec3 pos{
+            offset.x + (saved.offset.x - offset.x) * alpha,
+            offset.y + (saved.offset.y - offset.y) * alpha,
+            offset.z + (saved.offset.z - offset.z) * alpha
+        };
+
+        if (!memory::write(saved.humanoid + Offsets::Humanoid::CameraOffset, pos) ||
+            !memory::write(saved.camera + Offsets::Camera::CFrame, next.data(), sizeof(next)))
+            return;
+
+        memory::write(player.primitive + Offsets::Primitive::AssemblyLinearVelocity, visual::Vec3{});
+        memory::write(player.primitive + Offsets::Primitive::AssemblyAngularVelocity, visual::Vec3{});
+        visible(player.character);
+
+        if (t == 1.0f)
+            break;
+
+        std::this_thread::sleep_for(std::chrono::milliseconds(4));
+    }
 }
 
 // storation 
 void reset() {
-    if (active && epoch == api::current()->epoch && gov::game(memory::base()) == api::current()->game) {
+    if (active && saved.epoch == api::current()->epoch && gov::game(memory::base()) == api::current()->game) {
         auto player = localplayer::get();
-        if (memory::valid(humanoid) && player.humanoid == humanoid) {
-            memory::write(humanoid + Offsets::Humanoid::CameraOffset, savedOffset);
-            memory::write(humanoid + Offsets::Humanoid::AutoRotate, savedAutoRotate);
-            memory::write(humanoid + Offsets::Humanoid::EvaluateStateMachine, savedStateMachine);
+        if (memory::valid(saved.humanoid) && player.humanoid == saved.humanoid) {
+            if (player.cam == saved.camera)
+                restore(player);
+            else
+                memory::write(saved.humanoid + Offsets::Humanoid::CameraOffset, saved.offset);
         }
 
-        if (memory::valid(zoomPlayer) && player.player == zoomPlayer) {
-            memory::write(zoomPlayer + Offsets::Player::MaxZoomDistance, savedZoom);
-            memory::write(zoomPlayer + Offsets::Player::MinZoomDistance, savedZoom);
+        if (memory::valid(saved.player) && player.player == saved.player) {
+            memory::write(saved.player + Offsets::Player::MaxZoomDistance, saved.zoom);
+            memory::write(saved.player + Offsets::Player::MinZoomDistance, saved.zoom);
             refreshZoom();
-            std::this_thread::sleep_for(std::chrono::milliseconds(50));
 
-            if (epoch == api::current()->epoch && gov::game(memory::base()) == api::current()->game &&
-                localplayer::get().player == zoomPlayer) {
-                memory::write(zoomPlayer + Offsets::Player::MaxZoomDistance, savedMax);
-                memory::write(zoomPlayer + Offsets::Player::MinZoomDistance, savedMin);
+            auto current = localplayer::get();
+            if (saved.epoch == api::current()->epoch && gov::game(memory::base()) == api::current()->game &&
+                current.player == saved.player) {
+                memory::write(saved.player + Offsets::Player::MaxZoomDistance, saved.max);
+                memory::write(saved.player + Offsets::Player::MinZoomDistance, saved.min);
+                if (current.humanoid == saved.humanoid) {
+                    memory::write(saved.humanoid + Offsets::Humanoid::AutoRotate, saved.rotate);
+                    memory::write(saved.humanoid + Offsets::Humanoid::EvaluateStateMachine, saved.state);
+                    jump();
+                    for (const auto& [part, value] : saved.parts)
+                        memory::write(part + Offsets::BasePart::LocalTransparencyModifier, value);
+                }
             }
         }
     }
 
     active = false;
-    humanoid = 0;
-    primitive = 0;
-    zoomPlayer = 0;
+    saved = {};
     smooth.reset();
 }
 
 bool update(float x, float y, float z, float seconds) {
-    if (epoch != api::current()->epoch) {
+    if (saved.epoch != api::current()->epoch) {
         active = false;
         reset();
     }
@@ -157,9 +300,9 @@ bool update(float x, float y, float z, float seconds) {
     if (!basepart::read(player.hrp, root))
         return false;
 
-    if (player.humanoid != humanoid || player.primitive != primitive) {
+    if (player.humanoid != saved.humanoid || player.primitive != saved.primitive || player.cam != saved.camera) {
         reset();
-        if (!save(player, root))
+        if (!save(player, root, frame))
             return false;
     }
 
@@ -188,17 +331,19 @@ bool update(float x, float y, float z, float seconds) {
 
     if (!active) {
         active = true;
-        if (!memory::write(zoomPlayer + Offsets::Player::MaxZoomDistance, 0.0f) ||
-            !memory::write(zoomPlayer + Offsets::Player::MinZoomDistance, 0.0f) ||
-            !memory::write(humanoid + Offsets::Humanoid::AutoRotate, false) ||
-            !memory::write(humanoid + Offsets::Humanoid::EvaluateStateMachine, false))
+        if (!memory::write(saved.player + Offsets::Player::MaxZoomDistance, 0.0f) ||
+            !memory::write(saved.player + Offsets::Player::MinZoomDistance, 0.0f) ||
+            !memory::write(saved.humanoid + Offsets::Humanoid::AutoRotate, false) ||
+            !memory::write(saved.humanoid + Offsets::Humanoid::EvaluateStateMachine, false))
             return false;
+        visible(player.character);
         if (!refreshZoom())
             return false;
     }
 
     memory::write(player.primitive + Offsets::Primitive::AssemblyLinearVelocity, visual::Vec3{});
     memory::write(player.primitive + Offsets::Primitive::AssemblyAngularVelocity, visual::Vec3{});
+    visible(player.character);
 
     return true;
 }
