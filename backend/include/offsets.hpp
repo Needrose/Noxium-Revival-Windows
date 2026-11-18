@@ -1,6 +1,6 @@
 #pragma once
 
-#if defined(NOX_MULTI_CLIENT)
+#if defined(NMC)
 
 #include <cstdint>
 
@@ -93,6 +93,8 @@ OFFSET(ModuleScript, Bytecode, uintptr_t)
 OFFSET(ModuleScript, Context, uintptr_t)
 OFFSET(ObjectValue, Value, uintptr_t)
 OFFSET(Player, LocalPlayer, uintptr_t)
+OFFSET(Player, MaxZoomDistance, uintptr_t)
+OFFSET(Player, MinZoomDistance, uintptr_t)
 OFFSET(Player, ModelInstance, uintptr_t)
 OFFSET(Player, Team, uintptr_t)
 OFFSET(Primitive, AssemblyAngularVelocity, uintptr_t)

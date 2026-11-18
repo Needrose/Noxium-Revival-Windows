@@ -43,7 +43,7 @@ target_include_directories(execution PRIVATE
     deps/blake3/c deps/xxhash deps/zstd/lib
 )
 target_compile_options(execution PRIVATE -O2 -Wall -Wno-comment)
-target_compile_definitions(execution PRIVATE NOX_MULTI_CLIENT "SCRIPTS=\"${CMAKE_CURRENT_SOURCE_DIR}/src/exps/executor/scripts\"")
+target_compile_definitions(execution PRIVATE NMC "SCRIPTS=\"${CMAKE_CURRENT_SOURCE_DIR}/src/exps/executor/scripts\"")
 target_link_libraries(execution PUBLIC Luau.Compiler Luau.Ast libzstd_static ${cocoa} ${applicationServices} CURL::libcurl)
 
 file(GLOB_RECURSE sources CONFIGURE_DEPENDS src/exps/external/src/*.cpp src/exps/external/src/*.m src/exps/external/src/*.mm src/api/*.cpp src/api/*.mm)
@@ -63,7 +63,7 @@ target_compile_options(backend_core PRIVATE
     $<$<COMPILE_LANGUAGE:OBJC>:-Wall;-fobjc-arc>
     $<$<COMPILE_LANGUAGE:OBJCXX>:-Wall;-fobjc-arc>
 )
-target_compile_definitions(backend_core PUBLIC NOX_MULTI_CLIENT "CONFIG_PATH=\"${CMAKE_CURRENT_SOURCE_DIR}/config.jsonc\"")
+target_compile_definitions(backend_core PUBLIC NMC "CONFIG_PATH=\"${CMAKE_CURRENT_SOURCE_DIR}/config.jsonc\"")
 target_link_libraries(backend_core PUBLIC execution)
 
 add_executable(backend main.cpp)
