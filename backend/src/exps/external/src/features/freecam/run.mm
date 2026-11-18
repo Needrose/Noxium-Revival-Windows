@@ -1,5 +1,6 @@
-#import <Cocoa/Cocoa.h>
 #include "dm.hpp"
+#import <Cocoa/Cocoa.h>
+#include <algorithm>
 #include <chrono>
 #include <csignal>
 #include <thread>
@@ -45,7 +46,8 @@ int run(bool background) {
                 z = input::key(config::current().fly.forward) - input::key(config::current().fly.back);
             }
 
-            update(x, y, z, seconds);
+            if (!update(x, y, z, std::min(seconds, 0.05f)))
+                reset();
         }
     }
 

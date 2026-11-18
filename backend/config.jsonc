@@ -24,37 +24,37 @@
 
 {
     "esp": {
-        "enabled": true,
+        "enabled": false,
         "toggle": 122, // F1
-        "stabilizer": true,
-        "smoothing": true,
+        "stabilizer": false,
+        "smoothing": false,
         "allow_localplayer": false,
-        "allow_localplayer_team": true,
+        "allow_localplayer_team": false,
         "humanoids": false
     },
 
     "aimbot": {
-        "enabled": true,
+        "enabled": false,
         "toggle": 120, // F2
         "trigger": 1, // Right Mouse
         "mode": "Camera", // "Camera", "Mouse"
         "part": "Head", // Head, Torso, ArmL, ArmR, LegL, LegR, Random
-        "teamcheck": true,
-        "alivecheck": true,
+        "teamcheck": false,
+        "alivecheck": false,
         "humanoids": false
     },
 
     "fovcircle": {
-        "enabled": true,
+        "enabled": false,
         "radius": 220,
         "thickness": 2
     },
 
     "triggerbot": {
-        "enabled": true,
+        "enabled": false,
         "toggle": 99, // F3
-        "teamcheck": true,
-        "alivecheck": true,
+        "teamcheck": false,
+        "alivecheck": false,
         "delay": 1, // milliseconds
         "randomized_delay": false,
         "randomized_delay_range": "1-28",
@@ -93,7 +93,7 @@
 
     "usejumppower": {
         "enabled": false,
-        "value": true
+        "value": false
     },
 
     "velocityspeed": {
@@ -102,7 +102,7 @@
     },
 
     "freecam": {
-        "enabled": false,
+        "enabled": true,
         "toggle": 96, // F5
         "speed": 100.0
     },
@@ -118,7 +118,7 @@
     },
 
     "noclip": {
-        "enabled": true,
+        "enabled": false,
         "toggle": 98 // F7
     }
 }
