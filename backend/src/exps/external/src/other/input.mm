@@ -125,7 +125,7 @@ pid_t take(int code) {
     return presses[code].exchange(0);
 }
 
-bool focused() {
+static bool front() {
     @autoreleasepool {
         std::lock_guard<std::mutex> hold(focusLock);
         auto now = std::chrono::steady_clock::now();
@@ -146,6 +146,22 @@ bool focused() {
         active = std::string(id.UTF8String) == "com.roblox.RobloxPlayer";
         return active.load() && (!api::current() || frontPid.load() == memory::machPid());
     }
+}
+
+void update() {
+    auto* client = api::current();
+    if (!client)
+        return;
+
+    bool menu = false;
+    bool textbox = false;
+    client->input = front() && localplayer::menuIsOpened(menu) && !menu &&
+        localplayer::textboxIsFocused(textbox) && !textbox;
+}
+
+bool focused() {
+    auto* client = api::current();
+    return client ? client->input.load(std::memory_order_relaxed) : front();
 }
 
 }

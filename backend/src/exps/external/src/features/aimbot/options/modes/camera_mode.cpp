@@ -12,7 +12,7 @@ bool cameraMode(uptr base, uptr& target) {
     if (!pick(target, state, center, point))
         return false;
 
-    return camera::aim(localplayer::get().cam, point);
+    return input::focused() && camera::aim(localplayer::get().cam, point);
 }
 
 }

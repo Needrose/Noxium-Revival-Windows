@@ -34,6 +34,8 @@ int run(bool) {
                 x = input::key(config::current().fly.right) - input::key(config::current().fly.left);
                 y = input::key(config::current().fly.up) - input::key(config::current().fly.down);
                 z = input::key(config::current().fly.forward) - input::key(config::current().fly.back);
+            } else {
+                seconds = 0;
             }
 
             if (!update(x, y, z, std::min(seconds, 0.05f)))

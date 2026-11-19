@@ -118,6 +118,7 @@ struct Client {
     std::shared_ptr<const std::vector<basepart::Data>> walls;
     std::atomic<uintptr_t> game{0};
     std::atomic<uint64_t> epoch{0};
+    std::atomic_bool input = false;
     std::array<std::atomic_bool, 128> keys{};
     std::shared_ptr<script::websocket::State> ws;
     localplayer::Cache player;

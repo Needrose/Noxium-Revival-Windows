@@ -130,6 +130,7 @@ void Client::detach() {
 }
 
 void Client::clear() {
+    input = false;
     game = 0;
     ++epoch;
 
@@ -352,8 +353,16 @@ int Core::run() {
             for (const auto& client : clients) {
                 bind(client.get());
 
-                if (!ready() || !input::focused())
+                if (ready())
+                    input::update();
+                else
+                    client->input = false;
+
+                if (!input::focused()) {
+                    for (auto& down : client->keys)
+                        down = false;
                     continue;
+                }
 
                 const auto& settings = config::current();
                 auto pid = memory::machPid();

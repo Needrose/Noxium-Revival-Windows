@@ -46,11 +46,14 @@ struct Data {
     uptr hrp;
     uptr primitive;
     uptr cam;
+    uptr gui;
+    uptr uis;
 };
 
 Data get();
 bool zoom(float& distance);
 bool menuIsOpened(bool& open);
+bool textboxIsFocused(bool& focused);
 
 struct Cache {
     Data data{};

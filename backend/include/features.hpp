@@ -21,6 +21,7 @@ bool button(int code);
 bool pressed(int code);
 pid_t take(int code);
 bool focused();
+void update();
 bool position(const visual::State& state, visual::Vec2& point);
 bool move(const visual::State& state, const visual::Vec2& point);
 

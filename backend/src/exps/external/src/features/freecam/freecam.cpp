@@ -323,6 +323,9 @@ bool update(float x, float y, float z, float seconds) {
             return false;
     }
 
+    if (seconds <= 0)
+        smooth.reset();
+
     auto velocity = smooth.update(seconds, {x, y, z});
     visual::Vec3 move{
         frame[0] * velocity.x - frame[2] * velocity.z,

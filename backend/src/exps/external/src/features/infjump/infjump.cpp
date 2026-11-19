@@ -42,9 +42,13 @@ int run(bool) {
         bool focused = input::focused();
         auto now = std::chrono::steady_clock::now();
 
-        if (focused && input::pressed(49)) { // space
-            if (!focused)
-                continue;
+        if (!focused) {
+            end = {};
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+            continue;
+        }
+
+        if (input::pressed(49)) { // space
 
             local = localplayer::get();
             if (!memory::valid(local.humanoid) || !memory::valid(local.primitive))

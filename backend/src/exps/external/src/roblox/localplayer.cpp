@@ -25,6 +25,12 @@ Data get() {
     data.hrp = instance::findFirstChild(data.character, "HumanoidRootPart");
     data.primitive = memory::read<uptr>(data.hrp + Offsets::BasePart::Primitive);
     data.cam = instance::findFirstChildOfClass(services::WorkspaceService(), "Camera");
+    data.gui = cache.data.gui;
+    data.uis = cache.data.uis;
+    if (!memory::valid(data.gui))
+        data.gui = instance::findFirstChildOfClass("game.GuiService");
+    if (!memory::valid(data.uis))
+        data.uis = instance::findFirstChildOfClass("game.UserInputService");
 
     cache.data = data;
     cache.next = now + std::chrono::milliseconds(250);
@@ -53,8 +59,22 @@ bool zoom(float& distance) {
 }
 
 bool menuIsOpened(bool& open) {
-    auto service = instance::findFirstChildOfClass("game.GuiService");
+    auto service = get().gui;
     return memory::valid(service) && memory::read(service + Offsets::GuiService::MenuIsOpen, &open, sizeof(open));
+}
+
+bool textboxIsFocused(bool& focused) {
+    auto service = get().uis;
+    uptr state = 0;
+    uptr box = 0;
+    if (!memory::valid(service) ||
+        !memory::read(service + Offsets::UserInputService::WindowInputState, &state, sizeof(state)) ||
+        !memory::valid(state) ||
+        !memory::read(state + Offsets::WindowInputState::CurrentTextBox, &box, sizeof(box)))
+        return false;
+
+    focused = box != 0;
+    return true;
 }
 
 }
