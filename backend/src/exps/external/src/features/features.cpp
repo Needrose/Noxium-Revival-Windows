@@ -7,6 +7,11 @@ namespace features {
 void start() {
     auto client = api::current();
 
+    client->fly = std::thread([client] {
+        api::bind(client);
+        fly::run(true);
+    });
+
     client->freecam = std::thread([client] {
         api::bind(client);
         freecam::run(true);
@@ -15,7 +20,6 @@ void start() {
     for (auto run : {
         infjump::run,
         noclip::run,
-        fly::run,
         aimbot::run,
         triggerbot::run,
         wallcheck::run,

@@ -111,7 +111,9 @@ namespace script::websocket { struct State; }
 namespace api {
 
 struct Client {
+    std::thread fly;
     std::thread freecam;
+    std::atomic_bool flying = false;
     esp::Frames frames;
     std::unordered_map<uintptr_t, esp::stabilizer::Pose> poses;
     std::mutex wall;
@@ -119,6 +121,7 @@ struct Client {
     std::atomic<uintptr_t> game{0};
     std::atomic<uint64_t> epoch{0};
     std::atomic_bool input = false;
+    std::atomic<uint64_t> inputId{UINT64_MAX};
     std::array<std::atomic_bool, 128> keys{};
     std::shared_ptr<script::websocket::State> ws;
     localplayer::Cache player;

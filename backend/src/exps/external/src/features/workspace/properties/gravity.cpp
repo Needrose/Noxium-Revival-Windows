@@ -21,6 +21,9 @@ bool set(float value) {
 }
 
 void run() {
+    if (features::on(features::Name::Fly) || api::current()->flying)
+        return;
+
     auto world = memory::read<uintptr_t>(services::WorkspaceService() + Offsets::Workspace::World);
     api::store().set("gravity", world, Offsets::World::Gravity);
 }

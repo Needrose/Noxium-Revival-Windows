@@ -13,29 +13,35 @@ extern "C" bool rbxWindow(pid_t pid, NSRect* out, CGWindowID* id);
 namespace input {
 
 static std::array<std::atomic<pid_t>, 128> presses{};
-static std::atomic_bool active = false;
-static std::atomic<pid_t> frontPid = 0;
-static std::mutex focusLock;
-static auto check = std::chrono::steady_clock::time_point{};
+static std::atomic<uint64_t> change = 0;
 
 static CGEventRef keyEvent(CGEventTapProxy, CGEventType type, CGEventRef event, void*) {
-    if (type != kCGEventKeyDown)
-        return event;
-    if (CGEventGetIntegerValueField(event, kCGKeyboardEventAutorepeat))
-        return event;
+    if (type == kCGEventKeyDown) {
+        if (CGEventGetIntegerValueField(event, kCGKeyboardEventAutorepeat))
+            return event;
 
-    auto code = static_cast<size_t>(CGEventGetIntegerValueField(event, kCGKeyboardEventKeycode));
-    if (code < presses.size()) {
-        @autoreleasepool {
-            presses[code] = [NSWorkspace sharedWorkspace].frontmostApplication.processIdentifier;
+        auto code = static_cast<size_t>(CGEventGetIntegerValueField(event, kCGKeyboardEventKeycode));
+        if (code < presses.size()) {
+            @autoreleasepool {
+                presses[code] = [NSWorkspace sharedWorkspace].frontmostApplication.processIdentifier;
+            }
         }
+    } else if (type == kCGEventFlagsChanged) {
+        auto code = static_cast<CGKeyCode>(CGEventGetIntegerValueField(event, kCGKeyboardEventKeycode));
+        if (!CGEventSourceKeyState(kCGEventSourceStateHIDSystemState, code))
+            return event;
+    } else if (type != kCGEventLeftMouseDown && type != kCGEventRightMouseDown && type != kCGEventOtherMouseDown) {
+        return event;
     }
 
+    ++change;
     return event;
 }
 
 static void listen() {
-    auto tap = CGEventTapCreate(kCGSessionEventTap, kCGHeadInsertEventTap, kCGEventTapOptionListenOnly, CGEventMaskBit(kCGEventKeyDown), keyEvent, nullptr);
+    auto events = CGEventMaskBit(kCGEventKeyDown) | CGEventMaskBit(kCGEventFlagsChanged) |
+        CGEventMaskBit(kCGEventLeftMouseDown) | CGEventMaskBit(kCGEventRightMouseDown) | CGEventMaskBit(kCGEventOtherMouseDown);
+    auto tap = CGEventTapCreate(kCGSessionEventTap, kCGHeadInsertEventTap, kCGEventTapOptionListenOnly, events, keyEvent, nullptr);
     if (!tap)
         return;
 
@@ -51,6 +57,9 @@ static void start() {
 }
 
 bool key(int code) {
+    if (code < 0 || code >= 128)
+        return false;
+
     return CGEventSourceKeyState(kCGEventSourceStateHIDSystemState, static_cast<CGKeyCode>(code));
 }
 
@@ -127,13 +136,6 @@ pid_t take(int code) {
 
 static bool front() {
     @autoreleasepool {
-        std::lock_guard<std::mutex> hold(focusLock);
-        auto now = std::chrono::steady_clock::now();
-        if (now < check)
-            return active.load() && (!api::current() || frontPid.load() == memory::machPid());
-
-        check = now + std::chrono::milliseconds(10);
-
         NSRunningApplication* app = [NSWorkspace sharedWorkspace].frontmostApplication;
         if (!app)
             return false;
@@ -142,9 +144,8 @@ static bool front() {
         if (!id)
             return false;
 
-        frontPid = app.processIdentifier;
-        active = std::string(id.UTF8String) == "com.roblox.RobloxPlayer";
-        return active.load() && (!api::current() || frontPid.load() == memory::machPid());
+        return std::string(id.UTF8String) == "com.roblox.RobloxPlayer" &&
+            (!api::current() || app.processIdentifier == memory::machPid());
     }
 }
 
@@ -153,15 +154,29 @@ void update() {
     if (!client)
         return;
 
+    if (!front()) {
+        client->input = false;
+        client->inputId = UINT64_MAX;
+        return;
+    }
+
+    auto id = change.load();
+    if (client->inputId == id)
+        return;
+
     bool menu = false;
     bool textbox = false;
-    client->input = front() && localplayer::menuIsOpened(menu) && !menu &&
+    client->input = localplayer::menuIsOpened(menu) && !menu &&
         localplayer::textboxIsFocused(textbox) && !textbox;
+    client->inputId = id;
 }
 
 bool focused() {
     auto* client = api::current();
-    return client ? client->input.load(std::memory_order_relaxed) : front();
+    if (!client)
+        return front();
+
+    return client->input.load(std::memory_order_relaxed) && client->inputId == change.load();
 }
 
 }

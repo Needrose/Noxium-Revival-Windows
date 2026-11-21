@@ -130,7 +130,9 @@ void Client::detach() {
 }
 
 void Client::clear() {
+    flying = false;
     input = false;
+    inputId = UINT64_MAX;
     game = 0;
     ++epoch;
 
@@ -284,6 +286,8 @@ int Core::run() {
         NSTimer* timer = [NSTimer timerWithTimeInterval:0.005 repeats:YES block:^(NSTimer* timer) {
             if (stopping()) {
                 for (auto& client : clients) {
+                    if (client->fly.joinable())
+                        client->fly.join();
                     if (client->freecam.joinable())
                         client->freecam.join();
                 }
@@ -355,8 +359,10 @@ int Core::run() {
 
                 if (ready())
                     input::update();
-                else
+                else {
                     client->input = false;
+                    client->inputId = UINT64_MAX;
+                }
 
                 if (!input::focused()) {
                     for (auto& down : client->keys)

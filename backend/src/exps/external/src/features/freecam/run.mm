@@ -21,6 +21,11 @@ int run(bool) {
                 continue;
             }
 
+            if (api::current()->flying) {
+                last = std::chrono::steady_clock::now();
+                continue;
+            }
+
             wasOn = true;
             auto now = std::chrono::steady_clock::now();
             float seconds = std::chrono::duration<float>(now - last).count();

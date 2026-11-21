@@ -21,10 +21,19 @@ Data get() {
     Data data{};
     data.player = memory::read<uptr>(players + Offsets::Player::LocalPlayer);
     data.character = gov::character(data.player);
-    data.humanoid = gov::humanoid(data.character);
-    data.hrp = instance::findFirstChild(data.character, "HumanoidRootPart");
+    if (data.character == cache.data.character) {
+        data.humanoid = cache.data.humanoid;
+        data.hrp = cache.data.hrp;
+    }
+    if (!memory::valid(data.humanoid) || instance::parent(data.humanoid) != data.character)
+        data.humanoid = gov::humanoid(data.character);
+    if (!memory::valid(data.hrp) || instance::parent(data.hrp) != data.character)
+        data.hrp = instance::findFirstChild(data.character, "HumanoidRootPart");
     data.primitive = memory::read<uptr>(data.hrp + Offsets::BasePart::Primitive);
-    data.cam = instance::findFirstChildOfClass(services::WorkspaceService(), "Camera");
+    auto workspace = services::WorkspaceService();
+    data.cam = cache.data.cam;
+    if (!memory::valid(data.cam) || instance::parent(data.cam) != workspace)
+        data.cam = instance::findFirstChildOfClass(workspace, "Camera");
     data.gui = cache.data.gui;
     data.uis = cache.data.uis;
     if (!memory::valid(data.gui))

@@ -230,8 +230,21 @@ namespace fly {
 
 using uptr = uintptr_t;
 
+struct Saved {
+    uptr humanoid = 0;
+    uptr primitive = 0;
+    uptr world = 0;
+    uint64_t epoch = 0;
+    float y = 0;
+    float gravity = 0;
+    bool platform = false;
+    bool rotate = false;
+    bool moving = false;
+    bool lift = false;
+};
+
 void reset();
-bool update(float x, float y, float z);
+bool update();
 int run(bool background = false);
 
 }
