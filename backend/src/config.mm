@@ -344,6 +344,16 @@ bool readSettings(const Data& data, const std::string& group, std::string& json)
     }
 }
 
+bool readSettings(const Data& data, std::string& json) {
+    @autoreleasepool {
+        NSData* bytes = [NSJSONSerialization dataWithJSONObject:object(data) options:NSJSONWritingPrettyPrinted | NSJSONWritingSortedKeys error:nil];
+        if (!bytes)
+            return false;
+        json.assign(static_cast<const char*>(bytes.bytes), bytes.length);
+        return true;
+    }
+}
+
 bool updateSettings(Data& data, const std::string& group, const std::string& json) {
     @autoreleasepool {
         NSString* name = [NSString stringWithUTF8String:group.c_str()];
@@ -359,6 +369,8 @@ bool updateSettings(Data& data, const std::string& group, const std::string& jso
         NSMutableDictionary* section = [old mutableCopy];
         for (NSString* key in patch) {
             id before = old[key], after = patch[key];
+            if (!before)
+                return false;
             bool valid = false;
             if (bindable(group, [key UTF8String])) {
                 std::vector<int> codes;
@@ -410,6 +422,33 @@ Data State::defaults() const {
 bool State::update(const std::string& group, const std::string& json) {
     std::lock_guard hold(lock);
     return updateSettings(values, group, json);
+}
+
+bool State::load(const std::string& json) {
+    @autoreleasepool {
+        NSData* bytes = [NSData dataWithBytes:json.data() length:json.size()];
+        id root = [NSJSONSerialization JSONObjectWithData:bytes options:NSJSONReadingJSON5Allowed error:nil];
+        if (![root isKindOfClass:[NSDictionary class]])
+            return false;
+
+        std::lock_guard hold(lock);
+        Data next = values;
+
+        for (NSString* name in root) {
+            id section = root[name];
+            if (![name isKindOfClass:[NSString class]] || ![section isKindOfClass:[NSDictionary class]])
+                return false;
+            NSData* data = [NSJSONSerialization dataWithJSONObject:section options:0 error:nil];
+            if (!data)
+                return false;
+            std::string text(static_cast<const char*>(data.bytes), data.length);
+            if (!updateSettings(next, name.UTF8String, text))
+                return false;
+        }
+
+        values = std::move(next);
+        return true;
+    }
 }
 
 bool State::toggle(const std::string& group) {

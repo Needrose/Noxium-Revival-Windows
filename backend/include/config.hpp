@@ -33,6 +33,7 @@ Data parse(const std::string& text);
 namespace config {
 
 bool readSettings(const config::Data& settings, const std::string& feature, std::string& json);
+bool readSettings(const config::Data& settings, std::string& json);
 bool updateSettings(config::Data& settings, const std::string& feature, const std::string& json);
 
 class State {
@@ -42,6 +43,7 @@ public:
     config::Data current() const;
     config::Data defaults() const;
     bool update(const std::string& feature, const std::string& json);
+    bool load(const std::string& json);
     bool toggle(const std::string& feature);
 
 private:

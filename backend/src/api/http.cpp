@@ -75,6 +75,27 @@ void Server::client(const httplib::Request& request, httplib::Response& response
 
     auto feature = path.substr(1);
 
+    if (feature == "import" || feature == "export") {
+        if ((feature == "import" && request.method != "POST") || (feature == "export" && request.method != "GET")) {
+            response.status = 405;
+            return;
+        }
+
+        if (feature == "import" && !settings->load(request.body)) {
+            response.status = 400;
+            return;
+        }
+
+        std::string json;
+        if (!config::readSettings(settings->current(), json)) {
+            response.status = 500;
+            return;
+        }
+
+        response.set_content(json, "application/json");
+        return;
+    }
+
     if (route && feature == "execute") {
         auto result = route(request.method, feature, request.body);
         response.status = result.first;

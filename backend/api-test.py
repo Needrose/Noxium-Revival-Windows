@@ -17,6 +17,8 @@ def request(port, feature, data=None):
     if feature == "execute":
         method = "POST"
         content = "text/plain"
+    elif feature == "import":
+        method = "POST"
     elif data is not None:
         method = "PATCH"
 
@@ -70,6 +72,15 @@ def run(port, line):
     if action == "execute":
         path = line.split(maxsplit=1)[1]
         return request(port, "execute", Path(path).expanduser().read_text())
+
+    if action == "import":
+        path = Path(line.split(maxsplit=1)[1]).expanduser()
+        return request(port, "import", path.read_text())
+
+    if action == "export":
+        path = Path(line.split(maxsplit=1)[1]).expanduser()
+        path.write_text(json.dumps(request(port, "export"), indent=4) + "\n")
+        return {"exported": str(path)}
 
     if action == "get" and len(parts) == 2:
         return request(port, feature)
