@@ -16,14 +16,24 @@ void start();
 namespace input {
 
 bool key(int code);
+bool key(const std::vector<int>& codes);
+bool held(int code);
 bool tap(int code);
 bool button(int code);
+bool button(const std::vector<int>& codes);
 bool pressed(int code);
 pid_t take(int code);
 bool focused();
 void update();
 bool position(const visual::State& state, visual::Vec2& point);
 bool move(const visual::State& state, const visual::Vec2& point);
+
+}
+
+namespace clicktp {
+
+bool set();
+void run();
 
 }
 

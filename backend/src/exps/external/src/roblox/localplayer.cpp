@@ -86,4 +86,21 @@ bool textboxIsFocused(bool& focused) {
     return true;
 }
 
+bool mouseHit(const Data& player, visual::Vec3& point) {
+    tasks::Frame frame;
+
+    if (!tasks::hit(player, 0, false, frame))
+        return false;
+
+    point = {frame.value[9], frame.value[10], frame.value[11]};
+
+    return true;
+}
+
+bool teleport(const Data& player, float height) {
+    tasks::Frame frame;
+
+    return tasks::hit(player, height, true, frame);
+}
+
 }

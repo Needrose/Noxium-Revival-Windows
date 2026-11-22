@@ -131,6 +131,8 @@ void Client::detach() {
 
 void Client::clear() {
     flying = false;
+    moved = false;
+    click = false;
     input = false;
     inputId = UINT64_MAX;
     game = 0;
@@ -349,19 +351,22 @@ int Core::run() {
                 overlay::run(true);
             }
 
-            std::array<pid_t, 128> pressed{};
+            std::array<pid_t, 160> pressed{};
 
-            for (int code = 0; code < 128; ++code)
+            for (int code = 0; code < 160; ++code)
                 pressed[code] = input::take(code);
 
             for (const auto& client : clients) {
+                tasks::poll(client->calls);
                 bind(client.get());
 
-                if (ready())
+                if (ready()) {
                     input::update();
-                else {
+                    clicktp::run();
+                } else {
                     client->input = false;
                     client->inputId = UINT64_MAX;
+                    client->click = false;
                 }
 
                 if (!input::focused()) {
@@ -385,12 +390,21 @@ int Core::run() {
                         client->keys[code] = true;
                 }
 
-                for (const auto& [name, code] : settings.toggles()) {
-                    if (code < 0 || code >= 128)
-                        continue;
-
-                    if (pressed[code] == pid)
-                        client->settings->toggle(name);
+                for (const auto& [name, codes] : settings.toggles()) {
+                    for (int code : codes) {
+                        if (pressed[code] == pid) {
+                            bool held = true;
+                            for (int other : codes) {
+                                if (other != code && !input::held(other)) {
+                                    held = false;
+                                    break;
+                                }
+                            }
+                            if (held)
+                                client->settings->toggle(name);
+                            break;
+                        }
+                    }
                 }
             }
         }];

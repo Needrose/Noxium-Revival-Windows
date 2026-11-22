@@ -12,7 +12,7 @@ extern "C" bool rbxWindow(pid_t pid, NSRect* out, CGWindowID* id);
 
 namespace input {
 
-static std::array<std::atomic<pid_t>, 128> presses{};
+static std::array<std::atomic<pid_t>, 160> presses{};
 static std::atomic<uint64_t> change = 0;
 
 static CGEventRef keyEvent(CGEventTapProxy, CGEventType type, CGEventRef event, void*) {
@@ -30,7 +30,19 @@ static CGEventRef keyEvent(CGEventTapProxy, CGEventType type, CGEventRef event, 
         auto code = static_cast<CGKeyCode>(CGEventGetIntegerValueField(event, kCGKeyboardEventKeycode));
         if (!CGEventSourceKeyState(kCGEventSourceStateHIDSystemState, code))
             return event;
-    } else if (type != kCGEventLeftMouseDown && type != kCGEventRightMouseDown && type != kCGEventOtherMouseDown) {
+        if (code < presses.size()) {
+            @autoreleasepool {
+                presses[code] = [NSWorkspace sharedWorkspace].frontmostApplication.processIdentifier;
+            }
+        }
+    } else if (type == kCGEventLeftMouseDown || type == kCGEventRightMouseDown || type == kCGEventOtherMouseDown) {
+        auto code = CGEventGetIntegerValueField(event, kCGMouseEventButtonNumber);
+        if (code >= 0 && code < 32) {
+            @autoreleasepool {
+                presses[128 + code] = [NSWorkspace sharedWorkspace].frontmostApplication.processIdentifier;
+            }
+        }
+    } else {
         return event;
     }
 
@@ -63,6 +75,17 @@ bool key(int code) {
     return CGEventSourceKeyState(kCGEventSourceStateHIDSystemState, static_cast<CGKeyCode>(code));
 }
 
+bool key(const std::vector<int>& codes) {
+    if (codes.empty())
+        return false;
+
+    for (int code : codes) {
+        if (!held(code))
+            return false;
+    }
+    return true;
+}
+
 // https://eastmanreference.com/complete-list-of-applescript-key-codes
 bool tap(int code) {
     auto pid = memory::machPid();
@@ -89,6 +112,16 @@ bool tap(int code) {
 
 bool button(int code) {
     return CGEventSourceButtonState(kCGEventSourceStateHIDSystemState, static_cast<CGMouseButton>(code));
+}
+
+bool held(int code) {
+    if (code >= 128 && code < 160)
+        return button(code - 128);
+    return key(code);
+}
+
+bool button(const std::vector<int>& codes) {
+    return key(codes);
 }
 
 bool position(const visual::State& state, visual::Vec2& point) {

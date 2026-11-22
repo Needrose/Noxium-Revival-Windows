@@ -123,6 +123,11 @@ bool update() {
         velocity.z *= speed;
     }
 
+    if (api::current()->moved.exchange(false)) {
+        saved.y = height;
+        saved.lift = false;
+    }
+
     bool moving = std::abs(velocity.y) > 0.0001f;
     if (moving || saved.moving) {
         saved.y = height;

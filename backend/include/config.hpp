@@ -18,7 +18,8 @@ struct Data : Values {
     float number(const char* group, const char* key) const;
     std::string text(const char* group, const char* key) const;
     Range range(const char* group, const char* field) const;
-    std::vector<std::pair<std::string, int>> toggles() const;
+    std::vector<int> binding(const char* group, const char* field) const;
+    std::vector<std::pair<std::string, std::vector<int>>> toggles() const;
 };
 
 extern Data settings;

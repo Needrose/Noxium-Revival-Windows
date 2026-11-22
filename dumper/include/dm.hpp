@@ -64,6 +64,7 @@ bool isX86();
 std::vector<uptr> fields(const std::string& name, const std::string& owner = {}, uptr object = 0);
 void raycast();
 void log();
+void tasks();
 uptr requireBypass();
 
 }
@@ -383,6 +384,7 @@ bool load(uptr image);
 std::vector<uptr> fields(const std::string& name, const std::string& owner, uptr object);
 void log();
 void raycast();
+void tasks();
 uptr requireBypass();
 
 namespace gov {
@@ -403,6 +405,7 @@ bool load(uptr image);
 std::vector<uptr> fields(const std::string& name, const std::string& owner, uptr object);
 void log();
 void raycast();
+void tasks();
 uptr requireBypass();
 
 namespace gov {

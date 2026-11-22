@@ -2,6 +2,7 @@
 
 #include "config.hpp"
 #include "features.hpp"
+#include "tasks.hpp"
 #include <atomic>
 #include <thread>
 #include <functional>
@@ -114,6 +115,9 @@ struct Client {
     std::thread fly;
     std::thread freecam;
     std::atomic_bool flying = false;
+    std::atomic_bool moved = false;
+    bool click = false;
+    tasks::State calls;
     esp::Frames frames;
     std::unordered_map<uintptr_t, esp::stabilizer::Pose> poses;
     std::mutex wall;

@@ -1,7 +1,24 @@
 #include "dm.hpp"
 #include <cmath>
+#include <array>
 
 namespace player {
+
+static uptr mouse(uptr player) {
+    std::array<uptr, 0x2000 / sizeof(uptr)> data{};
+
+    if (!memory::read(player, data.data(), sizeof(data)))
+        dump::couldntFind();
+
+    std::vector<uptr> found;
+
+    for (size_t i = 0; i < data.size(); ++i) {
+        if (memory::valid(data[i]) && instance::className(data[i]) == "PlayerMouse")
+            found.push_back(i * sizeof(uptr));
+    }
+
+    return dump::one(found);
+}
 
 static uptr zoom(uptr player, float wanted, uptr other = 0) {
     auto found = dump::matches(player, &wanted, sizeof(wanted), 0x1000);
@@ -52,6 +69,7 @@ uptr scan() {
     dump::add("Player::LocalPlayer", dump::pointer(service, localPlayer, 0x1800));
     dump::add("Player::Team", dump::pointer(localPlayer, team, 0x1800));
     dump::add("Player::ModelInstance", dump::pointer(localPlayer, character, 0x1800));
+    dump::add("Player::Mouse", mouse(localPlayer));
     dump::add("Player::MaxZoomDistance", maxZoom);
     dump::add("Player::MinZoomDistance", minZoom);
 

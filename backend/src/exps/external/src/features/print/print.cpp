@@ -6,7 +6,6 @@
 #include <mach/mach_vm.h>
 #include <pthread.h>
 #include <unistd.h>
-#include <iostream>
 
 // hi guys. this is a original method inspired by the raycasting method
 // i wondered if you could print messages to the console the same way raycasting works so this is how i figured this out
@@ -40,20 +39,41 @@ static void* print(void* ptr) {
 
 // rbxPrint(output, "test") 
 int rbxPrint(PrintType type, const std::string& text) {
+    if (memory::machTask() == MACH_PORT_NULL) {
+        for (const auto& proc : api::robloxProcesses()) {
+            if (proc.arch == CPU_TYPE_X86_64 && !proc.ready)
+                continue;
+
+            api::Client client(config::parse("{}"));
+
+            if (!client.attach(proc))
+                continue;
+
+            api::bind(&client);
+            client.game = gov::game(memory::base());
+            auto out = rbxPrint(type, text);
+            api::bind(nullptr);
+
+            return out;
+        }
+
+        return 1;
+    }
+
+    if (memory::isX86())
+        return tasks::print(type, text) ? 0 : 1;
+
 #if defined(__x86_64__)
-    std::cerr << "print doesn't work on x86 (yet)\n";
     return 1;
 #else
     if (text.size() >= 16384 - sizeof(Data))
-        return 1;
-
-    if (memory::machTask() == MACH_PORT_NULL && !memory::attach())
         return 1;
 
     auto task = memory::machTask();
     auto base = memory::base();
     if (!base)
         return 1;
+
     auto printAddr = base + Offsets::LogService::Print;
 
     auto create = reinterpret_cast<uintptr_t>(dlsym(RTLD_DEFAULT, "pthread_create_from_mach_thread"));

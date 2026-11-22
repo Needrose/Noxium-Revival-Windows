@@ -3,6 +3,8 @@
 #include <charconv>
 #include <cmath>
 #include <limits>
+#include <cctype>
+#include <map>
 
 namespace config {
 
@@ -56,9 +58,166 @@ Range Data::range(const char* group, const char* field) const {
     return out;
 }
 
+static int lookup(std::string name) {
+    for (char& c : name)
+        c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+
+    static const std::map<std::string, int> names{
+        {"a", 0},
+        {"b", 11},
+        {"c", 8},
+        {"d", 2},
+        {"e", 14},
+        {"f", 3},
+        {"g", 5},
+        {"h", 4},
+        {"i", 34},
+        {"j", 38},
+        {"k", 40},
+        {"l", 37},
+        {"m", 46},
+        {"n", 45},
+        {"o", 31},
+        {"p", 35},
+        {"q", 12},
+        {"r", 15},
+        {"s", 1},
+        {"t", 17},
+        {"u", 32},
+        {"v", 9},
+        {"w", 13},
+        {"x", 7},
+        {"y", 16},
+        {"z", 6},
+        {"0", 29},
+        {"1", 18},
+        {"2", 19},
+        {"3", 20},
+        {"4", 21},
+        {"5", 23},
+        {"6", 22},
+        {"7", 26},
+        {"8", 28},
+        {"9", 25},
+        {"f1", 122},
+        {"f2", 120},
+        {"f3", 99},
+        {"f4", 118},
+        {"f5", 96},
+        {"f6", 97},
+        {"f7", 98},
+        {"f8", 100},
+        {"f9", 101},
+        {"f10", 109},
+        {"f11", 103},
+        {"f12", 111},
+        {"f13", 105},
+        {"f14", 107},
+        {"f15", 113},
+        {"f16", 106},
+        {"f17", 64},
+        {"f18", 79},
+        {"f19", 80},
+        {"f20", 90},
+        {"shift", 56},
+        {"control", 59},
+        {"ctrl", 59},
+        {"option", 58},
+        {"alt", 58},
+        {"command", 55},
+        {"cmd", 55},
+        {"space", 49},
+        {"tab", 48},
+        {"escape", 53},
+        {"right shift", 60},
+        {"right control", 62},
+        {"right option", 61},
+        {"right command", 54},
+        {"caps lock", 57},
+        {"fn", 63},
+        {"enter", 36},
+        {"return", 36},
+        {"delete", 51},
+        {"backspace", 51},
+        {"-", 27},
+        {"=", 24},
+        {"[", 33},
+        {"]", 30},
+        {"\\", 42},
+        {";", 41},
+        {"'", 39},
+        {",", 43},
+        {".", 47},
+        {"/", 44},
+        {"`", 50},
+        {"left", 123},
+        {"right", 124},
+        {"down", 125},
+        {"up", 126},
+        {"left mouse", 128},
+        {"left click", 128},
+        {"right mouse", 129},
+        {"right click", 129},
+        {"middle mouse", 130},
+        {"middle click", 130},
+        {"mouse 4", 131},
+        {"mouse 5", 132}
+    };
+
+    auto it = names.find(name);
+    return it == names.end() ? -1 : it->second;
+}
+
+static bool parse(id value, std::vector<int>& out, bool mouse) {
+    if ([value isKindOfClass:[NSNumber class]]) {
+        double n = [value doubleValue];
+        if (!std::isfinite(n) || n != std::trunc(n) || n < -1 || n >= (mouse ? 32 : 128))
+            return false;
+        if (n >= 0)
+            out.push_back(static_cast<int>(n) + (mouse ? 128 : 0));
+        return true;
+    }
+
+    if (![value isKindOfClass:[NSString class]])
+        return false;
+
+    std::string text = [value UTF8String];
+    size_t start = 0;
+    while (start < text.size()) {
+        auto end = text.find('+', start);
+        auto part = text.substr(start, end == std::string::npos ? end : end - start);
+        auto first = part.find_first_not_of(" \t\r\n");
+        auto last = part.find_last_not_of(" \t\r\n");
+        if (first == std::string::npos)
+            return false;
+        int code = lookup(part.substr(first, last - first + 1));
+        if (code < 0)
+            return false;
+        out.push_back(code);
+        if (end == std::string::npos)
+            return true;
+        start = end + 1;
+    }
+    return false;
+}
+
+static bool bindable(const std::string& group, const std::string& field) {
+    return field == "toggle" || ((group == "aimbot" || group == "clicktp") && field == "trigger") ||
+        (group == "fly" && (field == "forward" || field == "back" || field == "left" ||
+        field == "right" || field == "up" || field == "down"));
+}
+
+std::vector<int> Data::binding(const char* group, const char* field) const {
+    std::vector<int> out;
+    bool mouse = std::string(field) == "trigger";
+    if (!parse(value(*this, group, field), out, mouse))
+        out.clear();
+    return out;
+}
+
 void Data::read() {
     esp.enabled = boolean("esp", "enabled");
-    esp.toggle = integer("esp", "toggle");
+    esp.toggle = binding("esp", "toggle");
     esp.stabilizer = boolean("esp", "stabilizer");
     esp.smoothing = boolean("esp", "smoothing");
     esp.allowLocalplayer = boolean("esp", "allow_localplayer");
@@ -66,8 +225,8 @@ void Data::read() {
     esp.humanoids = boolean("esp", "humanoids");
 
     aimbot.enabled = boolean("aimbot", "enabled");
-    aimbot.toggle = integer("aimbot", "toggle");
-    aimbot.trigger = integer("aimbot", "trigger");
+    aimbot.toggle = binding("aimbot", "toggle");
+    aimbot.trigger = binding("aimbot", "trigger");
     aimbot.mode = text("aimbot", "mode");
     aimbot.part = text("aimbot", "part");
     aimbot.teamcheck = boolean("aimbot", "teamcheck");
@@ -79,7 +238,7 @@ void Data::read() {
     fovcircle.thickness = number("fovcircle", "thickness");
 
     triggerbot.enabled = boolean("triggerbot", "enabled");
-    triggerbot.toggle = integer("triggerbot", "toggle");
+    triggerbot.toggle = binding("triggerbot", "toggle");
     triggerbot.teamcheck = boolean("triggerbot", "teamcheck");
     triggerbot.alivecheck = boolean("triggerbot", "alivecheck");
     triggerbot.delay = integer("triggerbot", "delay");
@@ -90,15 +249,15 @@ void Data::read() {
     triggerbot.humanoids = boolean("triggerbot", "humanoids");
 
     fly.enabled = boolean("fly", "enabled");
-    fly.toggle = integer("fly", "toggle");
+    fly.toggle = binding("fly", "toggle");
     fly.speed = number("fly", "speed");
     fly.hover = number("fly", "hover");
-    fly.forward = integer("fly", "forward");
-    fly.left = integer("fly", "left");
-    fly.back = integer("fly", "back");
-    fly.right = integer("fly", "right");
-    fly.up = integer("fly", "up");
-    fly.down = integer("fly", "down");
+    fly.forward = binding("fly", "forward");
+    fly.left = binding("fly", "left");
+    fly.back = binding("fly", "back");
+    fly.right = binding("fly", "right");
+    fly.up = binding("fly", "up");
+    fly.down = binding("fly", "down");
 
     walkspeed.enabled = boolean("walkspeed", "enabled");
     walkspeed.speed = number("walkspeed", "speed");
@@ -116,32 +275,36 @@ void Data::read() {
     velocityspeed.speed = number("velocityspeed", "speed");
 
     freecam.enabled = boolean("freecam", "enabled");
-    freecam.toggle = integer("freecam", "toggle");
+    freecam.toggle = binding("freecam", "toggle");
     freecam.speed = number("freecam", "speed");
 
     infjump.enabled = boolean("infjump", "enabled");
-    infjump.toggle = integer("infjump", "toggle");
+    infjump.toggle = binding("infjump", "toggle");
+
+    clicktp.enabled = boolean("clicktp", "enabled");
+    clicktp.toggle = binding("clicktp", "toggle");
+    clicktp.trigger = binding("clicktp", "trigger");
 
     gravity.enabled = boolean("gravity", "enabled");
     gravity.value = number("gravity", "value");
 
     noclip.enabled = boolean("noclip", "enabled");
-    noclip.toggle = integer("noclip", "toggle");
+    noclip.toggle = binding("noclip", "toggle");
 }
 
 static bool boolean(id value) {
     return [value isKindOfClass:[NSNumber class]] && CFGetTypeID((__bridge CFTypeRef)value) == CFBooleanGetTypeID();
 }
 
-std::vector<std::pair<std::string, int>> Data::toggles() const {
+std::vector<std::pair<std::string, std::vector<int>>> Data::toggles() const {
     @autoreleasepool {
-        std::vector<std::pair<std::string, int>> out;
+        std::vector<std::pair<std::string, std::vector<int>>> out;
 
         for (NSString* name in object(*this)) {
             id code = object(*this)[name][@"toggle"];
-
-            if ([code isKindOfClass:[NSNumber class]] && !config::boolean(code))
-                out.emplace_back(name.UTF8String, [code intValue]);
+            std::vector<int> codes;
+            if (code && parse(code, codes, false) && !codes.empty())
+                out.emplace_back(name.UTF8String, std::move(codes));
         }
 
         return out;
@@ -197,7 +360,10 @@ bool updateSettings(Data& data, const std::string& group, const std::string& jso
         for (NSString* key in patch) {
             id before = old[key], after = patch[key];
             bool valid = false;
-            if (boolean(before)) {
+            if (bindable(group, [key UTF8String])) {
+                std::vector<int> codes;
+                valid = !boolean(after) && parse(after, codes, [key isEqualToString:@"trigger"]);
+            } else if (boolean(before)) {
                 valid = boolean(after);
             } else if ([before isKindOfClass:[NSNumber class]]) {
                 valid = [after isKindOfClass:[NSNumber class]] && !boolean(after);

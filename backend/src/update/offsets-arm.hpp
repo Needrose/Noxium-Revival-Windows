@@ -42,6 +42,11 @@ namespace Offsets {
         inline constexpr uintptr_t ViewportSize = 0x2bc;
     }
 
+    namespace DataModel {
+        inline constexpr uintptr_t HasWriteLock = 0x48796f4;
+        inline constexpr uintptr_t SubmitTask = 0x4878ac0;
+    }
+
     namespace FakeDataModel {
         inline constexpr uintptr_t Pointer = 0x7372c10;
         inline constexpr intptr_t RealDataModel = 0x1f8;
@@ -134,6 +139,7 @@ namespace Offsets {
         inline constexpr uintptr_t MaxZoomDistance = 0x328;
         inline constexpr uintptr_t MinZoomDistance = 0x32c;
         inline constexpr uintptr_t ModelInstance = 0x258;
+        inline constexpr uintptr_t Mouse = 0x1170;
         inline constexpr uintptr_t Team = 0x298;
     }
 

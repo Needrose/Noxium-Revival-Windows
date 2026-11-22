@@ -57,6 +57,13 @@ void raycast() {
         arm64::raycast();
 }
 
+void tasks() {
+    if (isX86())
+        x86::tasks();
+    else
+        arm64::tasks();
+}
+
 uptr requireBypass() {
     return isX86() ? x86::requireBypass() : arm64::requireBypass();
 }

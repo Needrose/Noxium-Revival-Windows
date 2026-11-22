@@ -54,6 +54,7 @@ int main(int argc, char** argv) {
         propertymap::scan();
         guiservice::scan();
         arch::raycast();
+        arch::tasks();
         visualengine::scan();
         workspace::scan();
         camera::scan();

@@ -35,6 +35,8 @@ uptr humanoid(uptr character);
 
 }
 
+namespace visual { struct Vec3; }
+
 namespace localplayer {
 
 using uptr = uintptr_t;
@@ -54,6 +56,8 @@ Data get();
 bool zoom(float& distance);
 bool menuIsOpened(bool& open);
 bool textboxIsFocused(bool& focused);
+bool mouseHit(const Data& player, visual::Vec3& point);
+bool teleport(const Data& player, float height);
 
 struct Cache {
     Data data{};

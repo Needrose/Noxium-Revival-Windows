@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include <vector>
 
 namespace config {
 
@@ -13,7 +14,7 @@ struct Range {
 struct Values {
     struct {
         bool enabled{};
-        int toggle{};
+        std::vector<int> toggle;
         bool stabilizer{};
         bool smoothing{};
         bool allowLocalplayer{};
@@ -23,8 +24,8 @@ struct Values {
 
     struct {
         bool enabled{};
-        int toggle{};
-        int trigger{};
+        std::vector<int> toggle;
+        std::vector<int> trigger;
         std::string mode{};
         std::string part{};
         bool teamcheck{};
@@ -40,7 +41,7 @@ struct Values {
 
     struct {
         bool enabled{};
-        int toggle{};
+        std::vector<int> toggle;
         bool teamcheck{};
         bool alivecheck{};
         int delay{};
@@ -51,15 +52,10 @@ struct Values {
 
     struct {
         bool enabled{};
-        int toggle{};
+        std::vector<int> toggle;
         float speed{};
         float hover{};
-        int forward{};
-        int left{};
-        int back{};
-        int right{};
-        int up{};
-        int down{};
+        std::vector<int> forward, left, back, right, up, down;
     } fly;
 
     struct {
@@ -89,14 +85,20 @@ struct Values {
 
     struct {
         bool enabled{};
-        int toggle{};
+        std::vector<int> toggle;
         float speed{};
     } freecam;
 
     struct {
         bool enabled{};
-        int toggle{};
+        std::vector<int> toggle;
     } infjump;
+
+    struct {
+        bool enabled{};
+        std::vector<int> toggle;
+        std::vector<int> trigger;
+    } clicktp;
 
     struct {
         bool enabled{};
@@ -105,7 +107,7 @@ struct Values {
 
     struct {
         bool enabled{};
-        int toggle{};
+        std::vector<int> toggle;
     } noclip;
 };
 
