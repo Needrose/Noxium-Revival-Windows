@@ -10,9 +10,9 @@ ___________________________________________
      ⠀⠈⠣⣀⡀⠀⠀⠀⠀⠀⣆⠀⣀⣠⣴⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡇⠀      =======
      ⠀⠀⠀⣳⠀⠀⠀⡴⠞⢲⡗⠀⠈⣻⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡇⠀      =======   version-445548190fe44ee2 (ARM64)
      ⢰⠳⠚⠁⠊⢰⠛⠣⠀⠘⠀⠐⠛⠛⠻⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣧⡀      =======
-     ⢸⠀⠀⠀⠀⠘⠦⢼⡆⠀⠀⠀⠀⣀⣠⣜⢿⣿⣿⣿⣿⣶⣿⣿⣿⣿⣧⠀      =======   Total Dumped Offsets: 102
-     ⠈⠳⠤⢴⠀⡴⠤⠞⣀⡤⠐⠀⠉⠀⠀⣸⠖⢩⣾⣶⣿⣿⣿⣷⠈⠁⠈⠁      =======   Dumped At: 11:04 11/18/26 (CST)
-     ⠀⠀⠀⠈⠳⣇⣴⣾⣧⢄⠀⠀⢀⡠⠈⠁⠀⣾⢻⣿⣿⣿⣿⣿⡇⠀⠀⠀      =======   Dumped in: 25.14s
+     ⢸⠀⠀⠀⠀⠘⠦⢼⡆⠀⠀⠀⠀⣀⣠⣜⢿⣿⣿⣿⣿⣶⣿⣿⣿⣿⣧⠀      =======   Total Dumped Offsets: 118
+     ⠈⠳⠤⢴⠀⡴⠤⠞⣀⡤⠐⠀⠉⠀⠀⣸⠖⢩⣾⣶⣿⣿⣿⣷⠈⠁⠈⠁      =======   Dumped At: 22:41 11/21/26 (CST)
+     ⠀⠀⠀⠈⠳⣇⣴⣾⣧⢄⠀⠀⢀⡠⠈⠁⠀⣾⢻⣿⣿⣿⣿⣿⡇⠀⠀⠀      =======   Dumped in: 38.97s
      ⠀⠀⠀⠀⠀⠀⠳⣿⣿⣷⣀⠄⠈⠀⠀⠀⠘⠁⠸⣿⣿⣿⣿⡏⠃⠀⠀⠀      =======
      ⠀⠀⠀⠀⠀⠀⠀⠙⠿⠝⠁⠀⠀⠀⠀⠀⠀⠀⠀⠋⠉⠙⢿⡧⠀⠀⠀⠀      =========================================================
      ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠃⠀⠀⠀⠀      =========================================================
@@ -43,8 +43,21 @@ namespace Offsets {
     }
 
     namespace DataModel {
+        inline constexpr uintptr_t CreatorId = 0x368;
+        inline constexpr uintptr_t GameId = 0x370;
+        inline constexpr uintptr_t GameLoaded = 0x5e8;
         inline constexpr uintptr_t HasWriteLock = 0x48796f4;
+        inline constexpr uintptr_t InstanceOffset = 0x1f0;
+        inline constexpr uintptr_t JobId = 0x2f8;
+        inline constexpr uintptr_t PlaceId = 0x378;
+        inline constexpr uintptr_t PlaceVersion = 0x394;
+        inline constexpr uintptr_t PrimitiveCount = 0x5c8;
+        inline constexpr uintptr_t ServerIP = 0x738;
         inline constexpr uintptr_t SubmitTask = 0x4878ac0;
+        inline constexpr uintptr_t ToRenderView1 = 0x1b8;
+        inline constexpr uintptr_t ToRenderView2 = 0x8;
+        inline constexpr uintptr_t ToRenderView3 = 0x28;
+        inline constexpr uintptr_t Workspace = 0x340;
     }
 
     namespace FakeDataModel {

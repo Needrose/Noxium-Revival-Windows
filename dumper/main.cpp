@@ -51,6 +51,7 @@ int main(int argc, char** argv) {
         arch::log();
         gov::scan();
         instance::scan();
+        datamodel::scan();
         propertymap::scan();
         guiservice::scan();
         arch::raycast();

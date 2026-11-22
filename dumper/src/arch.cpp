@@ -64,6 +64,10 @@ void tasks() {
         arm64::tasks();
 }
 
+std::optional<uptr> loaded(uptr base) {
+    return isX86() ? x86::loaded(base) : arm64::loaded(base);
+}
+
 uptr requireBypass() {
     return isX86() ? x86::requireBypass() : arm64::requireBypass();
 }

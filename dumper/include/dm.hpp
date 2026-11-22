@@ -65,6 +65,7 @@ std::vector<uptr> fields(const std::string& name, const std::string& owner = {},
 void raycast();
 void log();
 void tasks();
+std::optional<uptr> loaded(uptr base);
 uptr requireBypass();
 
 }
@@ -125,6 +126,12 @@ namespace player {
 using uptr = uintptr_t;
 
 uptr scan();
+
+}
+
+namespace datamodel {
+
+void scan();
 
 }
 
@@ -385,6 +392,7 @@ std::vector<uptr> fields(const std::string& name, const std::string& owner, uptr
 void log();
 void raycast();
 void tasks();
+std::optional<uptr> loaded(uptr base);
 uptr requireBypass();
 
 namespace gov {
@@ -406,6 +414,7 @@ std::vector<uptr> fields(const std::string& name, const std::string& owner, uptr
 void log();
 void raycast();
 void tasks();
+std::optional<uptr> loaded(uptr base);
 uptr requireBypass();
 
 namespace gov {
