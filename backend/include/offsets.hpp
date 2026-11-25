@@ -143,10 +143,11 @@ OFFSET(Workspace, ReadOnlyGravity, uintptr_t)
 OFFSET(Workspace, World, uintptr_t)
 OFFSET(World, Gravity, uintptr_t)
 OFFSET(WorldRoot, FindPartOnRayWithIgnoreListBoundDesc, uintptr_t)
-OFFSET(WorldRoot, FindPartOnRayWithIgnoreListBoundFn, uintptr_t)
 OFFSET(WorldRoot, FindPartOnRayWithIgnoreListFn, uintptr_t)
+OFFSET(WorldRoot, FindPartOnRayWithWhitelistBoundDesc, uintptr_t)
+OFFSET(WorldRoot, FindPartOnRayWithWhitelistFn, uintptr_t)
+OFFSET(WorldRoot, FunctionPointerOffset, uintptr_t)
 OFFSET(WorldRoot, RaycastBoundDesc, uintptr_t)
-OFFSET(WorldRoot, RaycastBoundFn, uintptr_t)
 OFFSET(WorldRoot, RaycastFn, uintptr_t)
 
 #undef OFFSET

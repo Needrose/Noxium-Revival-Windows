@@ -61,8 +61,7 @@ uptr property(uptr inst, const std::string& name, bool* complete) {
     auto map = descriptor + Offsets::Instance::PropertyMap;
     uptr entries = 0;
     uint32_t mask = 0;
-    if (!memory::read(map + Offsets::PropertyMap::Entries, &entries, sizeof(entries)) || !memory::valid(entries) ||
-        !memory::read(map + Offsets::PropertyMap::Mask, &mask, sizeof(mask)) || mask > 0xffff)
+    if (!memory::read(map + Offsets::PropertyMap::Entries, &entries, sizeof(entries)) || !memory::valid(entries) || !memory::read(map + Offsets::PropertyMap::Mask, &mask, sizeof(mask)) || mask > 0xffff)
         return 0;
 
     for (uint32_t i = 0; i <= mask; i++) {

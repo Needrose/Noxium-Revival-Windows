@@ -123,8 +123,7 @@ Response workspace(const Request& request) {
     }
 }
 
-static std::string asset(const std::string& data, const std::string& ext, const std::string& path,
-    NSString* root, NSString* content) {
+static std::string asset(const std::string& data, const std::string& ext, const std::string& path, NSString* root, NSString* content) {
     if (ext.size() > 10)
         return {};
 

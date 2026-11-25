@@ -105,15 +105,13 @@ namespace signing
 
 	bool signer::verify(std::span<const uint8_t> bytecode) const
 	{
-		if (bytecode.size() < profile::minimum_payload + profile::trailer_size ||
-			bytecode.size() > profile::maximum_payload + profile::trailer_size || !bytecode.front())
+		if (bytecode.size() < profile::minimum_payload + profile::trailer_size || bytecode.size() > profile::maximum_payload + profile::trailer_size || !bytecode.front())
 			return false;
 
 		const auto trailer = bytecode.last(profile::trailer_size);
 		for (int index = 0; index < 4; ++index)
 		{
-			if (uint8_t(trailer[16 + index] ^ trailer[index]) != uint8_t(profile::key >> (index * 8)) ||
-				uint8_t(trailer[20 + index] ^ trailer[index]) != profile::marker[index])
+			if (uint8_t(trailer[16 + index] ^ trailer[index]) != uint8_t(profile::key >> (index * 8)) || uint8_t(trailer[20 + index] ^ trailer[index]) != profile::marker[index])
 				return false;
 		}
 

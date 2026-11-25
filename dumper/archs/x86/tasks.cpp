@@ -31,9 +31,7 @@ static uptr find(const char* text, int reg, bool after) {
                     auto next = at + in.length;
                     Insn call;
 
-                    if (in.imm == 1 &&
-                        next < bytes.size() && decode(bytes.data() + next, bytes.size() - next, call) &&
-                        call.isCall && call.opcode == 0xe8) {
+                    if (in.imm == 1 && next < bytes.size() && decode(bytes.data() + next, bytes.size() - next, call) && call.isCall && call.opcode == 0xe8) {
                         auto fn = start + next + call.relTarget;
 
                         if (memory::inImage(fn))
@@ -44,15 +42,13 @@ static uptr find(const char* text, int reg, bool after) {
                 for (size_t at = 0; at + 9 <= 0x20; ++at) {
                     Insn call;
 
-                    if (!decode(bytes.data() + at, bytes.size() - at, call) ||
-                        !call.isCall || call.opcode != 0xe8)
+                    if (!decode(bytes.data() + at, bytes.size() - at, call) || !call.isCall || call.opcode != 0xe8)
                         continue;
 
                     auto next = at + call.length;
                     Insn jump;
 
-                    if (bytes[next] != 0x84 || bytes[next + 1] != 0xc0 ||
-                        !decode(bytes.data() + next + 2, bytes.size() - next - 2, jump) || !jump.isConditional)
+                    if (bytes[next] != 0x84 || bytes[next + 1] != 0xc0 || !decode(bytes.data() + next + 2, bytes.size() - next - 2, jump) || !jump.isConditional)
                         continue;
 
                     auto fn = start + at + call.relTarget;

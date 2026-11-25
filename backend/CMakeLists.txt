@@ -51,7 +51,11 @@ add_library(backend_core STATIC
     ${sources}
     src/config.mm
     src/memory/memory.cpp
+    src/memory/hooks.cpp
     src/memory/instance.cpp
+    src/memory/tasks/common.cpp
+    src/memory/tasks/arm.cpp
+    src/memory/tasks/x86.cpp
     src/roblox/game.cpp
     src/roblox/services.cpp
 )

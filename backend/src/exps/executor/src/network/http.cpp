@@ -6,12 +6,6 @@ namespace http {
 
 namespace {
 
-struct Buffer {
-    std::string body;
-    std::map<std::string, std::string> headers;
-    std::string statusMessage;
-};
-
 static size_t writebody(char* data, size_t size, size_t count, void* context) {
     auto* result = static_cast<Buffer*>(context);
     result->body.append(data, size * count);

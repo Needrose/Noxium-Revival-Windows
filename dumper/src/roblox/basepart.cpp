@@ -84,13 +84,11 @@ static uptr flags(const std::array<uptr, 6>& parts, uptr end, uint8_t& anchored,
             continue;
 
         for (unsigned a = 1; a < 256; a <<= 1) {
-            if (!(values[0] & a) || !(values[1] & a) || !(values[2] & a) ||
-                (values[3] & a) || (values[4] & a) || !(values[5] & a))
+            if (!(values[0] & a) || !(values[1] & a) || !(values[2] & a) || (values[3] & a) || (values[4] & a) || !(values[5] & a))
                 continue;
 
             for (unsigned c = 1; c < 256; c <<= 1) {
-                if ((values[0] & c) && !(values[1] & c) && (values[2] & c) &&
-                    (values[3] & c) && (values[4] & c) && (values[5] & c)) {
+                if ((values[0] & c) && !(values[1] & c) && (values[2] & c) && (values[3] & c) && (values[4] & c) && (values[5] & c)) {
                     found.push_back({off, static_cast<uint8_t>(a), static_cast<uint8_t>(c)});
                 }
             }

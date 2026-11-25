@@ -61,8 +61,7 @@ std::vector<uptr> textStrings(const std::string& wanted) {
 
     for (const auto& chunk : textChunks()) {
         for (size_t i = 0; i < chunk.owned && i + size <= chunk.bytes.size(); ++i) {
-            if (!std::memcmp(chunk.bytes.data() + i, wanted.data(), wanted.size()) &&
-                chunk.bytes[i + wanted.size()] == 0)
+            if (!std::memcmp(chunk.bytes.data() + i, wanted.data(), wanted.size()) && chunk.bytes[i + wanted.size()] == 0)
                 out.push_back(chunk.start + i);
         }
     }

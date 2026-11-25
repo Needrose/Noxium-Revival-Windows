@@ -24,8 +24,7 @@ static bool loaderFeet(uptr loader, uptr& out) {
         x86::Insn in;
         if (!decode(buf, sizeof(buf), off, in))
             return false;
-        if (in.isRet || in.isCall || in.isJmp || in.isConditional || in.isTrap ||
-            (!in.twoByte && in.opcode == 0xff))
+        if (in.isRet || in.isCall || in.isJmp || in.isConditional || in.isTrap || (!in.twoByte && in.opcode == 0xff))
             return false;
 
         if (in.mem && !in.rip && !in.sib && in.base == x86::REG_RDI) {
@@ -57,8 +56,7 @@ static bool loaderFeet(uptr loader, uptr& out) {
             out = disp;
             return true;
         }
-        if (in.isCall || in.isJmp || in.isConditional || in.isTrap ||
-            (!in.twoByte && in.opcode == 0xff))
+        if (in.isCall || in.isJmp || in.isConditional || in.isTrap || (!in.twoByte && in.opcode == 0xff))
             return false;
         off += in.length;
     }

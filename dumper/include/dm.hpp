@@ -301,8 +301,7 @@ struct Segment {
     std::string name;
 };
 
-bool commands(const uint8_t* cmds, size_t size, uint32_t ncmds,
-    std::vector<Segment>& out, uptr& preferred);
+bool commands(const uint8_t* cmds, size_t size, uint32_t ncmds, std::vector<Segment>& out, uptr& preferred);
 
 struct Insn {
     size_t length = 0;

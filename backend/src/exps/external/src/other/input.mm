@@ -16,6 +16,9 @@ static std::array<std::atomic<pid_t>, 160> presses{};
 static std::atomic<uint64_t> change = 0;
 
 static CGEventRef keyEvent(CGEventTapProxy, CGEventType type, CGEventRef event, void*) {
+    if (CGEventGetIntegerValueField(event, kCGEventSourceUserData) == clickEvent)
+        return event;
+
     if (type == kCGEventKeyDown) {
         if (CGEventGetIntegerValueField(event, kCGKeyboardEventAutorepeat))
             return event;
@@ -210,6 +213,14 @@ bool focused() {
         return front();
 
     return client->input.load(std::memory_order_relaxed) && client->inputId == change.load();
+}
+
+bool flyFocused() {
+    auto* client = api::current();
+    if (client && client->inputId != change.load())
+        update();
+
+    return focused();
 }
 
 }

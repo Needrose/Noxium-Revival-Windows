@@ -14,8 +14,7 @@ std::optional<uptr> loaded(uptr base) {
 
         std::array<uint8_t, 7> bytes{};
         Insn lea;
-        if (!memory::read(ref.address - bytes.size(), bytes.data(), bytes.size()) ||
-            !decode(bytes.data(), bytes.size(), lea) || !lea.rip || lea.reg != REG_RSI || lea.length != bytes.size())
+        if (!memory::read(ref.address - bytes.size(), bytes.data(), bytes.size()) || !decode(bytes.data(), bytes.size(), lea) || !lea.rip || lea.reg != REG_RSI || lea.length != bytes.size())
             continue;
 
         auto getter = ref.address + lea.disp;
@@ -27,8 +26,7 @@ std::optional<uptr> loaded(uptr base) {
             Insn in;
             if (!decode(code.data() + at, code.size() - at, in) || !in.length)
                 break;
-            if (!in.twoByte && in.opcode == 0x8a && in.mem && in.base == REG_RDI && in.reg == 0 &&
-                in.disp > 0 && in.disp < 0x1000 && memory::read<uint8_t>(base + in.disp) == 1)
+            if (!in.twoByte && in.opcode == 0x8a && in.mem && in.base == REG_RDI && in.reg == 0 && in.disp > 0 && in.disp < 0x1000 && memory::read<uint8_t>(base + in.disp) == 1)
                 found.insert(in.disp);
             if (in.isRet || in.isCall || in.isJmp)
                 break;

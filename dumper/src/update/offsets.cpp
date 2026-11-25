@@ -50,8 +50,7 @@ static std::map<std::string, std::string> names(const std::filesystem::path& pat
     return out;
 }
 
-static std::string entries(const std::filesystem::path& current, const std::filesystem::path& other,
-    const std::filesystem::path& header) {
+static std::string entries(const std::filesystem::path& current, const std::filesystem::path& other, const std::filesystem::path& header) {
     auto offsets = names(current);
     auto paired = names(other);
 

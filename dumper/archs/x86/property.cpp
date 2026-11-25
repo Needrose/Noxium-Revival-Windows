@@ -40,8 +40,7 @@ static bool jump(uptr fn, const uint8_t* buf, size_t size, uptr& target, int64_t
         if (!x86::decode(buf + at, size - at, in))
             return false;
 
-        if (!in.twoByte && (in.opcode == 0x81 || in.opcode == 0x83) &&
-            in.rexW && in.mod == 3 && in.modrmRm == x86::REG_RDI) {
+        if (!in.twoByte && (in.opcode == 0x81 || in.opcode == 0x83) && in.rexW && in.mod == 3 && in.modrmRm == x86::REG_RDI) {
             int64_t imm = (in.opcode == 0x83)
                 ? static_cast<int64_t>(static_cast<int8_t>(in.imm))
                 : static_cast<int64_t>(static_cast<int32_t>(in.imm));
@@ -252,8 +251,7 @@ static bool base(const std::string& owner, int64_t& out) {
 
     uptr info = 0;
     int64_t derived = 0;
-    if (!rtti(owner, info) || !offset(info, owner, derived, 0) ||
-        derived < 0 || derived >= 0x8000)
+    if (!rtti(owner, info) || !offset(info, owner, derived, 0) || derived < 0 || derived >= 0x8000)
         dump::couldntFind();
 
     out = derived;

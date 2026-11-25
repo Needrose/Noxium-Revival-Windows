@@ -12,8 +12,7 @@ bool plsValid(uptr object, const Layout& layout) {
     uptr entries = 0;
     uint32_t mask = 0;
 
-    if (!memory::read(map + layout.entries, &entries, sizeof(entries)) || !memory::valid(entries) ||
-        !memory::read(map + layout.mask, &mask, sizeof(mask)) || !mask || mask > 0xffff || (mask & (mask + 1)))
+    if (!memory::read(map + layout.entries, &entries, sizeof(entries)) || !memory::valid(entries) || !memory::read(map + layout.mask, &mask, sizeof(mask)) || !mask || mask > 0xffff || (mask & (mask + 1)))
         return false;
 
     std::set<std::string> names;

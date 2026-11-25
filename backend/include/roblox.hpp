@@ -35,6 +35,14 @@ uptr humanoid(uptr character);
 
 }
 
+namespace datamodel {
+
+using uptr = uintptr_t;
+
+uint64_t gameId(uptr game);
+
+}
+
 namespace visual { struct Vec3; }
 
 namespace localplayer {

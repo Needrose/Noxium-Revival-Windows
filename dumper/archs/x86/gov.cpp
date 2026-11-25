@@ -115,8 +115,7 @@ void scan() {
     });
     bool unique = !chains.empty();
     for (const auto& c : chains) {
-        if (c.fake != chains.front().fake || c.game != chains.front().game ||
-            c.offset != chains.front().offset)
+        if (c.fake != chains.front().fake || c.game != chains.front().game || c.offset != chains.front().offset)
             unique = false;
     }
 

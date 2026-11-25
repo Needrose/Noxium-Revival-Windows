@@ -4,8 +4,7 @@
 
 namespace x86 {
 
-bool commands(const uint8_t* cmds, size_t size, uint32_t ncmds,
-    std::vector<Segment>& out, uptr& preferred) {
+bool commands(const uint8_t* cmds, size_t size, uint32_t ncmds, std::vector<Segment>& out, uptr& preferred) {
     out.clear();
     preferred = 0;
 
@@ -32,8 +31,7 @@ bool commands(const uint8_t* cmds, size_t size, uint32_t ncmds,
             segment_command_64 seg;
             std::memcpy(&seg, cmds + at, sizeof(seg));
 
-            if (seg.nsects > (cmd.cmdsize - sizeof(seg)) / sizeof(section_64) ||
-                seg.vmsize > UINTPTR_MAX - seg.vmaddr)
+            if (seg.nsects > (cmd.cmdsize - sizeof(seg)) / sizeof(section_64) || seg.vmsize > UINTPTR_MAX - seg.vmaddr)
                 return false;
 
             auto name = std::string(seg.segname, strnlen(seg.segname, sizeof(seg.segname)));

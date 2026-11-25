@@ -180,8 +180,7 @@ static bool propertyName(uptr fn, const Layout& layout, uptr& name) {
             continue;
 
         auto entry = words[i + 3];
-        if ((entry & 0xffe0fc00) != 0xf8606800 || ((entry >> 5) & 31) != entriesReg ||
-            ((entry >> 16) & 31) != (scale & 31))
+        if ((entry & 0xffe0fc00) != 0xf8606800 || ((entry >> 5) & 31) != entriesReg || ((entry >> 16) & 31) != (scale & 31))
             continue;
 
         uint8_t nameReg, propReg;
@@ -236,8 +235,7 @@ static std::vector<uptr> references() {
 
                 for (size_t j = i + 1; j < std::min(words.size(), i + 5); ++j) {
                     auto add = words[j];
-                    if ((add & 0xffc003e0) == (0x91000000 | ((op & 31) << 5)) &&
-                        strings.contains(page + ((add >> 10) & 0xfff)))
+                    if ((add & 0xffc003e0) == (0x91000000 | ((op & 31) << 5)) && strings.contains(page + ((add >> 10) & 0xfff)))
                         refs.push_back(pc);
                 }
             }
@@ -283,10 +281,7 @@ void scan() {
                 uptr mapLookup = 0;
                 uptr hashLookup = 0;
 
-                if (lookup(fn, layout, mapLookup) && mapLayout(mapLookup, layout, hashLookup) &&
-                    propertyName(hashLookup, layout, layout.name) && plsValid(dump::game, layout) &&
-                    plsValid(instance::findFirstChild(dump::game, "Workspace"), layout) &&
-                    std::find(found.begin(), found.end(), layout) == found.end())
+                if (lookup(fn, layout, mapLookup) && mapLayout(mapLookup, layout, hashLookup) && propertyName(hashLookup, layout, layout.name) && plsValid(dump::game, layout) && plsValid(instance::findFirstChild(dump::game, "Workspace"), layout) && std::find(found.begin(), found.end(), layout) == found.end())
                     found.push_back(layout);
 
                 break;

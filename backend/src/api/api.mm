@@ -107,8 +107,7 @@ bool Client::attach(const Process& value) {
 
     proc_bsdinfo info{};
 
-    if (proc_pidinfo(value.pid, PROC_PIDTBSDINFO, 0, &info, sizeof(info)) != sizeof(info) ||
-        info.pbi_start_tvsec != value.sec || info.pbi_start_tvusec != value.usec)
+    if (proc_pidinfo(value.pid, PROC_PIDTBSDINFO, 0, &info, sizeof(info)) != sizeof(info) || info.pbi_start_tvsec != value.sec || info.pbi_start_tvusec != value.usec)
         return false;
 
     clear();
@@ -132,6 +131,7 @@ void Client::detach() {
 void Client::clear() {
     flying = false;
     moved = false;
+    silentTarget = 0;
     click = false;
     input = false;
     inputId = UINT64_MAX;
@@ -292,6 +292,8 @@ int Core::run() {
                         client->fly.join();
                     if (client->freecam.joinable())
                         client->freecam.join();
+                    if (client->aim.joinable())
+                        client->aim.join();
                 }
 
                 [NSApp terminate:nil];

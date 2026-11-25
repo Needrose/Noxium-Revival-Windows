@@ -114,8 +114,10 @@ namespace api {
 struct Client {
     std::thread fly;
     std::thread freecam;
+    std::thread aim;
     std::atomic_bool flying = false;
     std::atomic_bool moved = false;
+    std::atomic<uintptr_t> silentTarget{0};
     bool click = false;
     tasks::State calls;
     esp::Frames frames;

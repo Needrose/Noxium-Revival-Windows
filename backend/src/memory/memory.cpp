@@ -237,8 +237,7 @@ static uptr scanImage(task_t t, cpu_type_t& cpu) {
             kern_return_t r = mach_vm_read_overwrite(
                 t, addr, sizeof(header),
                 reinterpret_cast<mach_vm_address_t>(&header), &got);
-            if (r == KERN_SUCCESS && got == sizeof(header) &&
-                header.magic == MH_MAGIC_64 && header.filetype == MH_EXECUTE) {
+            if (r == KERN_SUCCESS && got == sizeof(header) && header.magic == MH_MAGIC_64 && header.filetype == MH_EXECUTE) {
                 cpu = header.cputype;
                 return addr;
             }

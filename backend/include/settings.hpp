@@ -28,8 +28,10 @@ struct Values {
         std::vector<int> trigger;
         std::string mode{};
         std::string part{};
+        std::string closestTo{};
         bool teamcheck{};
         bool alivecheck{};
+        bool wallcheck{};
         bool humanoids{};
     } aimbot;
 
@@ -99,6 +101,14 @@ struct Values {
         std::vector<int> toggle;
         std::vector<int> trigger;
     } clicktp;
+
+    struct {
+        bool enabled{};
+        float size{};
+        bool humanoids{};
+        bool allowLocalplayer{};
+        bool allowLocalplayerTeam{};
+    } hitboxexpander;
 
     struct {
         bool enabled{};

@@ -5,6 +5,7 @@
 #include <string>
 #include <cstdint>
 #include <cstddef>
+#include <vector>
 
 namespace memory {
 
@@ -16,6 +17,25 @@ struct Target {
     uptr image = 0;
     cpu_type_t arch = 0;
 };
+
+struct Hook {
+    task_t task = MACH_PORT_NULL;
+    uptr block = 0;
+    uptr slot = 0;
+    uptr original = 0;
+    bool x86 = false;
+};
+
+namespace hooks {
+
+inline constexpr size_t page = 16384;
+inline constexpr size_t size = page * 2;
+
+bool install(Hook& hook, uptr slot, uptr original, std::vector<uint8_t> code, uint64_t marker, const void* data, size_t length);
+bool write(const Hook& hook, uptr address, const void* data, size_t length);
+bool remove(Hook& hook, size_t active);
+
+}
 
 void use(Target* target);
 bool isX86();

@@ -46,8 +46,7 @@ static bool equal(const x86::Insn& in) {
 }
 
 static bool shl(const x86::Insn& in, unsigned& shift, uint8_t& reg) {
-    if (in.twoByte || in.opcode != 0xc1 || !in.rexW || in.mod != 3 ||
-        (in.reg & 7) != 4 || in.imm < 3 || in.imm > 6)
+    if (in.twoByte || in.opcode != 0xc1 || !in.rexW || in.mod != 3 || (in.reg & 7) != 4 || in.imm < 3 || in.imm > 6)
         return false;
 
     shift = static_cast<unsigned>(in.imm);
@@ -61,9 +60,7 @@ static bool lookup(uptr fn, Layout& layout, uptr& mapFn) {
 
     for (size_t i = 0; i < insns.size(); ++i) {
         const auto& adjust = insns[i].in;
-        if (adjust.twoByte || !adjust.rexW ||
-            (adjust.opcode != 0x81 && adjust.opcode != 0x83) ||
-            adjust.mod != 3 || adjust.modrmRm != x86::REG_RDI || (adjust.reg & 7) != 0)
+        if (adjust.twoByte || !adjust.rexW || (adjust.opcode != 0x81 && adjust.opcode != 0x83) || adjust.mod != 3 || adjust.modrmRm != x86::REG_RDI || (adjust.reg & 7) != 0)
             continue;
 
         int64_t offset = adjust.opcode == 0x83 ? static_cast<int8_t>(adjust.imm)
@@ -79,9 +76,7 @@ static bool lookup(uptr fn, Layout& layout, uptr& mapFn) {
                 const auto& state = insns[k].in;
                 const auto& branch = insns[k + 1];
 
-                if (state.twoByte || state.opcode != 0x83 || (state.reg & 7) != 7 ||
-                    state.rexW || state.operand16 || !operand(state) || state.base != 0 ||
-                    state.imm != 0 || !equal(branch.in))
+                if (state.twoByte || state.opcode != 0x83 || (state.reg & 7) != 7 || state.rexW || state.operand16 || !operand(state) || state.base != 0 || state.imm != 0 || !equal(branch.in))
                     continue;
 
                 auto target = branch.address + branch.in.relTarget;
@@ -89,9 +84,7 @@ static bool lookup(uptr fn, Layout& layout, uptr& mapFn) {
                     return in.address == target;
                 });
 
-                if (entry == insns.end() || entry->in.twoByte || entry->in.opcode != 0x8b ||
-                    !entry->in.rexW || !operand(entry->in) || entry->in.reg != 0 ||
-                    entry->in.base != 0 || entry->in.disp != 0)
+                if (entry == insns.end() || entry->in.twoByte || entry->in.opcode != 0x8b || !entry->in.rexW || !operand(entry->in) || entry->in.reg != 0 || entry->in.base != 0 || entry->in.disp != 0)
                     continue;
 
                 layout.propertyMap = static_cast<uptr>(offset);
@@ -116,11 +109,7 @@ static bool map(uptr fn, Layout& layout, uptr& hashFn) {
         unsigned shift;
         uint8_t reg;
 
-        if (mask.twoByte || mask.opcode != 0x8b || mask.rexW || mask.operand16 || !operand(mask) ||
-            bucket.twoByte || bucket.opcode != 0x23 || bucket.rexW || !bucket.mem || !bucket.sib ||
-            bucket.reg != mask.reg || !shl(insns[i + 2].in, shift, reg) || reg != mask.reg ||
-            entries.twoByte || entries.opcode != 0x03 || !entries.rexW || !operand(entries) ||
-            entries.reg != reg || entries.base != mask.base)
+        if (mask.twoByte || mask.opcode != 0x8b || mask.rexW || mask.operand16 || !operand(mask) || bucket.twoByte || bucket.opcode != 0x23 || bucket.rexW || !bucket.mem || !bucket.sib || bucket.reg != mask.reg || !shl(insns[i + 2].in, shift, reg) || reg != mask.reg || entries.twoByte || entries.opcode != 0x03 || !entries.rexW || !operand(entries) || entries.reg != reg || entries.base != mask.base)
             continue;
 
         layout.entries = static_cast<uptr>(entries.disp);
@@ -149,11 +138,7 @@ static bool name(uptr fn, const Layout& layout, uptr& name) {
         const auto& arg = insns[i + 2].in;
         const auto& call = insns[i + 3];
 
-        if (!shl(insns[i].in, shift, reg) || (uptr(1) << shift) != layout.entrySize ||
-            entries.twoByte || entries.opcode != 0x03 || !entries.rexW || !operand(entries) ||
-            entries.reg != reg || entries.disp != static_cast<int64_t>(layout.entries) ||
-            arg.twoByte || arg.opcode != 0x89 || !arg.rexW || arg.mod != 3 ||
-            arg.reg != reg || arg.modrmRm != x86::REG_RSI || !call.in.isCall)
+        if (!shl(insns[i].in, shift, reg) || (uptr(1) << shift) != layout.entrySize || entries.twoByte || entries.opcode != 0x03 || !entries.rexW || !operand(entries) || entries.reg != reg || entries.disp != static_cast<int64_t>(layout.entries) || arg.twoByte || arg.opcode != 0x89 || !arg.rexW || arg.mod != 3 || arg.reg != reg || arg.modrmRm != x86::REG_RSI || !call.in.isCall)
             continue;
 
         auto helper = code(call.address + call.in.relTarget, 0x100);
@@ -161,9 +146,7 @@ static bool name(uptr fn, const Layout& layout, uptr& name) {
             const auto& prop = helper[j].in;
             const auto& field = helper[j + 1].in;
 
-            if (!prop.twoByte && prop.opcode == 0x8b && prop.rexW && operand(prop) &&
-                prop.base == x86::REG_RSI && prop.disp == 0 && !field.twoByte && field.opcode == 0x8b &&
-                field.rexW && operand(field) && field.base == prop.reg && field.disp < 0x100) {
+            if (!prop.twoByte && prop.opcode == 0x8b && prop.rexW && operand(prop) && prop.base == x86::REG_RSI && prop.disp == 0 && !field.twoByte && field.opcode == 0x8b && field.rexW && operand(field) && field.base == prop.reg && field.disp < 0x100) {
                 name = static_cast<uptr>(field.disp);
 
                 return true;
@@ -177,8 +160,7 @@ static bool name(uptr fn, const Layout& layout, uptr& name) {
 static bool returned(const uint8_t* bytes, size_t size, size_t at, size_t flag) {
     for (size_t i = at; i < flag;) {
         x86::Insn in;
-        if (!x86::decode(bytes + i, size - i, in) || i + in.length > flag ||
-            in.isCall || in.isJmp || in.isRet || in.isTrap || (!in.isConditional && x86::writes(in, 0)))
+        if (!x86::decode(bytes + i, size - i, in) || i + in.length > flag || in.isCall || in.isJmp || in.isRet || in.isTrap || (!in.isConditional && x86::writes(in, 0)))
             return false;
 
         i += in.length;
@@ -201,9 +183,7 @@ void scan() {
 
             for (size_t i = 0; i < bytes.size(); ++i) {
                 x86::Insn flag;
-                if (!x86::decode(bytes.data() + i, bytes.size() - i, flag) || flag.twoByte ||
-                    flag.opcode != 0xf6 || (flag.reg & 7) != 0 || !operand(flag) || flag.base != 0 ||
-                    flag.disp > 0x1000 || !flag.imm || (flag.imm & (flag.imm - 1)))
+                if (!x86::decode(bytes.data() + i, bytes.size() - i, flag) || flag.twoByte || flag.opcode != 0xf6 || (flag.reg & 7) != 0 || !operand(flag) || flag.base != 0 || flag.disp > 0x1000 || !flag.imm || (flag.imm & (flag.imm - 1)))
                     continue;
 
                 auto branchAt = i + flag.length;
@@ -218,8 +198,7 @@ void scan() {
                 for (size_t j = i; j > 0 && i - j < 0x30; --j) {
                     auto at = j - 1;
                     x86::Insn call;
-                    if (bytes[at] != 0xe8 || !x86::decode(bytes.data() + at, bytes.size() - at, call) || !call.isCall ||
-                        at + call.length > i || !returned(bytes.data(), bytes.size(), at + call.length, i))
+                    if (bytes[at] != 0xe8 || !x86::decode(bytes.data() + at, bytes.size() - at, call) || !call.isCall || at + call.length > i || !returned(bytes.data(), bytes.size(), at + call.length, i))
                         continue;
 
                     Layout layout;
@@ -228,10 +207,7 @@ void scan() {
                     uptr mapFn = 0;
                     uptr hashFn = 0;
 
-                    if (lookup(start + at + call.relTarget, layout, mapFn) && map(mapFn, layout, hashFn) &&
-                        name(hashFn, layout, layout.name) && plsValid(dump::game, layout) &&
-                        plsValid(instance::findFirstChild(dump::game, "Workspace"), layout) &&
-                        std::find(found.begin(), found.end(), layout) == found.end())
+                    if (lookup(start + at + call.relTarget, layout, mapFn) && map(mapFn, layout, hashFn) && name(hashFn, layout, layout.name) && plsValid(dump::game, layout) && plsValid(instance::findFirstChild(dump::game, "Workspace"), layout) && std::find(found.begin(), found.end(), layout) == found.end())
                         found.push_back(layout);
                 }
             }

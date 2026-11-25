@@ -7,6 +7,7 @@ namespace arm64 {
 void raycast() {
     std::vector<Raycast> casts;
     std::vector<Raycast> ignores;
+    std::vector<Raycast> whitelist;
     auto base = memory::base();
     memory::cache(true);
 
@@ -34,7 +35,7 @@ void raycast() {
                 auto method = memory::rawString(name);
                 if (method.empty())
                     method = memory::readString(name);
-                if (method != "Raycast" && method != "FindPartOnRayWithIgnoreList")
+                if (method != "Raycast" && method != "FindPartOnRayWithIgnoreList" && method != "FindPartOnRayWithWhitelist")
                     continue;
 
                 for (uptr off = 0x40; off < 0xb0; off += 8) {
@@ -47,8 +48,10 @@ void raycast() {
 
                         if (method == "Raycast")
                             casts.push_back({desc - base, off, function - base});
-                        else
+                        else if (method == "FindPartOnRayWithIgnoreList")
                             ignores.push_back({desc - base, off, function - base});
+                        else
+                            whitelist.push_back({desc - base, off, function - base});
                     }
                 }
             }
@@ -59,13 +62,18 @@ void raycast() {
     if (casts.size() != 1)
         dump::couldntFind();
 
+    std::erase_if(whitelist, [&](const auto& value) { return value.offset != casts[0].offset; });
+    if (whitelist.size() != 1)
+        dump::couldntFind();
+
     dump::add("WorldRoot::RaycastBoundDesc", casts[0].desc);
-    dump::add("WorldRoot::RaycastBoundFn", casts[0].offset);
+    dump::add("WorldRoot::FunctionPointerOffset", casts[0].offset);
     dump::add("WorldRoot::RaycastFn", casts[0].function);
+    dump::add("WorldRoot::FindPartOnRayWithWhitelistBoundDesc", whitelist[0].desc);
+    dump::add("WorldRoot::FindPartOnRayWithWhitelistFn", whitelist[0].function);
 
     if (ignores.size() == 1) {
         dump::add("WorldRoot::FindPartOnRayWithIgnoreListBoundDesc", ignores[0].desc);
-        dump::add("WorldRoot::FindPartOnRayWithIgnoreListBoundFn", ignores[0].offset);
         dump::add("WorldRoot::FindPartOnRayWithIgnoreListFn", ignores[0].function);
     }
 }

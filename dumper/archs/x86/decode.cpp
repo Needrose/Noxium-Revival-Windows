@@ -413,11 +413,9 @@ bool writes(const Insn& in, uint8_t reg) {
     if (in.twoByte) {
         if (in.opcode == 0x1e || in.opcode == 0x1f)
             return false;
-        if (in.opcode == 0xb6 || in.opcode == 0xb7 || in.opcode == 0xbe || in.opcode == 0xbf ||
-            in.opcode == 0xaf || (in.opcode >= 0x40 && in.opcode <= 0x4f))
+        if (in.opcode == 0xb6 || in.opcode == 0xb7 || in.opcode == 0xbe || in.opcode == 0xbf || in.opcode == 0xaf || (in.opcode >= 0x40 && in.opcode <= 0x4f))
             return in.reg == reg;
-        if (in.opcode == 0x10 || in.opcode == 0x11 || in.opcode == 0x28 || in.opcode == 0x29 ||
-            in.opcode == 0x6e)
+        if (in.opcode == 0x10 || in.opcode == 0x11 || in.opcode == 0x28 || in.opcode == 0x29 || in.opcode == 0x6e)
             return false;
         return true;
     }
@@ -478,21 +476,18 @@ Accessor accessor(const uint8_t* buf, size_t size, const Context* context) {
         if (in.isCall || in.isJmp || in.isTrap || (!in.twoByte && in.opcode == 0xff))
             return r;
 
-        if (in.mem && !in.rip && !in.sib &&
-            (in.base == REG_RDI || in.base == REG_RSI) && fieldLoad(in)) {
+        if (in.mem && !in.rip && !in.sib && (in.base == REG_RDI || in.base == REG_RSI) && fieldLoad(in)) {
             if (r.step == Step::None) {
                 r.step = Step::Field;
                 r.disp = in.disp;
                 r.thisReg = in.base;
             }
             if (context) {
-                if (in.base != REG_RDI || in.twoByte || in.opcode != 0x8b ||
-                    in.reg == REG_RDI || in.reg == REG_RSI)
+                if (in.base != REG_RDI || in.twoByte || in.opcode != 0x8b || in.reg == REG_RDI || in.reg == REG_RSI)
                     return r;
                 auto offset = context->thisOffset + r.adjRdi + in.disp;
                 size_t width = in.rexW ? 8 : (in.operand16 ? 2 : 4);
-                if (offset < 0 || static_cast<uint64_t>(offset) > context->size ||
-                    width > context->size - static_cast<size_t>(offset))
+                if (offset < 0 || static_cast<uint64_t>(offset) > context->size || width > context->size - static_cast<size_t>(offset))
                     return r;
                 uint64_t value = 0;
                 std::memcpy(&value, context->object + offset, width);
@@ -530,12 +525,10 @@ Accessor accessor(const uint8_t* buf, size_t size, const Context* context) {
         }
 
         if (context) {
-            if (!in.twoByte && (in.opcode == 0x81 || in.opcode == 0x83) &&
-                (in.reg & 7) == 7 && in.mem && !in.rip && !in.sib && in.base == REG_RDI) {
+            if (!in.twoByte && (in.opcode == 0x81 || in.opcode == 0x83) && (in.reg & 7) == 7 && in.mem && !in.rip && !in.sib && in.base == REG_RDI) {
                 auto offset = context->thisOffset + r.adjRdi + in.disp;
                 size_t width = in.rexW ? 8 : (in.operand16 ? 2 : 4);
-                if (offset < 0 || static_cast<uint64_t>(offset) > context->size ||
-                    width > context->size - static_cast<size_t>(offset))
+                if (offset < 0 || static_cast<uint64_t>(offset) > context->size || width > context->size - static_cast<size_t>(offset))
                     return r;
                 uint64_t value = 0;
                 std::memcpy(&value, context->object + offset, width);
@@ -567,8 +560,7 @@ Accessor accessor(const uint8_t* buf, size_t size, const Context* context) {
             }
         }
 
-        if (!in.twoByte && (in.opcode == 0x81 || in.opcode == 0x83) &&
-            in.rexW && in.mod == 3 && (in.modrmRm == REG_RDI || in.modrmRm == REG_RSI)) {
+        if (!in.twoByte && (in.opcode == 0x81 || in.opcode == 0x83) && in.rexW && in.mod == 3 && (in.modrmRm == REG_RDI || in.modrmRm == REG_RSI)) {
             int64_t imm = (in.opcode == 0x83)
                 ? static_cast<int64_t>(static_cast<int8_t>(in.imm))
                 : static_cast<int64_t>(static_cast<int32_t>(in.imm));

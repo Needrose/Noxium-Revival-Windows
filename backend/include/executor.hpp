@@ -64,6 +64,12 @@ void rst(const Saved& saved);
 
 namespace http {
 
+struct Buffer {
+    std::string body;
+    std::map<std::string, std::string> headers;
+    std::string statusMessage;
+};
+
 struct Request {
     std::string method = "GET";
     std::string url;
@@ -85,8 +91,7 @@ bool focused(pid_t pid);
 Response workspace(const Request& req);
 std::string customasset(const std::string& data, const std::string& ext, const std::string& path);
 Response request(const Request& req);
-Response request(const std::string& method, const std::string& url,
-    const std::map<std::string, std::string>& headers, const std::string& body);
+Response request(const std::string& method, const std::string& url, const std::map<std::string, std::string>& headers, const std::string& body);
 
 }
 

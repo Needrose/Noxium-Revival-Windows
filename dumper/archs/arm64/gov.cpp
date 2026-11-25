@@ -101,8 +101,7 @@ void scan() {
         dump::couldntFind();
 
     for (const auto& chain : chains) {
-        if (chain.fake != chains.front().fake || chain.game != chains.front().game ||
-            chain.offset != chains.front().offset)
+        if (chain.fake != chains.front().fake || chain.game != chains.front().game || chain.offset != chains.front().offset)
             dump::couldntFind();
     }
 

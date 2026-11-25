@@ -4,6 +4,7 @@
 #include "config.hpp"
 #include "roblox.hpp"
 #include "features.hpp"
+#include "games.hpp"
 #include "api.hpp"
 #include "executor.hpp"
 

@@ -229,8 +229,10 @@ void Data::read() {
     aimbot.trigger = binding("aimbot", "trigger");
     aimbot.mode = text("aimbot", "mode");
     aimbot.part = text("aimbot", "part");
+    aimbot.closestTo = text("aimbot", "closest_to");
     aimbot.teamcheck = boolean("aimbot", "teamcheck");
     aimbot.alivecheck = boolean("aimbot", "alivecheck");
+    aimbot.wallcheck = boolean("aimbot", "wallcheck");
     aimbot.humanoids = boolean("aimbot", "humanoids");
 
     fovcircle.enabled = boolean("fovcircle", "enabled");
@@ -284,6 +286,12 @@ void Data::read() {
     clicktp.enabled = boolean("clicktp", "enabled");
     clicktp.toggle = binding("clicktp", "toggle");
     clicktp.trigger = binding("clicktp", "trigger");
+
+    hitboxexpander.enabled = boolean("hitboxexpander", "enabled");
+    hitboxexpander.size = number("hitboxexpander", "size");
+    hitboxexpander.humanoids = boolean("hitboxexpander", "humanoids");
+    hitboxexpander.allowLocalplayer = boolean("hitboxexpander", "allow_localplayer");
+    hitboxexpander.allowLocalplayerTeam = boolean("hitboxexpander", "allow_localplayer_team");
 
     gravity.enabled = boolean("gravity", "enabled");
     gravity.value = number("gravity", "value");
@@ -346,7 +354,8 @@ bool readSettings(const Data& data, const std::string& group, std::string& json)
 
 bool readSettings(const Data& data, std::string& json) {
     @autoreleasepool {
-        NSData* bytes = [NSJSONSerialization dataWithJSONObject:object(data) options:NSJSONWritingPrettyPrinted | NSJSONWritingSortedKeys error:nil];
+        NSData* bytes = [NSJSONSerialization dataWithJSONObject:object(data)
+            options:NSJSONWritingPrettyPrinted | NSJSONWritingSortedKeys error:nil];
         if (!bytes)
             return false;
         json.assign(static_cast<const char*>(bytes.bytes), bytes.length);
@@ -385,13 +394,20 @@ bool updateSettings(Data& data, const std::string& group, const std::string& jso
                     valid = valid && std::abs(n) <= std::numeric_limits<float>::max();
                     after = @(n);
                 } else {
-                    valid = valid && n == std::trunc(n) && n >= std::numeric_limits<int>::min() && n <= std::numeric_limits<int>::max();
+                    valid = valid && n == std::trunc(n) &&
+                        n >= std::numeric_limits<int>::min() &&
+                        n <= std::numeric_limits<int>::max();
                     if (valid) after = @(static_cast<int>(n));
                 }
             } else if ([before isKindOfClass:[NSString class]]) {
                 valid = [after isKindOfClass:[NSString class]];
                 if (valid && group == "aimbot" && [key isEqualToString:@"mode"])
-                    valid = [after isEqualToString:@"Camera"] || [after isEqualToString:@"Mouse"];
+                    valid = [after isEqualToString:@"Camera"] ||
+                        [after isEqualToString:@"Mouse"] ||
+                        [after isEqualToString:@"Silent"] ||
+                        [after isEqualToString:@"SilentGrab"];
+                if (valid && group == "aimbot" && [key isEqualToString:@"closest_to"])
+                    valid = [after isEqualToString:@"Player"] || [after isEqualToString:@"Mouse"];
                 Range bounds;
                 if (valid && rangeValue([before UTF8String], bounds))
                     valid = rangeValue([after UTF8String], bounds);

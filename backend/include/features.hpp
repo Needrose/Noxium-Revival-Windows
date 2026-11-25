@@ -15,6 +15,8 @@ void start();
 
 namespace input {
 
+inline constexpr int64_t clickEvent = 0x4e6f78;
+
 bool key(int code);
 bool key(const std::vector<int>& codes);
 bool held(int code);
@@ -24,6 +26,7 @@ bool button(const std::vector<int>& codes);
 bool pressed(int code);
 pid_t take(int code);
 bool focused();
+bool flyFocused();
 void update();
 bool position(const visual::State& state, visual::Vec2& point);
 bool move(const visual::State& state, const visual::Vec2& point);
@@ -34,6 +37,18 @@ namespace clicktp {
 
 bool set();
 void run();
+
+}
+
+namespace hitboxexpander {
+
+struct Saved {
+    uintptr_t inst;
+    visual::Vec3 base;
+    visual::Vec3 applied;
+};
+
+int run(bool background = false);
 
 }
 
@@ -149,6 +164,15 @@ namespace freecam {
 
 using uptr = uintptr_t;
 
+struct Smooth {
+    visual::Vec3 pos{};
+    visual::Vec3 velocity{};
+
+    static void axis(float seconds, float goal, float& pos, float& velocity);
+    visual::Vec3 update(float seconds, visual::Vec3 goal);
+    void reset();
+};
+
 struct Saved {
     uptr player = 0;
     uptr humanoid = 0;
@@ -206,9 +230,35 @@ namespace aimbot {
 
 using uptr = uintptr_t;
 
-bool pick(uptr& target, const visual::State& state, const visual::Vec2& center, visual::Vec3& point);
+bool pick(uptr& target, const visual::State& state, const visual::Vec2& center, visual::Vec3& point, bool closest = false);
+float distance(const visual::Vec3& a, const visual::Vec3& b);
 bool cameraMode(uptr base, uptr& target);
 bool mouseMode(uptr base, uptr& target);
+bool silentMode(uptr base, uptr& target);
+bool silent();
+void silentPause();
+bool silentReset();
+bool codeArm(std::vector<uint8_t>& code);
+bool codeX86(std::vector<uint8_t>& code);
+
+struct Ray {
+    uptr fn = 0;
+    uint64_t active = 0;
+    uint32_t on = 0;
+    uint32_t seq = 0;
+    visual::Vec3 point{};
+    float pad = 0;
+    visual::Vec3 origin{};
+    float radius = 256;
+    uint64_t hits = 0;
+};
+
+struct Silent {
+    memory::Hook hook;
+    uint64_t epoch = 0;
+    uint32_t seq = 0;
+};
+
 int run(bool background = false);
 
 }
