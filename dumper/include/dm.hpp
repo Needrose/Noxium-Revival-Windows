@@ -48,6 +48,12 @@ T read(uptr addr) {
 
 }
 
+namespace text {
+
+std::vector<uintptr_t> strings(const std::string& wanted);
+
+}
+
 namespace arch {
 
 using uptr = uintptr_t;
@@ -88,6 +94,7 @@ std::string name(uptr inst);
 std::string className(uptr inst);
 std::vector<uptr> children(uptr inst);
 uptr findFirstChild(uptr inst, const std::string& wanted);
+uptr findFirstChildOfClass(const std::string& path);
 uptr walk(const std::string& path);
 uptr walk(uptr inst, const std::string& path);
 void scan();
@@ -129,7 +136,35 @@ uptr scan();
 
 }
 
+namespace friendservice {
+
+using uptr = uintptr_t;
+
+struct Node {
+    uptr prev;
+    uptr next;
+    int64_t userId;
+    int64_t otherId;
+    uint32_t status;
+};
+
+void scan();
+
+}
+
 namespace datamodel {
+
+void scan();
+
+}
+
+namespace renderview {
+
+void scan();
+
+}
+
+namespace taskscheduler {
 
 void scan();
 
@@ -149,6 +184,12 @@ void scan();
 
 }
 
+namespace lighting {
+
+void scan();
+
+}
+
 namespace userinputservice {
 
 using uptr = uintptr_t;
@@ -162,7 +203,11 @@ namespace services {
 using uptr = uintptr_t;
 
 uptr WorkspaceService();
+uptr LightingService();
 uptr PlayerService();
+uptr FriendService();
+uptr ReplicatedStorageService();
+uptr TeamsService();
 
 }
 
@@ -264,6 +309,7 @@ struct Vec3 {
 extern uptr game;
 extern uptr engine;
 extern uptr fake;
+extern uptr view;
 extern int width;
 extern int height;
 extern std::chrono::steady_clock::time_point started;
@@ -387,12 +433,14 @@ using uptr = uintptr_t;
 using Raycast = arch::Raycast;
 
 bool load(uptr image);
+std::vector<uptr> textReferences(uptr target, unsigned reg = 32, unsigned steps = 4, bool same = false);
 std::vector<uptr> fields(const std::string& name, const std::string& owner, uptr object);
 void log();
 void raycast();
 void tasks();
 std::optional<uptr> loaded(uptr base);
 uptr requireBypass();
+uptr friendCache();
 
 namespace gov {
 void scan();
@@ -415,6 +463,7 @@ void raycast();
 void tasks();
 std::optional<uptr> loaded(uptr base);
 uptr requireBypass();
+uptr friendCache();
 
 namespace gov {
 void scan();

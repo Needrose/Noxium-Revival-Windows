@@ -41,6 +41,16 @@ void start() {
     }).detach();
 }
 
+void update() {
+    humanoid::run(true);
+    workspace::run(true);
+    fullbright::run();
+    fov::run();
+    nofog::run();
+    unlockedcamerazoom::run();
+    spectate::run();
+}
+
 bool on(Name name) {
     const auto& settings = config::current();
     const std::array values{

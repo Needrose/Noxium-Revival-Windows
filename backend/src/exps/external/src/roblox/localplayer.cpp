@@ -4,6 +4,11 @@
 
 namespace localplayer {
 
+uptr camera() {
+    auto workspace = services::WorkspaceService();
+    return memory::valid(workspace) ? memory::read<uptr>(workspace + Offsets::Workspace::CurrentCamera) : 0;
+}
+
 Data get() {
     auto* client = api::current();
     auto& cache = client->player;
@@ -30,10 +35,7 @@ Data get() {
     if (!memory::valid(data.hrp) || instance::parent(data.hrp) != data.character)
         data.hrp = instance::findFirstChild(data.character, "HumanoidRootPart");
     data.primitive = memory::read<uptr>(data.hrp + Offsets::BasePart::Primitive);
-    auto workspace = services::WorkspaceService();
-    data.cam = cache.data.cam;
-    if (!memory::valid(data.cam) || instance::parent(data.cam) != workspace)
-        data.cam = instance::findFirstChildOfClass(workspace, "Camera");
+    data.cam = camera();
     data.gui = cache.data.gui;
     data.uis = cache.data.uis;
     if (!memory::valid(data.gui))
@@ -101,6 +103,20 @@ bool teleport(const Data& player, float height) {
     tasks::Frame frame;
 
     return tasks::hit(player, height, true, frame);
+}
+
+bool moveTo(const Data& player, const float* frame) {
+    if (!memory::valid(player.primitive))
+        return false;
+
+    for (int i = 0; i < 12; ++i) {
+        if (!std::isfinite(frame[i]))
+            return false;
+    }
+
+    return memory::write(player.primitive + Offsets::Primitive::CFrame, frame, 12 * sizeof(float)) &&
+        memory::write(player.primitive + Offsets::Primitive::AssemblyLinearVelocity, visual::Vec3{}) &&
+        memory::write(player.primitive + Offsets::Primitive::AssemblyAngularVelocity, visual::Vec3{});
 }
 
 }

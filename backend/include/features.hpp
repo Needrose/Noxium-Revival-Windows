@@ -10,6 +10,7 @@ enum class Name { Esp, Aimbot, Triggerbot, Fly, Freecam, Infjump, Noclip };
 
 bool on(Name name);
 void start();
+void update();
 
 }
 
@@ -37,6 +38,14 @@ namespace clicktp {
 
 bool set();
 void run();
+
+}
+
+namespace tptoplayer {
+
+enum class Result { Done, Missing, Unavailable, Failed };
+
+Result set(const std::string& username);
 
 }
 
@@ -214,6 +223,7 @@ int run(bool background = false);
 
 namespace workspace {
 
+uintptr_t lighting();
 int run(bool background = false);
 
 }
@@ -222,6 +232,45 @@ namespace gravity {
 
 float get();
 bool set(float value);
+void run();
+
+}
+
+namespace fullbright {
+
+void run();
+
+}
+
+namespace fov {
+
+void run();
+
+}
+
+namespace nofog {
+
+void run();
+
+}
+
+namespace unlockedcamerazoom {
+
+void run();
+
+}
+
+namespace spectate {
+
+struct Saved {
+    uintptr_t game = 0;
+    uintptr_t camera = 0;
+    uintptr_t subject = 0;
+    uintptr_t original = 0;
+    bool humanoid = false;
+    std::string username;
+};
+
 void run();
 
 }
@@ -272,8 +321,28 @@ int run(bool background = false);
 
 namespace checks {
 
+enum class FriendStatus : uint32_t {
+    LocalPlayer,
+    NotFriends,
+    Friends,
+    PendingFriendRequest,
+    IncomingFriendRequest
+};
+
+struct FriendNode {
+    uintptr_t prev;
+    uintptr_t next;
+    int64_t userId;
+    int64_t otherId;
+    uint32_t status;
+};
+
 bool alive(uintptr_t humanoid);
 bool sameTeam(uintptr_t player, uintptr_t local);
+FriendStatus friendStatus(uintptr_t player, uintptr_t local);
+bool friends(uintptr_t player, uintptr_t local);
+bool whitelisted(uintptr_t player, const std::vector<std::string>& list);
+bool skip(uintptr_t player, uintptr_t local, const std::vector<std::string>& list, bool friendcheck);
 
 }
 

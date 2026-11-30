@@ -67,6 +67,36 @@ uptr findFirstChild(uptr inst, const std::string& wanted) {
     return dump::one(found);
 }
 
+uptr findFirstChildOfClass(const std::string& path) {
+    uptr cur = dump::game;
+    size_t i = 0;
+
+    while (i < path.size()) {
+        auto dot = path.find('.', i);
+        auto step = path.substr(i, dot == std::string::npos ? std::string::npos : dot - i);
+
+        if (i != 0 || step != "game") {
+            auto parent = cur;
+            cur = 0;
+            for (auto child : children(parent)) {
+                if (className(child) == step) {
+                    cur = child;
+                    break;
+                }
+            }
+
+            if (!cur)
+                return 0;
+        }
+
+        if (dot == std::string::npos)
+            break;
+        i = dot + 1;
+    }
+
+    return cur;
+}
+
 // this starts at game so u can do shit like '("game.Workspace")'
 uptr walk(const std::string& path) {
     return walk(dump::game, path);
@@ -216,11 +246,6 @@ static void findStringLength() {
 }
 
 void scan() {
-    dump::add("Instance::NameContainer", layout.nameBase);
-    dump::add("Instance::Name", layout.name);
-    dump::add("Instance::ClassDescriptor", layout.descriptor);
-    dump::add("Instance::ClassName", layout.className);
-
     findStringFlag();
 
     std::vector<uptr> found;
@@ -238,7 +263,6 @@ void scan() {
     }
 
     layout.children = dump::one(found);
-    dump::add("Instance::ChildrenStart", layout.children);
 
     auto workspace = findFirstChild(dump::game, "Workspace");
     auto players = findFirstChild(dump::game, "Players");
@@ -247,16 +271,25 @@ void scan() {
         if (memory::read<uptr>(players + off) == dump::game)
             parents.push_back(off);
     }
-    dump::add("Instance::Parent", dump::one(parents));
+    auto parent = dump::one(parents);
 
     std::vector<uptr> self;
     for (uptr off = 0; off < 0x40; off += 8) {
         if (memory::read<uptr>(dump::game + off) == dump::game)
             self.push_back(off);
     }
-    dump::add("Instance::This", dump::one(self));
+    auto thisOffset = dump::one(self);
 
     findStringLength();
+
+    dump::add("Instance::NameContainer", layout.nameBase);
+    dump::add("Instance::Name", layout.name);
+    dump::add("Instance::ClassDescriptor", layout.descriptor);
+    dump::add("Instance::ClassName", layout.className);
+    dump::add("Instance::ChildrenStart", layout.children);
+    dump::add("Instance::ChildrenEnd", layout.children + sizeof(uptr));
+    dump::add("Instance::Parent", parent);
+    dump::add("Instance::This", thisOffset);
     dump::add("Misc::StringFlag", memory::stringFlag);
     dump::add("Misc::StringLength", memory::stringLength);
 }

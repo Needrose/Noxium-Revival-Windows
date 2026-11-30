@@ -97,6 +97,8 @@ bool pick(uptr& target, const visual::State& state, const visual::Vec2& center, 
 
         if (locked && player != target)
             continue;
+        if (checks::skip(player, localplayer.player, config::current().whitelist.aimbot, config::current().aimbot.friendcheck))
+            continue;
 
         auto model = gov::character(player);
         if (config::current().aimbot.teamcheck && checks::sameTeam(player, localplayer.player))

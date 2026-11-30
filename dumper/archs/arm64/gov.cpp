@@ -109,11 +109,11 @@ void scan() {
     dump::game = chain.game;
     dump::fake = chain.fake;
     instance::layout = chain.layout;
+    memory::cache(false);
+
     dump::add("FakeDataModel::Pointer", chain.slot);
     dump::add("FakeDataModel::RealDataModel", chain.offset);
-
     dump::add("VisualEngine::Pointer", engines.front().slot);
-    memory::cache(false);
 }
 
 }

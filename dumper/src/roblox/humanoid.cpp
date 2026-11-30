@@ -73,19 +73,13 @@ static uptr walkspeedCheck(uptr humanoid, uptr walkspeed) {
     dump::couldntFind();
 }
 
-static uptr rootPart(uptr humanoid) {
+static uptr rootPart(uptr sitting, uptr root) {
     if (!arch::isX86())
         return dump::property("RootPart", "Humanoid");
 
-    auto players = services::PlayerService();
-    auto player = memory::read<uptr>(players + dump::get("Player::LocalPlayer"));
-    auto character = memory::read<uptr>(player + dump::get("Player::ModelInstance"));
-    if (!memory::valid(character) || instance::findFirstChild(character, "Humanoid") != humanoid)
-        dump::couldntFind();
-    auto root = instance::findFirstChild(character, "HumanoidRootPart");
     std::vector<uptr> found;
-    for (auto off : arch::fields("RootPart", "Humanoid", humanoid)) {
-        if (memory::read<uptr>(humanoid + off) == root)
+    for (auto off : arch::fields("RootPart", "Humanoid", sitting)) {
+        if (memory::read<uptr>(sitting + off) == root)
             found.push_back(off);
     }
     return dump::one(found);
@@ -102,6 +96,7 @@ void scan(uptr humanoid) {
 
     auto noob = instance::walk(workspace, "Noob.Humanoid");
     auto sitting = instance::walk(workspace, "SIT.Humanoid");
+    auto sittingRoot = instance::walk(workspace, "SIT.HumanoidRootPart");
     auto seat = instance::findFirstChild(workspace, "Seat");
 
     auto walkspeed = dump::property("WalkSpeed", "Humanoid");
@@ -121,7 +116,7 @@ void scan(uptr humanoid) {
     dump::add("Humanoid::MoveDirection", dump::vector(noob, {-0.6884002f, 0.43886614f, 0.5774962f}));
     dump::add("Humanoid::MoveToPart", dump::property("WalkToPart", "Humanoid"));
     dump::add("Humanoid::MoveToPoint", dump::property("WalkToPoint", "Humanoid"));
-    dump::add("Humanoid::RootPart", rootPart(humanoid));
+    dump::add("Humanoid::RootPart", rootPart(sitting, sittingRoot));
     dump::add("Humanoid::SeatPart", dump::pointer(sitting, seat));
     dump::add("Humanoid::TargetPoint", dump::property("TargetPoint", "Humanoid"));
     dump::add("Humanoid::Jump", jump(humanoid, r6, hum3, hum4, rigType, useJumpPower + 1));

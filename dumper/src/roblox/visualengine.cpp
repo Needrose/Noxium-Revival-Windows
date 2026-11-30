@@ -81,6 +81,7 @@ static std::array<float, 2> windowSize() {
 
 void scan() {
     auto window = windowSize();
+    auto renderView = dump::pointer(dump::engine, dump::view, 0x2000);
 
     std::vector<Pair> found;
     std::array<float, 0x2000 / sizeof(float)> data{};
@@ -139,10 +140,12 @@ void scan() {
         dump::couldntFind();
     }
 
-    dump::add("VisualEngine::Dimensions", stable.front().dimensions);
-    dump::add("VisualEngine::ViewMatrix", stable.front().matrix);
     screenWidth = stable.front().width;
     screenHeight = stable.front().height;
+
+    dump::add("VisualEngine::Dimensions", stable.front().dimensions);
+    dump::add("VisualEngine::RenderView", renderView);
+    dump::add("VisualEngine::ViewMatrix", stable.front().matrix);
 }
 
 }

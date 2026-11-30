@@ -71,7 +71,8 @@ static Primitive primitive(uptr pos, uptr size) {
 static uptr flags(const std::array<uptr, 6>& parts, uptr end, uint8_t& anchored, uint8_t& collide) {
     std::vector<Flags> found;
 
-    for (uptr off = 0x100; off < end; off++) {
+    auto start = end > 16 ? end - 16 : 0;
+    for (uptr off = start; off < end; off++) {
         std::array<uint8_t, 6> values{};
         bool valid = true;
         for (size_t i = 0; i < parts.size(); i++) {

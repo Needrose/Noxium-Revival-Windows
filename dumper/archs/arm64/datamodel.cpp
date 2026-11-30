@@ -1,6 +1,4 @@
 #include "dm.hpp"
-#include <algorithm>
-#include <cstring>
 #include <set>
 
 namespace arm64 {
@@ -19,49 +17,18 @@ static bool address(uptr at, unsigned reg, uptr& out) {
 }
 
 std::optional<uptr> loaded(uptr base) {
-    const std::string wanted = "IsLoaded";
-    std::vector<uptr> names;
-
-    for (const auto& seg : memory::segments) {
-        if (seg.name != "__TEXT")
-            continue;
-
-        for (size_t at = 0; at < seg.size; at += 0x10000) {
-            auto size = std::min<size_t>(0x10000 + wanted.size(), seg.size - at);
-            std::vector<char> data(size);
-            if (!memory::read(seg.start + at, data.data(), data.size()))
-                continue;
-            for (size_t i = 0; i < 0x10000 && i + wanted.size() < data.size(); ++i) {
-                if (!std::memcmp(data.data() + i, wanted.data(), wanted.size()) && !data[i + wanted.size()])
-                    names.push_back(seg.start + at + i);
-            }
-        }
-    }
-
     std::set<uptr> found;
-    for (const auto& seg : memory::segments) {
-        if (seg.name != "__TEXT")
-            continue;
-
-        for (size_t at = 0; at < seg.size; at += 0x10000) {
-            auto size = std::min<size_t>(0x10000 + 8, seg.size - at);
-            std::vector<uint32_t> data(size / sizeof(uint32_t));
-            if (!memory::read(seg.start + at, data.data(), data.size() * sizeof(uint32_t)))
+    for (auto name : text::strings("IsLoaded")) {
+        for (auto ref : textReferences(name, 3, 1, true)) {
+            if (!memory::inImage(ref - 8))
                 continue;
-            for (size_t i = 0; i + 1 < data.size() && i * 4 < 0x10000; ++i) {
-                if ((data[i] & 0x9f00001f) != 0x90000003)
-                    continue;
-                auto ref = seg.start + at + i * 4;
-                if (ref < seg.start + 8)
-                    continue;
-                uptr name = 0, getter = 0;
-                if (!address(ref, 3, name) || std::find(names.begin(), names.end(), name) == names.end() || !address(ref - 8, 1, getter) || !memory::inImage(getter))
-                    continue;
-                auto op = memory::read<uint32_t>(getter);
-                auto off = (op >> 10) & 0xfff;
-                if ((op & 0xffc003ff) == 0x39400000 && memory::read<uint32_t>(getter + 4) == 0xd65f03c0 && off && memory::read<uint8_t>(base + off) == 1)
-                    found.insert(off);
-            }
+            uptr decoded = 0, getter = 0;
+            if (!address(ref, 3, decoded) || decoded != name || !address(ref - 8, 1, getter) || !memory::inImage(getter))
+                continue;
+            auto op = memory::read<uint32_t>(getter);
+            auto off = (op >> 10) & 0xfff;
+            if ((op & 0xffc003ff) == 0x39400000 && memory::read<uint32_t>(getter + 4) == 0xd65f03c0 && off && memory::read<uint8_t>(base + off) == 1)
+                found.insert(off);
         }
     }
 

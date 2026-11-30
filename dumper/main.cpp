@@ -2,6 +2,7 @@
 #include <iostream>
 #include <charconv>
 #include <exception>
+#include <filesystem>
 
 static int number(const char* text) {
     std::string value(text);
@@ -45,25 +46,32 @@ int main(int argc, char** argv) {
         if (!memory::attach(pid))
             dump::couldntFind();
 
-        if (output.empty())
-            output = std::string(OFFSETS_DIR) + (arch::isX86() ? "/offsets-x86.hpp" : "/offsets-arm.hpp");
+        if (output.empty()) {
+            auto folder = std::filesystem::is_directory(OFFSETS) ? OFFSETS : BUILD;
+            output = std::string(folder) + (arch::isX86() ? "/offsets-x86.hpp" : "/offsets-arm.hpp");
+        }
 
         arch::log();
         gov::scan();
         instance::scan();
+        instance::findFirstChild(services::WorkspaceService(), "GetAJob");
+        lighting::scan();
+        taskscheduler::scan();
         datamodel::scan();
+        workspace::scan();
+        renderview::scan();
         propertymap::scan();
         guiservice::scan();
         arch::raycast();
         arch::tasks();
         visualengine::scan();
-        workspace::scan();
         camera::scan();
         intvalue::scan();
         objectvalue::scan();
         script::scan();
 
         auto hum = player::scan();
+        friendservice::scan();
         userinputservice::scan();
         humanoid::scan(hum);
         basepart::scan();

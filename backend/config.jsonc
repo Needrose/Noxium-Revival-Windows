@@ -24,11 +24,20 @@
 /////////////////////////////////////////////
 
 {
+    "whitelist": {
+        "universal": false,
+        "players": [],
+        "aimbot": [],
+        "esp": [],
+        "hitboxexpander": []
+    },
+
     "esp": {
         "enabled": false,
         "toggle": "F1",
         "stabilizer": false,
         "smoothing": false,
+        "friendcheck": false,
         "allow_localplayer": false,
         "allow_localplayer_team": false,
         "humanoids": false
@@ -42,6 +51,7 @@
         "part": "Head", // "Head", "Torso", "ArmL", "ArmR", "LegL", "LegR", "Random"
         "closest_to": "Mouse", // "Mouse", "Player"
         "teamcheck": false,
+        "friendcheck": false,
         "alivecheck": false,
         "wallcheck": false,
         "humanoids": false
@@ -57,6 +67,7 @@
         "enabled": false,
         "toggle": "F3",
         "teamcheck": false,
+        "friendcheck": false,
         "alivecheck": false,
         "delay": 1, // milliseconds
         "randomized_delay": false,
@@ -120,6 +131,28 @@
         "value": 0
     },
 
+    "fullbright": {
+        "enabled": false
+    },
+
+    "fov": {
+        "enabled": false,
+        "value": 70
+    },
+
+    "nofog": {
+        "enabled": false
+    },
+
+    "unlockedcamerazoom": {
+        "enabled": false
+    },
+
+    "spectate": {
+        "enabled": false,
+        "username": ""
+    },
+
     "clicktp": {
         "enabled": false,
         "toggle": "F8",
@@ -129,6 +162,7 @@
     "hitboxexpander": {
         "enabled": false,
         "size": 4.0,
+        "friendcheck": false,
         "humanoids": false,
         "allow_localplayer": false,
         "allow_localplayer_team": false

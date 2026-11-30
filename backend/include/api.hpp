@@ -11,6 +11,7 @@
 #include <unordered_map>
 #include <map>
 #include <type_traits>
+#include <cstring>
 
 namespace httplib {
 class Server;
@@ -62,6 +63,11 @@ struct Attachment {
     ~Attachment();
 };
 
+struct PlayerInfo {
+    std::string name;
+    int64_t id;
+};
+
 struct Store {
     struct Value {
         uintptr_t owner = 0;
@@ -72,6 +78,25 @@ struct Store {
 
     template <typename T = float>
     void set(const char* name, uintptr_t owner, uintptr_t offset, const char* field = "value") {
+        const auto& settings = config::current();
+
+        T value;
+        if constexpr (std::is_same_v<T, bool>)
+            value = settings.boolean(name, field);
+        else
+            value = settings.number(name, field);
+
+        setValue(name, owner, offset, value);
+    }
+
+    template <typename T>
+    void setValue(const char* name, uintptr_t owner, uintptr_t offset, const T& value, const char* setting = nullptr) {
+        const auto& settings = config::current();
+        setValueIf(name, owner, offset, value, settings.boolean(setting ? setting : name, "enabled"));
+    }
+
+    template <typename T>
+    void setValueIf(const char* name, uintptr_t owner, uintptr_t offset, const T& value, bool enabled) {
         auto& saved = values[{name, offset}];
         auto address = owner + offset;
 
@@ -81,9 +106,7 @@ struct Store {
         if (!memory::valid(owner))
             return;
 
-        const auto& settings = config::current();
-
-        if (settings.boolean(name, "enabled")) {
+        if (enabled) {
             if (saved.bytes.empty()) {
                 saved.bytes.resize(sizeof(T));
                 if (!memory::read(address, saved.bytes.data(), saved.bytes.size())) {
@@ -92,13 +115,9 @@ struct Store {
                 }
             }
 
-            T value;
-            if constexpr (std::is_same_v<T, bool>)
-                value = settings.boolean(name, field);
-            else
-                value = settings.number(name, field);
-
-            memory::write(address, value);
+            T current{};
+            if (memory::read(address, &current, sizeof(current)) && std::memcmp(&current, &value, sizeof(value)))
+                memory::write(address, value);
         } else if (!saved.bytes.empty() && memory::write(address, saved.bytes.data(), saved.bytes.size())) {
             saved.bytes.clear();
         }
@@ -122,7 +141,9 @@ struct Client {
     tasks::State calls;
     esp::Frames frames;
     std::unordered_map<uintptr_t, esp::stabilizer::Pose> poses;
+    std::unordered_map<int64_t, std::string> headshots;
     std::mutex wall;
+    std::mutex playersLock;
     std::shared_ptr<const std::vector<basepart::Data>> walls;
     std::atomic<uintptr_t> game{0};
     std::atomic<uint64_t> epoch{0};
@@ -147,13 +168,22 @@ struct Client {
     void clear();
 };
 
+void loadHeadshots(Client* client, const std::vector<PlayerInfo>& players, uint64_t epoch);
+
 void bind(Client* client);
 bool refresh();
 bool ready();
 bool stopping();
 Client* current();
 bool nextScript(std::string& source);
+std::pair<int, std::string> playerRequest(const std::string& method, const std::string& path, const std::string& body);
 Store& store();
+
+namespace universal::tptoplayer {
+
+std::pair<int, std::string> request(const std::string& method, const std::string& path);
+
+}
 
 class Core {
 public:

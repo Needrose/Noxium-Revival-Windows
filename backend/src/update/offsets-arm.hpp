@@ -10,9 +10,9 @@ ___________________________________________
      ⠀⠈⠣⣀⡀⠀⠀⠀⠀⠀⣆⠀⣀⣠⣴⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡇⠀      =======
      ⠀⠀⠀⣳⠀⠀⠀⡴⠞⢲⡗⠀⠈⣻⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡇⠀      =======   version-445548190fe44ee2 (ARM64)
      ⢰⠳⠚⠁⠊⢰⠛⠣⠀⠘⠀⠐⠛⠛⠻⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣧⡀      =======
-     ⢸⠀⠀⠀⠀⠘⠦⢼⡆⠀⠀⠀⠀⣀⣠⣜⢿⣿⣿⣿⣿⣶⣿⣿⣿⣿⣧⠀      =======   Total Dumped Offsets: 119
-     ⠈⠳⠤⢴⠀⡴⠤⠞⣀⡤⠐⠀⠉⠀⠀⣸⠖⢩⣾⣶⣿⣿⣿⣷⠈⠁⠈⠁      =======   Dumped At: 20:30 11/24/26 (CST)
-     ⠀⠀⠀⠈⠳⣇⣴⣾⣧⢄⠀⠀⢀⡠⠈⠁⠀⣾⢻⣿⣿⣿⣿⣿⡇⠀⠀⠀      =======   Dumped in: 25.43s
+     ⢸⠀⠀⠀⠀⠘⠦⢼⡆⠀⠀⠀⠀⣀⣠⣜⢿⣿⣿⣿⣿⣶⣿⣿⣿⣿⣧⠀      =======   Total Dumped Offsets: 166
+     ⠈⠳⠤⢴⠀⡴⠤⠞⣀⡤⠐⠀⠉⠀⠀⣸⠖⢩⣾⣶⣿⣿⣿⣷⠈⠁⠈⠁      =======   Dumped At: 11:04 11/29/26 (CST)
+     ⠀⠀⠀⠈⠳⣇⣴⣾⣧⢄⠀⠀⢀⡠⠈⠁⠀⣾⢻⣿⣿⣿⣿⣿⡇⠀⠀⠀      =======   Dumped in: 32.47s
      ⠀⠀⠀⠀⠀⠀⠳⣿⣿⣷⣀⠄⠈⠀⠀⠀⠘⠁⠸⣿⣿⣿⣿⡏⠃⠀⠀⠀      =======
      ⠀⠀⠀⠀⠀⠀⠀⠙⠿⠝⠁⠀⠀⠀⠀⠀⠀⠀⠀⠋⠉⠙⢿⡧⠀⠀⠀⠀      =========================================================
      ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠃⠀⠀⠀⠀      =========================================================
@@ -26,6 +26,13 @@ https://discord.gg/urJGFzdA3s
 #include <cstdint>
 
 namespace Offsets {
+
+    namespace Atmosphere {
+        inline constexpr uintptr_t Density = 0xb8;
+        inline constexpr uintptr_t Glare = 0xbc;
+        inline constexpr uintptr_t Haze = 0xc0;
+        inline constexpr uintptr_t Offset = 0xc4;
+    }
 
     namespace BasePart {
         inline constexpr uintptr_t LocalTransparencyModifier = 0xe8;
@@ -63,6 +70,11 @@ namespace Offsets {
     namespace FakeDataModel {
         inline constexpr uintptr_t Pointer = 0x7372c10;
         inline constexpr intptr_t RealDataModel = 0x1f8;
+    }
+
+    namespace FriendService {
+        inline constexpr uintptr_t Count = 0x1d0;
+        inline constexpr uintptr_t Entries = 0x1c8;
     }
 
     namespace GuiService {
@@ -111,6 +123,7 @@ namespace Offsets {
     }
 
     namespace Instance {
+        inline constexpr uintptr_t ChildrenEnd = 0x78;
         inline constexpr uintptr_t ChildrenStart = 0x70;
         inline constexpr uintptr_t ClassDescriptor = 0x18;
         inline constexpr uintptr_t ClassName = 0x8;
@@ -123,6 +136,27 @@ namespace Offsets {
 
     namespace IntValue {
         inline constexpr uintptr_t Value = 0xa0;
+    }
+
+    namespace Lighting {
+        inline constexpr uintptr_t Ambient = 0xb8;
+        inline constexpr uintptr_t Atmosphere = 0x1c8;
+        inline constexpr uintptr_t Brightness = 0x100;
+        inline constexpr uintptr_t ClockTime = 0xb0;
+        inline constexpr uintptr_t ExposureCompensation = 0x10c;
+        inline constexpr uintptr_t FogEnd = 0x114;
+        inline constexpr uintptr_t FogStart = 0x118;
+        inline constexpr uintptr_t GlobalShadows = 0x130;
+        inline constexpr uintptr_t GradientBottom = 0x180;
+        inline constexpr uintptr_t GradientTop = 0x140;
+        inline constexpr uintptr_t LightColor = 0x14c;
+        inline constexpr uintptr_t LightDirection = 0x158;
+        inline constexpr uintptr_t MoonPosition = 0x174;
+        inline constexpr uintptr_t OutdoorAmbient = 0xe8;
+        inline constexpr uintptr_t ShadowSoftness = 0x128;
+        inline constexpr uintptr_t Sky = 0x1b8;
+        inline constexpr uintptr_t Source = 0x164;
+        inline constexpr uintptr_t SunPosition = 0x168;
     }
 
     namespace LocalScript {
@@ -148,12 +182,20 @@ namespace Offsets {
     }
 
     namespace Player {
+        inline constexpr uintptr_t AccountAge = 0x31c;
+        inline constexpr uintptr_t CameraMode = 0x330;
+        inline constexpr uintptr_t DisplayName = 0x108;
+        inline constexpr uintptr_t HealthDisplayDistance = 0x358;
         inline constexpr uintptr_t LocalPlayer = 0x108;
+        inline constexpr uintptr_t LocaleId = 0xf0;
         inline constexpr uintptr_t MaxZoomDistance = 0x328;
         inline constexpr uintptr_t MinZoomDistance = 0x32c;
         inline constexpr uintptr_t ModelInstance = 0x258;
         inline constexpr uintptr_t Mouse = 0x1170;
+        inline constexpr uintptr_t NameDisplayDistance = 0x368;
         inline constexpr uintptr_t Team = 0x298;
+        inline constexpr uintptr_t TeamColor = 0x370;
+        inline constexpr uintptr_t UserId = 0xb8;
     }
 
     namespace Primitive {
@@ -184,6 +226,11 @@ namespace Offsets {
         inline constexpr uintptr_t Mask = 0x18;
     }
 
+    namespace RenderView {
+        inline constexpr uintptr_t LightingValid = 0x278;
+        inline constexpr uintptr_t VisualEngine = 0x20;
+    }
+
     namespace ScriptContext {
         inline constexpr uintptr_t RequireBypass = 0xb3c;
     }
@@ -194,6 +241,14 @@ namespace Offsets {
         inline constexpr uintptr_t Size = 0x20;
     }
 
+    namespace TaskScheduler {
+        inline constexpr uintptr_t JobEnd = 0xd8;
+        inline constexpr uintptr_t JobName = 0x18;
+        inline constexpr uintptr_t JobStart = 0xd0;
+        inline constexpr uintptr_t MaxFPS = 0xb8;
+        inline constexpr uintptr_t Pointer = 0x71f5908;
+    }
+
     namespace UserInputService {
         inline constexpr uintptr_t WindowInputState = 0x290;
     }
@@ -201,6 +256,7 @@ namespace Offsets {
     namespace VisualEngine {
         inline constexpr uintptr_t Dimensions = 0xb40;
         inline constexpr uintptr_t Pointer = 0x6f1c0d8;
+        inline constexpr uintptr_t RenderView = 0xc80;
         inline constexpr uintptr_t ViewMatrix = 0x1e0;
     }
 
@@ -209,12 +265,18 @@ namespace Offsets {
     }
 
     namespace Workspace {
+        inline constexpr uintptr_t CurrentCamera = 0x458;
+        inline constexpr uintptr_t DistributedGameTime = 0x478;
         inline constexpr uintptr_t ReadOnlyGravity = 0x950;
         inline constexpr uintptr_t World = 0x3b8;
     }
 
     namespace World {
+        inline constexpr uintptr_t AirProperties = 0x228;
+        inline constexpr uintptr_t FallenPartsDestroyHeight = 0x204;
         inline constexpr uintptr_t Gravity = 0x210;
+        inline constexpr uintptr_t Primitives = 0x278;
+        inline constexpr uintptr_t worldStepsPerSec = 0x800;
     }
 
     namespace WorldRoot {

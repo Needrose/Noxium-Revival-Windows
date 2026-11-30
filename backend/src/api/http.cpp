@@ -68,7 +68,7 @@ void Server::stop() {
 void Server::client(const httplib::Request& request, httplib::Response& response) {
     const auto& path = request.target;
 
-    if (path.size() < 2 || path[0] != '/' || path.find('/', 1) != std::string::npos || path.find('?') != std::string::npos) {
+    if (path.size() < 2 || path[0] != '/' || path.find('?') != std::string::npos || path.find("//") != std::string::npos || path.back() == '/') {
         response.status = 404;
         return;
     }
@@ -96,7 +96,7 @@ void Server::client(const httplib::Request& request, httplib::Response& response
         return;
     }
 
-    if (route && feature == "execute") {
+    if (route && (feature == "execute" || feature == "players" || feature.rfind("players/", 0) == 0)) {
         auto result = route(request.method, feature, request.body);
         response.status = result.first;
 

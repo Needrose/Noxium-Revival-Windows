@@ -13,10 +13,19 @@ struct Range {
 
 struct Values {
     struct {
+        bool universal{};
+        std::vector<std::string> players;
+        std::vector<std::string> aimbot;
+        std::vector<std::string> esp;
+        std::vector<std::string> hitboxexpander;
+    } whitelist;
+
+    struct {
         bool enabled{};
         std::vector<int> toggle;
         bool stabilizer{};
         bool smoothing{};
+        bool friendcheck{};
         bool allowLocalplayer{};
         bool allowLocalplayerTeam{};
         bool humanoids{};
@@ -30,6 +39,7 @@ struct Values {
         std::string part{};
         std::string closestTo{};
         bool teamcheck{};
+        bool friendcheck{};
         bool alivecheck{};
         bool wallcheck{};
         bool humanoids{};
@@ -45,6 +55,7 @@ struct Values {
         bool enabled{};
         std::vector<int> toggle;
         bool teamcheck{};
+        bool friendcheck{};
         bool alivecheck{};
         int delay{};
         Range randomizedDelay{};
@@ -105,6 +116,7 @@ struct Values {
     struct {
         bool enabled{};
         float size{};
+        bool friendcheck{};
         bool humanoids{};
         bool allowLocalplayer{};
         bool allowLocalplayerTeam{};
@@ -114,6 +126,28 @@ struct Values {
         bool enabled{};
         float value{};
     } gravity;
+
+    struct {
+        bool enabled{};
+    } fullbright;
+
+    struct {
+        bool enabled{};
+        float value{};
+    } fov;
+
+    struct {
+        bool enabled{};
+    } nofog;
+
+    struct {
+        bool enabled{};
+    } unlockedcamerazoom;
+
+    struct {
+        bool enabled{};
+        std::string username;
+    } spectate;
 
     struct {
         bool enabled{};

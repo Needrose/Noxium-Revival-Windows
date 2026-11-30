@@ -6,8 +6,16 @@ uptr WorkspaceService() {
     return instance::findFirstChildOfClass("game.Workspace");
 }
 
+uptr LightingService() {
+    return instance::findFirstChildOfClass("game.Lighting");
+}
+
 uptr PlayerService() {
     return instance::findFirstChildOfClass("game.Players");
+}
+
+uptr FriendService() {
+    return instance::findFirstChildOfClass("game.FriendService");
 }
 
 uptr ReplicatedStorageService() {

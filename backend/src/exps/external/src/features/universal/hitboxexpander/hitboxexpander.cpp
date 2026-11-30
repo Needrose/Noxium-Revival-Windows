@@ -77,11 +77,12 @@ int run(bool background) {
 
         std::unordered_set<uptr> seen;
         for (auto player : gov::players()) {
+            if (checks::skip(player, local.player, config::current().whitelist.hitboxexpander, settings.friendcheck))
+                continue;
             if (player == local.player && !settings.allowLocalplayer)
                 continue;
             if (player != local.player && !settings.allowLocalplayerTeam && checks::sameTeam(player, local.player))
                 continue;
-
             auto character = gov::character(player);
             auto humanoid = gov::humanoid(character);
             if (memory::valid(character) && checks::alive(humanoid))

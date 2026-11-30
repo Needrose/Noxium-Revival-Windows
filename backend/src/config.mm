@@ -43,6 +43,25 @@ std::string Data::text(const char* group, const char* key) const {
     }
 }
 
+std::vector<std::string> Data::strings(const char* group, const char* key) const {
+    @autoreleasepool {
+        std::vector<std::string> out;
+        id list = value(*this, group, key);
+
+        if (![list isKindOfClass:[NSArray class]])
+            return out;
+
+        for (id item in list) {
+            if (![item isKindOfClass:[NSString class]])
+                return {};
+
+            out.emplace_back([item UTF8String]);
+        }
+
+        return out;
+    }
+}
+
 static bool rangeValue(const std::string& text, Range& out) {
     auto dash = text.find('-');
     if (dash == std::string::npos) return false;
@@ -216,10 +235,23 @@ std::vector<int> Data::binding(const char* group, const char* field) const {
 }
 
 void Data::read() {
+    whitelist.universal = boolean("whitelist", "universal");
+    whitelist.players = strings("whitelist", "players");
+    whitelist.aimbot = strings("whitelist", "aimbot");
+    whitelist.esp = strings("whitelist", "esp");
+    whitelist.hitboxexpander = strings("whitelist", "hitboxexpander");
+
+    for (auto* list : {&whitelist.players, &whitelist.aimbot, &whitelist.esp, &whitelist.hitboxexpander}) {
+        for (auto& name : *list)
+            for (auto& c : name)
+                c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    }
+
     esp.enabled = boolean("esp", "enabled");
     esp.toggle = binding("esp", "toggle");
     esp.stabilizer = boolean("esp", "stabilizer");
     esp.smoothing = boolean("esp", "smoothing");
+    esp.friendcheck = boolean("esp", "friendcheck");
     esp.allowLocalplayer = boolean("esp", "allow_localplayer");
     esp.allowLocalplayerTeam = boolean("esp", "allow_localplayer_team");
     esp.humanoids = boolean("esp", "humanoids");
@@ -231,6 +263,7 @@ void Data::read() {
     aimbot.part = text("aimbot", "part");
     aimbot.closestTo = text("aimbot", "closest_to");
     aimbot.teamcheck = boolean("aimbot", "teamcheck");
+    aimbot.friendcheck = boolean("aimbot", "friendcheck");
     aimbot.alivecheck = boolean("aimbot", "alivecheck");
     aimbot.wallcheck = boolean("aimbot", "wallcheck");
     aimbot.humanoids = boolean("aimbot", "humanoids");
@@ -242,6 +275,7 @@ void Data::read() {
     triggerbot.enabled = boolean("triggerbot", "enabled");
     triggerbot.toggle = binding("triggerbot", "toggle");
     triggerbot.teamcheck = boolean("triggerbot", "teamcheck");
+    triggerbot.friendcheck = boolean("triggerbot", "friendcheck");
     triggerbot.alivecheck = boolean("triggerbot", "alivecheck");
     triggerbot.delay = integer("triggerbot", "delay");
     triggerbot.randomizedDelay = range("triggerbot", "randomized_delay_range");
@@ -289,12 +323,24 @@ void Data::read() {
 
     hitboxexpander.enabled = boolean("hitboxexpander", "enabled");
     hitboxexpander.size = number("hitboxexpander", "size");
+    hitboxexpander.friendcheck = boolean("hitboxexpander", "friendcheck");
     hitboxexpander.humanoids = boolean("hitboxexpander", "humanoids");
     hitboxexpander.allowLocalplayer = boolean("hitboxexpander", "allow_localplayer");
     hitboxexpander.allowLocalplayerTeam = boolean("hitboxexpander", "allow_localplayer_team");
 
     gravity.enabled = boolean("gravity", "enabled");
     gravity.value = number("gravity", "value");
+
+    fullbright.enabled = boolean("fullbright", "enabled");
+
+    fov.enabled = boolean("fov", "enabled");
+    fov.value = number("fov", "value");
+
+    nofog.enabled = boolean("nofog", "enabled");
+    unlockedcamerazoom.enabled = boolean("unlockedcamerazoom", "enabled");
+
+    spectate.enabled = boolean("spectate", "enabled");
+    spectate.username = text("spectate", "username");
 
     noclip.enabled = boolean("noclip", "enabled");
     noclip.toggle = binding("noclip", "toggle");
@@ -331,6 +377,12 @@ Data parse(const std::string& text) {
                 return {};
             for (id key in section) {
                 id item = section[key];
+                if ([item isKindOfClass:[NSArray class]]) {
+                    for (id entry in item)
+                        if (![entry isKindOfClass:[NSString class]])
+                            return {};
+                    continue;
+                }
                 if (![item isKindOfClass:[NSString class]] && ![item isKindOfClass:[NSNumber class]])
                     return {};
                 if ([item isKindOfClass:[NSNumber class]] && !std::isfinite([item doubleValue]))
@@ -411,6 +463,16 @@ bool updateSettings(Data& data, const std::string& group, const std::string& jso
                 Range bounds;
                 if (valid && rangeValue([before UTF8String], bounds))
                     valid = rangeValue([after UTF8String], bounds);
+            } else if ([before isKindOfClass:[NSArray class]]) {
+                valid = [after isKindOfClass:[NSArray class]];
+                if (valid) {
+                    for (id item in after) {
+                        if (![item isKindOfClass:[NSString class]]) {
+                            valid = false;
+                            break;
+                        }
+                    }
+                }
             }
             if (!valid)
                 return false;

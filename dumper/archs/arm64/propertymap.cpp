@@ -195,53 +195,11 @@ static bool propertyName(uptr fn, const Layout& layout, uptr& name) {
 
 static std::vector<uptr> references() {
     constexpr char message[] = "%s is not a scriptable property.";
-    std::set<uptr> strings;
-
-    for (const auto& seg : memory::segments) {
-        if (seg.name != "__TEXT")
-            continue;
-
-        for (size_t at = 0; at < seg.size; at += 0x10000) {
-            std::vector<uint8_t> bytes(std::min<size_t>(0x10000 + sizeof(message), seg.size - at));
-            if (!memory::read(seg.start + at, bytes.data(), bytes.size()))
-                continue;
-
-            for (size_t i = 0; i < 0x10000 && i + sizeof(message) <= bytes.size(); ++i) {
-                if (!std::memcmp(bytes.data() + i, message, sizeof(message)))
-                    strings.insert(seg.start + at + i);
-            }
-        }
-    }
-
     std::vector<uptr> refs;
-
-    for (const auto& seg : memory::segments) {
-        if (seg.name != "__TEXT")
-            continue;
-
-        for (size_t at = 0; at < seg.size; at += 0x10000) {
-            std::vector<uint32_t> words(std::min<size_t>(0x10000 + 16, seg.size - at) / 4);
-            if (!memory::read(seg.start + at, words.data(), words.size() * 4))
-                continue;
-
-            for (size_t i = 0; i < 0x4000 && i + 1 < words.size(); ++i) {
-                auto op = words[i];
-                if ((op & 0x9f000000) != 0x90000000)
-                    continue;
-
-                auto pc = seg.start + at + i * 4;
-                auto imm = ((op >> 29) & 3) | (((op >> 5) & 0x7ffff) << 2);
-                auto page = (pc & ~uptr(0xfff)) + signedImm(imm, 21) * 4096;
-
-                for (size_t j = i + 1; j < std::min(words.size(), i + 5); ++j) {
-                    auto add = words[j];
-                    if ((add & 0xffc003e0) == (0x91000000 | ((op & 31) << 5)) && strings.contains(page + ((add >> 10) & 0xfff)))
-                        refs.push_back(pc);
-                }
-            }
-        }
+    for (auto string : text::strings(message)) {
+        auto found = textReferences(string);
+        refs.insert(refs.end(), found.begin(), found.end());
     }
-
     return refs;
 }
 

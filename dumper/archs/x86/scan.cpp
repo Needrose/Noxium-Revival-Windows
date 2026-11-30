@@ -54,18 +54,7 @@ const std::vector<RipLea>& ripLeas() {
 }
 
 std::vector<uptr> textStrings(const std::string& wanted) {
-    std::vector<uptr> out;
-    auto size = wanted.size() + 1;
-    if (size > 0x100)
-        return out;
-
-    for (const auto& chunk : textChunks()) {
-        for (size_t i = 0; i < chunk.owned && i + size <= chunk.bytes.size(); ++i) {
-            if (!std::memcmp(chunk.bytes.data() + i, wanted.data(), wanted.size()) && chunk.bytes[i + wanted.size()] == 0)
-                out.push_back(chunk.start + i);
-        }
-    }
-    return out;
+    return text::strings(wanted);
 }
 
 std::vector<uptr> textReferences(uptr target) {

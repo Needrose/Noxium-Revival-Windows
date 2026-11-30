@@ -61,11 +61,13 @@ struct Data {
 };
 
 Data get();
+uptr camera();
 bool zoom(float& distance);
 bool menuIsOpened(bool& open);
 bool textboxIsFocused(bool& focused);
 bool mouseHit(const Data& player, visual::Vec3& point);
 bool teleport(const Data& player, float height);
+bool moveTo(const Data& player, const float* frame);
 
 struct Cache {
     Data data{};
@@ -116,7 +118,9 @@ namespace services {
 using uptr = uintptr_t;
 
 uptr WorkspaceService();
+uptr LightingService();
 uptr PlayerService();
+uptr FriendService();
 uptr ReplicatedStorageService();
 uptr TeamsService();
 

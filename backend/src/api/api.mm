@@ -75,8 +75,15 @@ Attachment::~Attachment() {
 
 Client::Client(const config::Data& defaults) : settings(std::make_shared<config::State>(defaults)), server(settings) {
     server.route = [this](const std::string& method, const std::string& path, const std::string& body) -> std::pair<int, std::string> {
-        std::lock_guard<std::mutex> hold(lock);
         auto attached = std::atomic_load(&handle);
+
+        if (path == "players" || path.rfind("players/", 0) == 0) {
+            if (!attached)
+                return {503, {}};
+
+            bind(this);
+            return playerRequest(method, path, body);
+        }
 
         if (path != "execute" || method != "POST")
             return {405, {}};
@@ -86,6 +93,8 @@ Client::Client(const config::Data& defaults) : settings(std::make_shared<config:
 
         if (body.empty())
             return {400, {}};
+
+        std::lock_guard<std::mutex> hold(lock);
 
         if (jobs.size() >= 4)
             return {429, {}};
@@ -140,11 +149,12 @@ void Client::clear() {
 
     script::websocket::clear(*this);
 
-    std::scoped_lock hold(player.lock, npcs.lock, wall);
+    std::scoped_lock hold(player.lock, npcs.lock, wall, playersLock);
 
     walls.reset();
     frames = {};
     poses.clear();
+    headshots.clear();
 
     for (auto& key : keys)
         key = false;
@@ -337,8 +347,7 @@ int Core::run() {
                                 epoch = client->epoch;
                             }
 
-                            humanoid::run(true);
-                            workspace::run(true);
+                            features::update();
                         }
 
                         std::this_thread::sleep_for(std::chrono::milliseconds(100));

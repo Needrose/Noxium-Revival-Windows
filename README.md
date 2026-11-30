@@ -5,7 +5,7 @@
   <h1>Noxium</h1>
   <p>
     <strong>Roblox MacOS External</strong><br>
-    Arm64 & X86_64 - version-445548190fe44ee2<br>
+    ARM64 & X86_64 - version-445548190fe44ee2<br>
     https://discord.gg/urJGFzdA3s
   </p>
 </div>
@@ -23,11 +23,23 @@
 
 <br>
 
-## Installing:
+## Installation
 
-* Please install from [releases](https://github.com/yeenrux/Noxium-Revival/releases) or [build from source](https://github.com/yeenrux/Noxium-Revival/archive/refs/heads/main.zip).
+Install from [releases](https://github.com/yeenrux/Noxium-Revival/releases) or [download the source](https://github.com/yeenrux/Noxium-Revival/archive/refs/heads/main.zip).
 
-## Todo:
+## Dumping offsets
+
+1. Download the 2.2.4 place file from [Theo's Rbx Dumper V2](https://git.imtheo.lol/theo/RbxDumperV2/releases/download/2.2.4/release.zip).
+2. Extract the zip and open `place.rbxl` in [Roblox Studio](https://create.roblox.com/docs/studio/setup).
+3. Publish the place to Roblox.
+4. Open Terminal in this repo's root folder and run `./codesign.sh`.
+5. Join the published dumper game in Roblox.
+6. Run `./dumper/build.sh`.
+7. Run `./dumper/build/dumper` to dump offsets for the running client.
+
+Offsets go to `backend/src/update`. If that folder isn't there, they go to `dumper/build`.
+
+## Todo
 
 - [ ] example
 - [x] example
@@ -35,7 +47,7 @@
 <br>
 
 This project uses my [POC Mac External](https://github.com/yeenrux/Roblox-POC-Mac-External) as a modified base.<br>
-This projects dumper was inspired by [Theos Dumper](https://git.imtheo.lol/theo/RbxDumperV2). Much love to Theo <33
+This project's dumper is inspired by [Theo's Rbx Dumper V2](https://git.imtheo.lol/theo/RbxDumperV2/releases/tag/2.2.4). Much love to Theo <33
 
 <br>
 

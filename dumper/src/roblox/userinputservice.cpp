@@ -10,7 +10,11 @@ void scan() {
     if (instance::className(box) != "TextBox")
         dump::couldntFind();
 
-    for (uptr off = 0x200; off < 0x400; ++off) {
+    uptr stateOffset = 0;
+    uptr boxOffset = 0;
+    bool found = false;
+
+    for (uptr off = 0x200; off < 0x400 && !found; ++off) {
         auto state = memory::read<uptr>(input + off);
         if (!memory::valid(state))
             continue;
@@ -19,13 +23,18 @@ void scan() {
             if (memory::read<uptr>(state + at) != box)
                 continue;
 
-            dump::add("UserInputService::WindowInputState", off);
-            dump::add("WindowInputState::CurrentTextBox", at);
-            return;
+            stateOffset = off;
+            boxOffset = at;
+            found = true;
+            break;
         }
     }
 
-    dump::couldntFind();
+    if (!found)
+        dump::couldntFind();
+
+    dump::add("UserInputService::WindowInputState", stateOffset);
+    dump::add("WindowInputState::CurrentTextBox", boxOffset);
 }
 
 }

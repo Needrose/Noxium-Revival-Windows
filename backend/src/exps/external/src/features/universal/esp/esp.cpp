@@ -186,13 +186,15 @@ std::vector<Frame> frames(uptr base) {
 
     auto local = localplayer::get().player;
     for (auto player : players) {
+        if (checks::skip(player, local, config::current().whitelist.esp, config::current().esp.friendcheck))
+            continue;
+
         if (player == local) {
             if (!config::current().esp.allowLocalplayer)
                 continue;
         } else if (!config::current().esp.allowLocalplayerTeam && checks::sameTeam(player, local)) {
             continue;
         }
-
         auto frame = playerFrame(player, state);
         if (frame.visible) {
             instances.push_back(player);

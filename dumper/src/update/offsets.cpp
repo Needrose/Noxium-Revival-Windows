@@ -16,6 +16,7 @@ static std::map<std::string, intptr_t> fields;
 uptr game = 0;
 uptr engine = 0;
 uptr fake = 0;
+uptr view = 0;
 int width = 0;
 int height = 0;
 std::chrono::steady_clock::time_point started;
@@ -200,7 +201,7 @@ void save(const std::string& path) {
         couldntFind();
     }
 
-    auto folder = std::filesystem::path(OFFSETS_DIR);
+    auto folder = std::filesystem::path(OFFSETS);
     auto target = folder / (arch::isX86() ? "offsets-x86.hpp" : "offsets-arm.hpp");
     bool shared = std::filesystem::absolute(path).lexically_normal() == std::filesystem::absolute(target).lexically_normal();
     auto header = folder.parent_path().parent_path() / "include/offsets.hpp";

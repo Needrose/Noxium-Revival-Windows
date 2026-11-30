@@ -38,6 +38,8 @@ uintptr_t target(uintptr_t base) {
     for (auto player : gov::players()) {
         if (player == local.player)
             continue;
+        if (checks::skip(player, local.player, config::current().whitelist.aimbot, config::current().triggerbot.friendcheck))
+            continue;
 
         auto character = gov::character(player);
         auto humanoid = gov::humanoid(character);
@@ -45,7 +47,6 @@ uintptr_t target(uintptr_t base) {
             continue;
         if (config::current().triggerbot.teamcheck && checks::sameTeam(player, local.player))
             continue;
-
         auto type = rig::type(humanoid);
         if (type != rig::Type::Unknown && hit(character, type, state, origin))
             return player;

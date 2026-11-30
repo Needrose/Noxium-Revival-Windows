@@ -27,7 +27,7 @@ static uptr field(const std::string& name, uptr base) {
     return dump::game - base + off;
 }
 
-static void view() {
+static std::array<uptr, 3> view() {
     std::vector<std::array<uptr, 3>> found;
     uptr target = 0;
 
@@ -56,12 +56,11 @@ static void view() {
     if (found.empty())
         dump::couldntFind();
 
-    dump::add("DataModel::ToRenderView1", found[0][0]);
-    dump::add("DataModel::ToRenderView2", found[0][1]);
-    dump::add("DataModel::ToRenderView3", found[0][2]);
+    dump::view = target;
+    return found.front();
 }
 
-static void server(uptr base) {
+static uptr server(uptr base) {
     const std::regex pattern(R"(^((25[0-5]|2[0-4]\d|1\d\d|\d\d|\d)\.){3}(25[0-5]|2[0-4]\d|1\d\d|\d\d|\d)\|(\d{1,5})$)");
     std::vector<uptr> found;
 
@@ -70,7 +69,7 @@ static void server(uptr base) {
             found.push_back(off);
     }
 
-    dump::add("DataModel::ServerIP", dump::one(found));
+    return dump::one(found);
 }
 
 void scan() {
@@ -83,26 +82,48 @@ void scan() {
     auto version = number(fixture(workspace, "PlaceVersion"));
     auto count = number(fixture(workspace, "AllPrimCount"));
 
-    dump::add("DataModel::InstanceOffset", dump::game - base);
-    dump::add("DataModel::PlaceId", field("PlaceId", base));
-    dump::add("DataModel::GameId", field("GameId", base));
-    dump::add("DataModel::CreatorId", field("CreatorId", base));
+    auto instanceOffset = dump::game - base;
+    auto placeId = field("PlaceId", base);
+    auto gameId = field("GameId", base);
+    auto creatorId = field("CreatorId", base);
 
     auto loaded = arch::loaded(base);
     if (!loaded)
         dump::couldntFind();
-    dump::add("DataModel::GameLoaded", *loaded);
 
     auto place = field("PlaceVersion", base);
     if (memory::read<int>(base + place) != version)
         dump::couldntFind();
-    dump::add("DataModel::PlaceVersion", place);
 
-    dump::add("DataModel::JobId", dump::string(base, job));
-    dump::add("DataModel::Workspace", dump::pointer(base, workspace));
-    dump::add("DataModel::PrimitiveCount", dump::number(base, count));
-    server(base);
-    view();
+    auto jobId = dump::string(base, job);
+    std::vector<uptr> workspaces;
+    for (auto off : dump::matches(base, &workspace, sizeof(workspace), 0x1000, sizeof(uptr))) {
+        if (off < *loaded)
+            workspaces.push_back(off);
+    }
+    auto workspaceOffset = dump::one(workspaces);
+    std::vector<uptr> counts;
+    for (auto off : dump::matches(base, &count, sizeof(count), 0x1000)) {
+        if (off < *loaded)
+            counts.push_back(off);
+    }
+    auto primitiveCount = dump::one(counts);
+    auto serverIp = server(base);
+    auto viewOffsets = view();
+
+    dump::add("DataModel::ToRenderView1", viewOffsets[0]);
+    dump::add("DataModel::ToRenderView2", viewOffsets[1]);
+    dump::add("DataModel::ToRenderView3", viewOffsets[2]);
+    dump::add("DataModel::ServerIP", serverIp);
+    dump::add("DataModel::InstanceOffset", instanceOffset);
+    dump::add("DataModel::PlaceId", placeId);
+    dump::add("DataModel::GameId", gameId);
+    dump::add("DataModel::CreatorId", creatorId);
+    dump::add("DataModel::GameLoaded", *loaded);
+    dump::add("DataModel::PlaceVersion", place);
+    dump::add("DataModel::JobId", jobId);
+    dump::add("DataModel::Workspace", workspaceOffset);
+    dump::add("DataModel::PrimitiveCount", primitiveCount);
 }
 
 }

@@ -30,14 +30,10 @@ static bool valid(const float* value) {
 
 static uptr current() {
     auto workspace = services::WorkspaceService();
-    std::vector<uptr> found;
-
-    for (auto inst : instance::children(workspace)) {
-        if (instance::className(inst) == "Camera")
-            found.push_back(inst);
-    }
-
-    return dump::one(found);
+    auto camera = memory::read<uptr>(workspace + dump::get("Workspace::CurrentCamera"));
+    if (instance::className(camera) != "Camera")
+        dump::couldntFind();
+    return camera;
 }
 
 static uptr viewport(uptr cam) {

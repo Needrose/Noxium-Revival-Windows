@@ -43,18 +43,20 @@ static uptr address(uptr at, unsigned reg) {
 }
 
 static uptr field(uptr getter) {
-    auto op = memory::read<uint32_t>(getter);
+    for (uptr at = getter; at < getter + 0x40; at += 4) {
+        auto op = memory::read<uint32_t>(at);
 
-    if ((op & 0xffc003ff) == 0xbd400000)
-        return ((op >> 10) & 0xfff) * 4;
-    if ((op & 0xffc003ff) == 0xb9400000)
-        return ((op >> 10) & 0xfff) * 4;
-    if ((op & 0xffc003ff) == 0x39400000)
-        return (op >> 10) & 0xfff;
-    if ((op & 0xffc003ff) == 0xf9400000)
-        return ((op >> 10) & 0xfff) * 8;
-    if ((op & 0xffc003ff) == 0x91000000)
-        return (op >> 10) & 0xfff;
+        if ((op & 0xffc003e0) == 0xbd400000)
+            return ((op >> 10) & 0xfff) * 4;
+        if ((op & 0xffc003e0) == 0xb9400000)
+            return ((op >> 10) & 0xfff) * 4;
+        if ((op & 0xffc003e0) == 0x39400000)
+            return (op >> 10) & 0xfff;
+        if ((op & 0xffc003e0) == 0xf9400000)
+            return ((op >> 10) & 0xfff) * 8;
+        if ((op & 0xffc003e0) == 0x91000000)
+            return (op >> 10) & 0xfff;
+    }
 
     return 0;
 }
@@ -69,30 +71,6 @@ static uptr adjustment(uptr setter) {
     return 0;
 }
 
-static std::vector<uptr> strings(const std::string& wanted) {
-    std::vector<uptr> out;
-
-    for (const auto& seg : memory::segments) {
-        if (seg.name != "__TEXT")
-            continue;
-
-        for (size_t at = 0; at < seg.size; at += 0x10000) {
-            size_t size = std::min<size_t>(0x10000 + wanted.size(), seg.size - at);
-            std::vector<char> data(size);
-            if (!memory::read(seg.start + at, data.data(), data.size()))
-                continue;
-
-            for (size_t i = 0; i + wanted.size() < data.size(); ++i) {
-                bool same = !std::memcmp(data.data() + i, wanted.data(), wanted.size());
-                if (same && data[i + wanted.size()] == 0)
-                    out.push_back(seg.start + at + i);
-            }
-        }
-    }
-
-    return out;
-}
-
 std::vector<uptr> fields(const std::string& name, const std::string& owner, uptr object) {
     std::optional<intptr_t> base;
     if (object && !owner.empty()) {
@@ -100,7 +78,7 @@ std::vector<uptr> fields(const std::string& name, const std::string& owner, uptr
         if (!base)
             return {};
     }
-    auto names = strings(name);
+    auto names = text::strings(name);
     if (names.empty())
         return {};
 
