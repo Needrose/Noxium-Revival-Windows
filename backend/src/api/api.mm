@@ -85,6 +85,14 @@ Client::Client(const config::Data& defaults) : settings(std::make_shared<config:
             return playerRequest(method, path, body);
         }
 
+        if (path == "instances" || path.rfind("instances/", 0) == 0) {
+            if (!attached)
+                return {503, {}};
+
+            bind(this);
+            return instanceRequest(method, path);
+        }
+
         if (path != "execute" || method != "POST")
             return {405, {}};
 

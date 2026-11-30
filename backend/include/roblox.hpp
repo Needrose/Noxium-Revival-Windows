@@ -181,6 +181,7 @@ uptr parent(uptr inst);
 std::string name(uptr inst);
 std::string className(uptr inst);
 std::vector<uptr> children(uptr inst);
+std::vector<uptr> children(uptr inst, size_t offset, size_t limit, bool* more = nullptr);
 uptr property(uptr inst, const std::string& name, bool* complete = nullptr);
 uptr findFirstChild(const std::string& path);
 uptr findFirstChild(uptr inst, const std::string& path);

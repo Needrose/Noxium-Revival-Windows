@@ -29,7 +29,13 @@ std::string className(uptr inst) {
 }
 
 std::vector<uptr> children(uptr inst) {
+    return children(inst, 0, 0x200000 / 0x10);
+}
+
+std::vector<uptr> children(uptr inst, size_t offset, size_t limit, bool* more) {
     std::vector<uptr> out;
+    if (more)
+        *more = false;
 
     auto list = memory::read<uptr>(inst + Offsets::Instance::ChildrenStart);
     if (!memory::valid(list))
@@ -41,10 +47,19 @@ std::vector<uptr> children(uptr inst) {
     if (!memory::valid(start) || !memory::valid(end) || end <= start || end - start > 0x200000)
         return out;
 
+    size_t validIndex = 0;
     for (uptr at = start; at < end; at += 0x10) {
         uptr child = memory::read<uptr>(at);
-        if (memory::valid(child))
-            out.push_back(child);
+        if (!memory::valid(child))
+            continue;
+        if (validIndex++ < offset)
+            continue;
+        if (out.size() == limit) {
+            if (more)
+                *more = true;
+            break;
+        }
+        out.push_back(child);
     }
 
     return out;
