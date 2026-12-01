@@ -8,11 +8,11 @@ ___________________________________________
      ⠀⣰⠋⠀⠀⠀⢹⠊⢠⠔⠛⢢⡀⠀⠀⠀⢠⣾⣿⣿⣿⠀⢀⣴⣿⣆⠀⠀      =========================================================
      ⠀⢿⠀⠀⠀⠀⠸⡀⠈⢤⠤⠼⠁⠀⠀⣰⣿⣿⣿⣿⣿⠀⣾⣿⣿⣿⡀⠀      =========================================================
      ⠀⠈⠣⣀⡀⠀⠀⠀⠀⠀⣆⠀⣀⣠⣴⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡇⠀      =======
-     ⠀⠀⠀⣳⠀⠀⠀⡴⠞⢲⡗⠀⠈⣻⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡇⠀      =======   version-445548190fe44ee2 (ARM64)
+     ⠀⠀⠀⣳⠀⠀⠀⡴⠞⢲⡗⠀⠈⣻⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡇⠀      =======   version-b1d67a8b6a484cff (ARM64)
      ⢰⠳⠚⠁⠊⢰⠛⠣⠀⠘⠀⠐⠛⠛⠻⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣧⡀      =======
      ⢸⠀⠀⠀⠀⠘⠦⢼⡆⠀⠀⠀⠀⣀⣠⣜⢿⣿⣿⣿⣿⣶⣿⣿⣿⣿⣧⠀      =======   Total Dumped Offsets: 167
-     ⠈⠳⠤⢴⠀⡴⠤⠞⣀⡤⠐⠀⠉⠀⠀⣸⠖⢩⣾⣶⣿⣿⣿⣷⠈⠁⠈⠁      =======   Dumped At: 19:05 11/30/26 (CST)
-     ⠀⠀⠀⠈⠳⣇⣴⣾⣧⢄⠀⠀⢀⡠⠈⠁⠀⣾⢻⣿⣿⣿⣿⣿⡇⠀⠀⠀      =======   Dumped in: 38.13s
+     ⠈⠳⠤⢴⠀⡴⠤⠞⣀⡤⠐⠀⠉⠀⠀⣸⠖⢩⣾⣶⣿⣿⣿⣷⠈⠁⠈⠁      =======   Dumped At: 11:55 12/1/26 (CST)
+     ⠀⠀⠀⠈⠳⣇⣴⣾⣧⢄⠀⠀⢀⡠⠈⠁⠀⣾⢻⣿⣿⣿⣿⣿⡇⠀⠀⠀      =======   Dumped in: 31.65s
      ⠀⠀⠀⠀⠀⠀⠳⣿⣿⣷⣀⠄⠈⠀⠀⠀⠘⠁⠸⣿⣿⣿⣿⡏⠃⠀⠀⠀      =======
      ⠀⠀⠀⠀⠀⠀⠀⠙⠿⠝⠁⠀⠀⠀⠀⠀⠀⠀⠀⠋⠉⠙⢿⡧⠀⠀⠀⠀      =========================================================
      ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠃⠀⠀⠀⠀      =========================================================
@@ -53,14 +53,14 @@ namespace Offsets {
         inline constexpr uintptr_t CreatorId = 0x368;
         inline constexpr uintptr_t GameId = 0x370;
         inline constexpr uintptr_t GameLoaded = 0x5e8;
-        inline constexpr uintptr_t HasWriteLock = 0x48796f4;
+        inline constexpr uintptr_t HasWriteLock = 0x48fda58;
         inline constexpr uintptr_t InstanceOffset = 0x1f0;
         inline constexpr uintptr_t JobId = 0x2f8;
         inline constexpr uintptr_t PlaceId = 0x378;
         inline constexpr uintptr_t PlaceVersion = 0x394;
         inline constexpr uintptr_t PrimitiveCount = 0x5c8;
         inline constexpr uintptr_t ServerIP = 0x738;
-        inline constexpr uintptr_t SubmitTask = 0x4878ac0;
+        inline constexpr uintptr_t SubmitTask = 0x48fce24;
         inline constexpr uintptr_t ToRenderView1 = 0x1b8;
         inline constexpr uintptr_t ToRenderView2 = 0x8;
         inline constexpr uintptr_t ToRenderView3 = 0x28;
@@ -68,7 +68,7 @@ namespace Offsets {
     }
 
     namespace FakeDataModel {
-        inline constexpr uintptr_t Pointer = 0x7372c10;
+        inline constexpr uintptr_t Pointer = 0x7453ec8;
         inline constexpr intptr_t RealDataModel = 0x1f8;
     }
 
@@ -164,7 +164,7 @@ namespace Offsets {
     }
 
     namespace LogService {
-        inline constexpr uintptr_t Print = 0x27ac3a0;
+        inline constexpr uintptr_t Print = 0x2821ad8;
     }
 
     namespace Misc {
@@ -182,19 +182,19 @@ namespace Offsets {
     }
 
     namespace Player {
-        inline constexpr uintptr_t AccountAge = 0x31c;
-        inline constexpr uintptr_t CameraMode = 0x330;
+        inline constexpr uintptr_t AccountAge = 0x33c;
+        inline constexpr uintptr_t CameraMode = 0x350;
         inline constexpr uintptr_t DisplayName = 0x108;
-        inline constexpr uintptr_t HealthDisplayDistance = 0x358;
+        inline constexpr uintptr_t HealthDisplayDistance = 0x378;
         inline constexpr uintptr_t LocalPlayer = 0x108;
         inline constexpr uintptr_t LocaleId = 0xf0;
-        inline constexpr uintptr_t MaxZoomDistance = 0x328;
-        inline constexpr uintptr_t MinZoomDistance = 0x32c;
-        inline constexpr uintptr_t ModelInstance = 0x258;
-        inline constexpr uintptr_t Mouse = 0x1170;
-        inline constexpr uintptr_t NameDisplayDistance = 0x368;
-        inline constexpr uintptr_t Team = 0x298;
-        inline constexpr uintptr_t TeamColor = 0x370;
+        inline constexpr uintptr_t MaxZoomDistance = 0x348;
+        inline constexpr uintptr_t MinZoomDistance = 0x34c;
+        inline constexpr uintptr_t ModelInstance = 0x278;
+        inline constexpr uintptr_t Mouse = 0x1228;
+        inline constexpr uintptr_t NameDisplayDistance = 0x388;
+        inline constexpr uintptr_t Team = 0x2b8;
+        inline constexpr uintptr_t TeamColor = 0x390;
         inline constexpr uintptr_t UserId = 0xb8;
     }
 
@@ -215,7 +215,7 @@ namespace Offsets {
 
     namespace Property {
         inline constexpr uintptr_t Name = 0x8;
-        inline constexpr uintptr_t Scriptable = 0xa9;
+        inline constexpr uintptr_t Scriptable = 0xb1;
         inline constexpr uintptr_t ScriptableBit = 0x10;
     }
 
@@ -232,7 +232,7 @@ namespace Offsets {
     }
 
     namespace ScriptContext {
-        inline constexpr uintptr_t RequireBypass = 0xb3c;
+        inline constexpr uintptr_t RequireBypass = 0x9d8;
     }
 
     namespace SharedString {
@@ -246,7 +246,7 @@ namespace Offsets {
         inline constexpr uintptr_t JobName = 0x18;
         inline constexpr uintptr_t JobStart = 0xd0;
         inline constexpr uintptr_t MaxFPS = 0xb8;
-        inline constexpr uintptr_t Pointer = 0x71f5908;
+        inline constexpr uintptr_t Pointer = 0x72d4888;
     }
 
     namespace Team {
@@ -259,7 +259,7 @@ namespace Offsets {
 
     namespace VisualEngine {
         inline constexpr uintptr_t Dimensions = 0xb40;
-        inline constexpr uintptr_t Pointer = 0x6f1c0d8;
+        inline constexpr uintptr_t Pointer = 0x6ff6a58;
         inline constexpr uintptr_t RenderView = 0xc80;
         inline constexpr uintptr_t ViewMatrix = 0x1e0;
     }
@@ -269,28 +269,28 @@ namespace Offsets {
     }
 
     namespace Workspace {
-        inline constexpr uintptr_t CurrentCamera = 0x458;
-        inline constexpr uintptr_t DistributedGameTime = 0x478;
-        inline constexpr uintptr_t ReadOnlyGravity = 0x950;
-        inline constexpr uintptr_t World = 0x3b8;
+        inline constexpr uintptr_t CurrentCamera = 0x460;
+        inline constexpr uintptr_t DistributedGameTime = 0x480;
+        inline constexpr uintptr_t ReadOnlyGravity = 0x980;
+        inline constexpr uintptr_t World = 0x3c8;
     }
 
     namespace World {
-        inline constexpr uintptr_t AirProperties = 0x228;
-        inline constexpr uintptr_t FallenPartsDestroyHeight = 0x204;
-        inline constexpr uintptr_t Gravity = 0x210;
-        inline constexpr uintptr_t Primitives = 0x278;
-        inline constexpr uintptr_t worldStepsPerSec = 0x800;
+        inline constexpr uintptr_t AirProperties = 0x220;
+        inline constexpr uintptr_t FallenPartsDestroyHeight = 0x1fc;
+        inline constexpr uintptr_t Gravity = 0x208;
+        inline constexpr uintptr_t Primitives = 0x270;
+        inline constexpr uintptr_t worldStepsPerSec = 0x808;
     }
 
     namespace WorldRoot {
-        inline constexpr uintptr_t FindPartOnRayWithIgnoreListBoundDesc = 0x7193be0;
-        inline constexpr uintptr_t FindPartOnRayWithIgnoreListFn = 0x10ff7c8;
-        inline constexpr uintptr_t FindPartOnRayWithWhitelistBoundDesc = 0x7193cb8;
-        inline constexpr uintptr_t FindPartOnRayWithWhitelistFn = 0x10ff854;
+        inline constexpr uintptr_t FindPartOnRayWithIgnoreListBoundDesc = 0x7272210;
+        inline constexpr uintptr_t FindPartOnRayWithIgnoreListFn = 0x114bcdc;
+        inline constexpr uintptr_t FindPartOnRayWithWhitelistBoundDesc = 0x72722e8;
+        inline constexpr uintptr_t FindPartOnRayWithWhitelistFn = 0x114bd68;
         inline constexpr uintptr_t FunctionPointerOffset = 0xa8;
-        inline constexpr uintptr_t RaycastBoundDesc = 0x7193008;
-        inline constexpr uintptr_t RaycastFn = 0x1105284;
+        inline constexpr uintptr_t RaycastBoundDesc = 0x7271638;
+        inline constexpr uintptr_t RaycastFn = 0x11517b0;
     }
 
 }
