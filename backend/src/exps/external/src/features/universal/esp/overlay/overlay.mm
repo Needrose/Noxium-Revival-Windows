@@ -20,8 +20,9 @@ static CGFontRef glyphs(const char* file) {
     auto length = proc_pidpath(getpid(), binary.data(), static_cast<uint32_t>(binary.size()));
     NSString* path = nil;
     if (length > 0 && static_cast<size_t>(length) < binary.size()) {
-        NSString* folder = [[[NSString stringWithUTF8String:binary.data()] stringByDeletingLastPathComponent]
-            stringByAppendingPathComponent:@"fonts"];
+        NSString* exe = [NSString stringWithUTF8String:binary.data()];
+        NSString* contents = [[exe stringByDeletingLastPathComponent] stringByDeletingLastPathComponent];
+        NSString* folder = [contents stringByAppendingPathComponent:@"Resources/fonts"];
         path = [folder stringByAppendingPathComponent:[NSString stringWithUTF8String:file]];
     }
     if (!path || ![[NSFileManager defaultManager] fileExistsAtPath:path])
