@@ -4,6 +4,7 @@ fn main() {
         cc::Build::new()
             .file("src/rbx_window.m")
             .flag("-fobjc-arc")
+            .flag("-mmacosx-version-min=11.0")
             .compile("rbx_window");
         println!("cargo:rustc-link-lib=framework=Cocoa");
         println!("cargo:rustc-link-lib=framework=CoreGraphics");

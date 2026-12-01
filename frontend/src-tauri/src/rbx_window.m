@@ -279,9 +279,6 @@ void startMouseTap(HitTest hit, PointerEvent pointer, TapFailed failed) {
     hitTest = hit;
     pointerEvent = pointer;
 
-    NSDictionary* options = @{(__bridge id)kAXTrustedCheckOptionPrompt: @YES};
-    AXIsProcessTrustedWithOptions((__bridge CFDictionaryRef)options);
-
     [NSThread detachNewThreadWithBlock:^{
         CGEventMask mask = CGEventMaskBit(kCGEventMouseMoved) | CGEventMaskBit(kCGEventLeftMouseDragged) | CGEventMaskBit(kCGEventLeftMouseDown) | CGEventMaskBit(kCGEventLeftMouseUp) | CGEventMaskBit(kCGEventRightMouseDown) | CGEventMaskBit(kCGEventRightMouseUp) | CGEventMaskBit(kCGEventScrollWheel) | CGEventMaskBit(kCGEventFlagsChanged);
         mouseTap = CGEventTapCreate(kCGSessionEventTap, kCGHeadInsertEventTap, kCGEventTapOptionDefault, mask, onMouse, NULL);
@@ -297,6 +294,21 @@ void startMouseTap(HitTest hit, PointerEvent pointer, TapFailed failed) {
         CGEventTapEnable(mouseTap, true);
         CFRunLoopRun();
     }];
+}
+
+int requestPermissions(void) {
+    @autoreleasepool {
+        NSDictionary* options = @{(__bridge id)kAXTrustedCheckOptionPrompt: @YES};
+        bool accessibility = AXIsProcessTrustedWithOptions((__bridge CFDictionaryRef)options);
+        bool listen = false;
+        bool post = false;
+        if (@available(macOS 10.15, *)) {
+            listen = CGRequestListenEventAccess();
+            post = CGRequestPostEventAccess();
+        }
+
+        return (accessibility ? 1 : 0) | (listen ? 2 : 0) | (post ? 4 : 0);
+    }
 }
 
 void setPointerCursor(int mode) {

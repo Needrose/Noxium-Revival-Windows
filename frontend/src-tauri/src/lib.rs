@@ -3,6 +3,8 @@
 use std::fs;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{SocketAddr, TcpStream};
+#[cfg(target_os = "macos")]
+use std::process::{Child, Command, Stdio};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU64, Ordering};
 use std::sync::{Mutex, OnceLock};
@@ -21,6 +23,71 @@ static tapFailed: AtomicBool = AtomicBool::new(false);
 static pointerMode: AtomicI32 = AtomicI32::new(0);
 static lastMove: AtomicU64 = AtomicU64::new(0);
 static watchGeneration: AtomicU64 = AtomicU64::new(0);
+#[cfg(target_os = "macos")]
+static backend: Mutex<Option<Child>> = Mutex::new(None);
+
+#[cfg(target_os = "macos")]
+unsafe extern "C" {
+    fn kill(pid: i32, signal: i32) -> i32;
+}
+
+#[cfg(target_os = "macos")]
+fn backend_path() -> Result<PathBuf, String> {
+    let exe = std::env::current_exe().map_err(|error| error.to_string())?;
+    let folder = exe.parent().ok_or("app path has no parent folder")?;
+    let bundled = folder.join("backend");
+    if bundled.is_file() {
+        return Ok(bundled);
+    }
+
+    for folder in folder.ancestors() {
+        let dev = folder.join("backend/build/backend");
+        if dev.is_file() {
+            return Ok(dev);
+        }
+    }
+
+    Err("backend executable was not found".into())
+}
+
+#[cfg(target_os = "macos")]
+fn start_backend() -> Result<(), String> {
+    let mut child = backend.lock().map_err(|error| error.to_string())?;
+    if child.as_mut().is_some_and(|process| process.try_wait().ok().flatten().is_none()) {
+        return Ok(());
+    }
+
+    let path = backend_path()?;
+    *child = Some(
+        Command::new(path)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .map_err(|error| error.to_string())?,
+    );
+    Ok(())
+}
+
+#[cfg(target_os = "macos")]
+fn stop_backend() {
+    let Ok(mut child) = backend.lock() else {
+        return;
+    };
+    let Some(mut process) = child.take() else {
+        return;
+    };
+
+    unsafe { kill(process.id() as i32, 15) };
+    for _ in 0..50 {
+        if process.try_wait().ok().flatten().is_some() {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    let _ = process.kill();
+    let _ = process.wait();
+}
 
 fn external_config_path(
     app_handle: &tauri::AppHandle,
@@ -53,6 +120,7 @@ unsafe extern "C" {
         failed: extern "C" fn(),
     );
     fn setPointerCursor(cursor: i32);
+    fn requestPermissions() -> i32;
 }
 
 fn covered(x: f64, y: f64) -> bool {
@@ -390,6 +458,22 @@ fn external_config_directory(app_handle: tauri::AppHandle) -> Result<String, Str
 }
 
 #[tauri::command]
+fn request_permissions() -> serde_json::Value {
+    #[cfg(target_os = "macos")]
+    {
+        let status = unsafe { requestPermissions() };
+        return serde_json::json!({
+            "accessibility": status & 1 != 0,
+            "inputMonitoring": status & 2 != 0,
+            "eventControl": status & 4 != 0
+        });
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    serde_json::json!({ "supported": false })
+}
+
+#[tauri::command]
 fn write_external_config(app_handle: tauri::AppHandle, contents: String) -> Result<(), String> {
     let path = external_config_path(&app_handle).map_err(|error| error.to_string())?;
     write_config_file(&path, &contents).map_err(|error| error.to_string())
@@ -526,11 +610,16 @@ pub fn run() {
             watch_backend,
             read_external_config,
             external_config_directory,
+            request_permissions,
             write_external_config,
             update_external_config
         ])
         .setup(|setupApp| {
             ensure_external_configs(setupApp.handle())?;
+            #[cfg(target_os = "macos")]
+            if let Err(error) = start_backend() {
+                eprintln!("backend launch failed: {error}");
+            }
             let window = setupApp.get_webview_window("main").unwrap();
             let _ = app.set(setupApp.handle().clone());
             let _ = window.set_ignore_cursor_events(true);
@@ -557,8 +646,14 @@ pub fn run() {
             }
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application")
+        .run(|_, event| {
+            #[cfg(target_os = "macos")]
+            if matches!(event, tauri::RunEvent::Exit) {
+                stop_backend();
+            }
+        });
 }
 
 #[cfg(test)]

@@ -6,7 +6,7 @@
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1421",
-    "beforeBuildCommand": "npm run build",
+    "beforeBuildCommand": "npm run build && ../backend/build.sh",
     "frontendDist": "../dist"
   },
   "app": {
@@ -28,6 +28,13 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all"
+    "targets": "all",
+    "macOS": {
+      "files": {
+        "MacOS/backend": "../../backend/build/backend",
+        "MacOS/fonts/Cera Pro Medium.otf": "../src/assets/fonts/Cera Pro Medium.otf",
+        "MacOS/fonts/Cera Pro Regular.otf": "../src/assets/fonts/Cera Pro Regular.otf"
+      }
+    }
   }
 }

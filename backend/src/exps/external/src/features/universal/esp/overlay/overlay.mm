@@ -1,10 +1,13 @@
 #include "dm.hpp"
 #import <Cocoa/Cocoa.h>
 #import <CoreText/CoreText.h>
+#include <array>
 #include <cmath>
 #include <chrono>
 #include <cstdint>
+#include <libproc.h>
 #include <unordered_map>
+#include <unistd.h>
 
 // thank you @limnixz for the concept designs <3
 
@@ -13,7 +16,17 @@
 #endif
 
 static CGFontRef glyphs(const char* file) {
-    NSString* path = [NSString stringWithFormat:@"%s/%s", FONTS, file];
+    std::array<char, PROC_PIDPATHINFO_MAXSIZE> binary{};
+    auto length = proc_pidpath(getpid(), binary.data(), static_cast<uint32_t>(binary.size()));
+    NSString* path = nil;
+    if (length > 0 && static_cast<size_t>(length) < binary.size()) {
+        NSString* folder = [[[NSString stringWithUTF8String:binary.data()] stringByDeletingLastPathComponent]
+            stringByAppendingPathComponent:@"fonts"];
+        path = [folder stringByAppendingPathComponent:[NSString stringWithUTF8String:file]];
+    }
+    if (!path || ![[NSFileManager defaultManager] fileExistsAtPath:path])
+        path = [NSString stringWithFormat:@"%s/%s", FONTS, file];
+
     NSData* data = [NSData dataWithContentsOfFile:path];
     if (!data)
         return NULL;
