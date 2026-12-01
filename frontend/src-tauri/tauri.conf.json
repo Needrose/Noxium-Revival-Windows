@@ -32,8 +32,8 @@
     "macOS": {
       "files": {
         "MacOS/backend": "../../backend/build/backend",
-        "MacOS/fonts/Cera Pro Medium.otf": "../src/assets/fonts/Cera Pro Medium.otf",
-        "MacOS/fonts/Cera Pro Regular.otf": "../src/assets/fonts/Cera Pro Regular.otf"
+        "Resources/fonts/Cera Pro Medium.otf": "../src/assets/fonts/Cera Pro Medium.otf",
+        "Resources/fonts/Cera Pro Regular.otf": "../src/assets/fonts/Cera Pro Regular.otf"
       }
     }
   }
