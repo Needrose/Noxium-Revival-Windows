@@ -93,6 +93,14 @@ Client::Client(const config::Data& defaults) : settings(std::make_shared<config:
             return instanceRequest(method, path);
         }
 
+        if (path == "game") {
+            if (!attached)
+                return {503, {}};
+
+            bind(this);
+            return gameRequest(method, path);
+        }
+
         if (path != "execute" || method != "POST")
             return {405, {}};
 

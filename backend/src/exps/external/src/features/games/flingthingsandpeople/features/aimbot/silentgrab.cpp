@@ -59,7 +59,7 @@ bool pick(uptr& target, visual::Vec3& point) {
 
         float x = screen.x - cursor.x;
         float y = screen.y - cursor.y;
-        float value = ::aimbot::targetScore(x * x + y * y, ::aimbot::distance(position, best), state);
+        float value = ::aimbot::rank(x * x + y * y, ::aimbot::distance(position, best), state);
         if (!std::isfinite(value) || value >= distance2 || !wallcheck::visible(origin, best))
             return;
 

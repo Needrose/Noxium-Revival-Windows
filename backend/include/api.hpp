@@ -178,6 +178,7 @@ Client* current();
 bool nextScript(std::string& source);
 std::pair<int, std::string> playerRequest(const std::string& method, const std::string& path, const std::string& body);
 std::pair<int, std::string> instanceRequest(const std::string& method, const std::string& path);
+std::pair<int, std::string> gameRequest(const std::string& method, const std::string& path);
 Store& store();
 
 namespace universal::tptoplayer {
