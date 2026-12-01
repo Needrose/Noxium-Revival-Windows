@@ -43,7 +43,8 @@
         "humanoids": false,
         "player_name": true,
         "health_label": true,
-        "health_bar": true
+        "health_bar": true,
+        "distance_limit_max": 0, // if it's 0 then it will be unlimited (in studs btw)
     },
 
     "aimbot": {
@@ -65,7 +66,10 @@
         "enabled": false,
         "toggle": "",
         "radius": 220,
-        "thickness": 2
+        "thickness": 2,
+        "fill": true,
+        "fill_transparency": 85,
+        "color": "#ffffff"
     },
 
     "triggerbot": {

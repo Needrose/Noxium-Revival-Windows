@@ -8,20 +8,16 @@ use std::process::{Child, Command, Stdio};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU64, Ordering};
 use std::sync::{Mutex, OnceLock};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 use tauri::{Emitter, Manager};
 
 mod tray;
 
 static app: OnceLock<tauri::AppHandle> = OnceLock::new();
-static start: OnceLock<Instant> = OnceLock::new();
 static hitRects: Mutex<Vec<[f64; 4]>> = Mutex::new(Vec::new());
-static covers: Mutex<Vec<[f64; 4]>> = Mutex::new(Vec::new());
-static origin: Mutex<[f64; 2]> = Mutex::new([0.0, 0.0]);
 static overlayActive: AtomicBool = AtomicBool::new(false);
-static tapFailed: AtomicBool = AtomicBool::new(false);
+static mouseCapture: AtomicBool = AtomicBool::new(false);
 static pointerMode: AtomicI32 = AtomicI32::new(0);
-static lastMove: AtomicU64 = AtomicU64::new(0);
 static watchGeneration: AtomicU64 = AtomicU64::new(0);
 #[cfg(target_os = "macos")]
 static backend: Mutex<Option<Child>> = Mutex::new(None);
@@ -114,76 +110,27 @@ unsafe extern "C" {
     fn orderOut(window: *mut std::ffi::c_void);
     fn makeOverlay(window: *mut std::ffi::c_void);
     fn setTextInput(window: *mut std::ffi::c_void, active: bool);
-    fn startMouseTap(
-        hit: extern "C" fn(f64, f64) -> bool,
-        pointer: extern "C" fn(i32, f64, f64, bool, f64, f64),
-        failed: extern "C" fn(),
-    );
+    fn mouseLocation(window: *mut std::ffi::c_void, x: *mut f64, y: *mut f64) -> bool;
+    fn setMouseEvents(window: *mut std::ffi::c_void, enabled: bool);
     fn setPointerCursor(cursor: i32);
+    fn startAltTap(callback: extern "C" fn());
     fn requestPermissions() -> i32;
 }
 
-fn covered(x: f64, y: f64) -> bool {
-    covers
+extern "C" fn hitTest(x: f64, y: f64) -> bool {
+    if !overlayActive.load(Ordering::Relaxed) {
+        return false;
+    }
+    hitRects
         .lock()
         .unwrap()
         .iter()
         .any(|&[rx, ry, rw, rh]| x >= rx && x <= rx + rw && y >= ry && y <= ry + rh)
 }
 
-extern "C" fn hitTest(x: f64, y: f64) -> bool {
-    if !overlayActive.load(Ordering::Relaxed) || covered(x, y) {
-        return false;
-    }
-    let [ox, oy] = *origin.lock().unwrap();
-    let (clientX, clientY) = (x - ox, y - oy);
-    hitRects
-        .lock()
-        .unwrap()
-        .iter()
-        .any(|&[rx, ry, rw, rh]| clientX >= rx && clientX <= rx + rw && clientY >= ry && clientY <= ry + rh)
-}
-
-extern "C" fn onPointer(kind: i32, x: f64, y: f64, command: bool, deltaX: f64, deltaY: f64) {
-    if !overlayActive.load(Ordering::Relaxed) {
-        return;
-    }
-    if kind == 5 {
-        if let Some(handle) = app.get() {
-            let _ = handle.emit("noxium-left-alt", ());
-        }
-        return;
-    }
-    if kind == 0 {
-        let now = start.get_or_init(Instant::now).elapsed().as_millis() as u64;
-        if now.saturating_sub(lastMove.load(Ordering::Relaxed)) < 4 {
-            return;
-        }
-        lastMove.store(now, Ordering::Relaxed);
-    }
-    let [ox, oy] = *origin.lock().unwrap();
-    let (clientX, clientY) = if covered(x, y) {
-        if kind != 0 {
-            if kind == 2 {
-                if let Some(handle) = app.get() {
-                    let _ = handle.emit("noxium-outside-click", ());
-                }
-            }
-            return;
-        }
-        (-9999.0, -9999.0)
-    } else {
-        (x - ox, y - oy)
-    };
+extern "C" fn onLeftAlt() {
     if let Some(handle) = app.get() {
-        let _ = handle.emit("noxium-pointer", (kind, clientX, clientY, command, deltaX, deltaY));
-    }
-}
-
-extern "C" fn onTapFailed() {
-    tapFailed.store(true, Ordering::Relaxed);
-    if let Some(handle) = app.get() {
-        let _ = handle.emit("noxium-permission-missing", ());
+        let _ = handle.emit("noxium-left-alt", ());
     }
 }
 
@@ -262,13 +209,11 @@ fn followRoblox(window: tauri::WebviewWindow) {
             settle = settle.saturating_sub(1);
 
             if coversChanged {
-                *covers.lock().unwrap() = nextCovers.clone();
                 lastCovers = nextCovers;
             }
             if rectChanged {
                 last = rect;
                 let [rx, ry, rw, rh] = rect;
-                *origin.lock().unwrap() = [rx, ry];
                 let _ = window.set_position(tauri::LogicalPosition::new(rx, ry));
                 let _ = window.set_size(tauri::LogicalSize::new(rw, rh));
             }
@@ -290,9 +235,40 @@ fn followRoblox(window: tauri::WebviewWindow) {
     });
 }
 
-#[tauri::command]
-fn tap_failed() -> bool {
-    tapFailed.load(Ordering::Relaxed)
+#[cfg(target_os = "macos")]
+fn watchMouse(window: tauri::WebviewWindow) {
+    std::thread::spawn(move || {
+        let mut enabled = false;
+        loop {
+            std::thread::sleep(Duration::from_millis(12));
+            let Ok(nsWindow) = window.ns_window() else {
+                continue;
+            };
+            let nsWindow = nsWindow as usize;
+            let mut point = [0.0f64; 2];
+            let next = overlayActive.load(Ordering::Relaxed)
+                && !tray::overlayHidden.load(Ordering::Relaxed)
+                && (mouseCapture.load(Ordering::Relaxed)
+                    || unsafe {
+                        mouseLocation(nsWindow as *mut std::ffi::c_void, &mut point[0], &mut point[1])
+                            && hitTest(point[0], point[1])
+                    });
+            if next == enabled {
+                continue;
+            }
+
+            let wasEnabled = enabled;
+            enabled = next;
+            let _ = window.run_on_main_thread(move || unsafe {
+                setMouseEvents(nsWindow as *mut std::ffi::c_void, next)
+            });
+            if wasEnabled && !next {
+                if let Some(handle) = app.get() {
+                    let _ = handle.emit("noxium-outside-ui", ());
+                }
+            }
+        }
+    });
 }
 
 #[tauri::command]
@@ -309,6 +285,11 @@ fn set_text_input(window: tauri::WebviewWindow, active: bool) {
 #[tauri::command]
 fn set_hit_rects(rects: Vec<[f64; 4]>) {
     *hitRects.lock().unwrap() = rects;
+}
+
+#[tauri::command]
+fn set_mouse_capture(active: bool) {
+    mouseCapture.store(active, Ordering::Relaxed);
 }
 
 #[tauri::command]
@@ -539,7 +520,34 @@ fn strip_jsonc_comments(contents: &str) -> Result<String, String> {
         }
     }
 
-    Ok(output)
+    let mut chars = output.chars().peekable();
+    let mut clean = String::with_capacity(output.len());
+    let mut in_string = false;
+    let mut escaped = false;
+    while let Some(character) = chars.next() {
+        if in_string {
+            clean.push(character);
+            if escaped {
+                escaped = false;
+            } else if character == '\\' {
+                escaped = true;
+            } else if character == '"' {
+                in_string = false;
+            }
+        } else if character == '"' {
+            in_string = true;
+            clean.push(character);
+        } else if character == ',' {
+            let next = chars.clone().find(|character| !character.is_whitespace());
+            if next != Some('}') && next != Some(']') {
+                clean.push(character);
+            }
+        } else {
+            clean.push(character);
+        }
+    }
+
+    Ok(clean)
 }
 
 #[tauri::command]
@@ -568,11 +576,32 @@ fn update_config_contents(
         .and_then(serde_json::Value::as_object_mut)
         .ok_or_else(|| "unknown config group".to_string())?;
     if !section.contains_key(field) {
-        return Err("unknown config field".into());
+        const DEFAULT_CONFIG: &str = include_str!("../../../backend/config.jsonc");
+        let defaults = strip_jsonc_comments(DEFAULT_CONFIG)?;
+        let defaults: serde_json::Value = serde_json::from_str(&defaults).map_err(|error| error.to_string())?;
+        if defaults.get(group).and_then(|group| group.get(field)).is_none() {
+            return Err("unknown config field".into());
+        }
     }
     section.insert(field.to_string(), value);
 
     serde_json::to_string_pretty(&config).map_err(|error| error.to_string())
+}
+
+fn fill_defaults(saved: &mut serde_json::Value, defaults: &serde_json::Value) -> bool {
+    let (Some(saved), Some(defaults)) = (saved.as_object_mut(), defaults.as_object()) else {
+        return false;
+    };
+    let mut changed = false;
+    for (name, value) in defaults {
+        if let Some(current) = saved.get_mut(name) {
+            changed |= fill_defaults(current, value);
+        } else {
+            saved.insert(name.clone(), value.clone());
+            changed = true;
+        }
+    }
+    changed
 }
 
 fn ensure_external_configs(
@@ -592,6 +621,23 @@ fn ensure_external_configs(
     fs::write(&default_path, DEFAULT_CONFIG)?;
     if !config_path.exists() {
         fs::write(&config_path, DEFAULT_CONFIG)?;
+    } else {
+        let saved = fs::read_to_string(&config_path)?;
+        let saved = strip_jsonc_comments(&saved).map_err(std::io::Error::other)?;
+        let mut saved: serde_json::Value = serde_json::from_str(&saved)?;
+        let defaults = strip_jsonc_comments(DEFAULT_CONFIG).map_err(std::io::Error::other)?;
+        let defaults: serde_json::Value = serde_json::from_str(&defaults)?;
+        let mut changed = false;
+        if let Some(esp) = saved.get_mut("esp").and_then(serde_json::Value::as_object_mut) {
+            if let Some(limit) = esp.remove("distance_limit") {
+                esp.entry("distance_limit_max").or_insert(limit);
+                changed = true;
+            }
+        }
+        changed |= fill_defaults(&mut saved, &defaults);
+        if changed {
+            write_config_file(&config_path, &serde_json::to_string_pretty(&saved)?)?;
+        }
     }
 
     Ok(())
@@ -603,9 +649,9 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             set_hit_rects,
+            set_mouse_capture,
             set_pointer,
             set_text_input,
-            tap_failed,
             api_request,
             watch_backend,
             read_external_config,
@@ -622,7 +668,6 @@ pub fn run() {
             }
             let window = setupApp.get_webview_window("main").unwrap();
             let _ = app.set(setupApp.handle().clone());
-            let _ = window.set_ignore_cursor_events(true);
             tray::setup(setupApp)?;
             #[cfg(target_os = "macos")]
             {
@@ -632,18 +677,19 @@ pub fn run() {
                 }
                 unsafe {
                     requestPermissions();
-                    startMouseTap(hitTest, onPointer, onTapFailed);
+                    startAltTap(onLeftAlt);
                 }
                 followRoblox(window.clone());
+                watchMouse(window.clone());
                 std::thread::spawn(|| {
-                    let mut was = 0;
+                    let mut previous = 0;
                     loop {
                         std::thread::sleep(Duration::from_millis(16));
-                        let now = pointerMode.load(Ordering::Relaxed);
-                        if now != 0 || now != was {
-                            unsafe { setPointerCursor(now) };
+                        let cursor = pointerMode.load(Ordering::Relaxed);
+                        if cursor != 0 || cursor != previous {
+                            unsafe { setPointerCursor(cursor) };
                         }
-                        was = now;
+                        previous = cursor;
                     }
                 });
             }

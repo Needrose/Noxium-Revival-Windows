@@ -16,7 +16,6 @@ typedef int (*DefaultConnectionFn)(void);
 typedef CGError (*SetConnectionPropertyFn)(int, int, CFStringRef, CFTypeRef);
 
 static BOOL textInputActive;
-static uint32_t lastAboveId;
 
 @interface NoxPanel : NSPanel
 @end
@@ -44,6 +43,7 @@ void makeOverlay(void* nsWindow) {
     panel.hidesOnDeactivate = NO;
     panel.acceptsMouseMovedEvents = YES;
     panel.hasShadow = NO;
+    panel.ignoresMouseEvents = YES;
     panel.animationBehavior = NSWindowAnimationBehaviorNone;
     panel.collectionBehavior = NSWindowCollectionBehaviorCanJoinAllSpaces | NSWindowCollectionBehaviorFullScreenAuxiliary | NSWindowCollectionBehaviorIgnoresCycle;
 
@@ -78,11 +78,8 @@ void setTextInput(void* nsWindow, bool active) {
         return;
     }
 
-    if (!window.isKeyWindow)
-        return;
-    [window orderOut:nil];
-    if (lastAboveId)
-        [window orderWindow:NSWindowAbove relativeTo:(NSInteger)lastAboveId];
+    [window makeFirstResponder:nil];
+    [window resignKeyWindow];
 }
 
 static NSMutableDictionary<NSNumber*, NSString*>* processNames;
@@ -198,7 +195,6 @@ bool rbxContentRect(double* out, uint32_t* id, double* covers, int* coverCount, 
     *id = above;
     *coverCount = count;
     *needsOrder = (ownIndex == NSNotFound || ownIndex > aboveIndex);
-    lastAboveId = above;
     return true;
 }
 
@@ -214,92 +210,54 @@ void orderOut(void* nsWindow) {
     [(__bridge NSWindow*)nsWindow orderOut:nil];
 }
 
-typedef bool (*HitTest)(double x, double y);
-typedef void (*PointerEvent)(int kind, double x, double y, bool command, double deltaX, double deltaY);
-typedef void (*TapFailed)(void);
+bool mouseLocation(void* nsWindow, double* x, double* y) {
+    NSWindow* window = (__bridge NSWindow*)nsWindow;
+    NSView* view = findWebView(window.contentView);
+    if (!view)
+        return false;
 
-static HitTest hitTest;
-static PointerEvent pointerEvent;
-static CFMachPortRef mouseTap;
-static bool swallowing;
-static bool swallowingRight;
-
-static CGEventRef onMouse(CGEventTapProxy proxy, CGEventType type, CGEventRef event, void* info) {
-    (void)proxy;
-    (void)info;
-
-    if (type == kCGEventTapDisabledByTimeout || type == kCGEventTapDisabledByUserInput) {
-        if (mouseTap)
-            CGEventTapEnable(mouseTap, true);
-        return event;
-    }
-
-    CGPoint point = CGEventGetLocation(event);
-    bool command = (CGEventGetFlags(event) & kCGEventFlagMaskCommand) != 0;
-
-    if (type == kCGEventFlagsChanged) {
-        int64_t keyCode = CGEventGetIntegerValueField(event, kCGKeyboardEventKeycode);
-        if (keyCode == 58 && (CGEventGetFlags(event) & kCGEventFlagMaskAlternate))
-            pointerEvent(5, point.x, point.y, command, 0, 0);
-        return event;
-    }
-
-    if (type == kCGEventScrollWheel) {
-        if (!hitTest(point.x, point.y))
-            return event;
-        double deltaX = -CGEventGetDoubleValueField(event, kCGScrollWheelEventPointDeltaAxis2);
-        double deltaY = -CGEventGetDoubleValueField(event, kCGScrollWheelEventPointDeltaAxis1);
-        pointerEvent(6, point.x, point.y, command, deltaX, deltaY);
-        return NULL;
-    }
-
-    if (type == kCGEventLeftMouseDown) {
-        swallowing = hitTest(point.x, point.y);
-        pointerEvent(1, point.x, point.y, command, 0, 0);
-        return swallowing ? NULL : event;
-    }
-
-    if (type == kCGEventLeftMouseUp) {
-        bool swallow = swallowing;
-        swallowing = false;
-        pointerEvent(2, point.x, point.y, command, 0, 0);
-        return swallow ? NULL : event;
-    }
-
-    if (type == kCGEventRightMouseDown) {
-        swallowingRight = hitTest(point.x, point.y);
-        pointerEvent(3, point.x, point.y, command, 0, 0);
-        return swallowingRight ? NULL : event;
-    }
-
-    if (type == kCGEventRightMouseUp) {
-        bool swallow = swallowingRight;
-        swallowingRight = false;
-        pointerEvent(4, point.x, point.y, command, 0, 0);
-        return swallow ? NULL : event;
-    }
-
-    pointerEvent(0, point.x, point.y, command, 0, 0);
-    return (type == kCGEventLeftMouseDragged && swallowing) ? NULL : event;
+    NSPoint point = [view convertPoint:[window mouseLocationOutsideOfEventStream] fromView:nil];
+    *x = point.x;
+    *y = [view isFlipped] ? point.y : NSHeight(view.bounds) - point.y;
+    return true;
 }
 
-void startMouseTap(HitTest hit, PointerEvent pointer, TapFailed failed) {
-    hitTest = hit;
-    pointerEvent = pointer;
+void setMouseEvents(void* nsWindow, bool enabled) {
+    NSWindow* window = (__bridge NSWindow*)nsWindow;
+    window.ignoresMouseEvents = !enabled;
+}
 
+typedef void (*AltPress)(void);
+static CFMachPortRef altTap;
+static AltPress altPress;
+
+static CGEventRef onAlt(CGEventTapProxy proxy, CGEventType type, CGEventRef event, void* info) {
+    (void)proxy;
+    (void)info;
+    if (type == kCGEventTapDisabledByTimeout || type == kCGEventTapDisabledByUserInput) {
+        if (altTap)
+            CGEventTapEnable(altTap, true);
+        return event;
+    }
+
+    if (type == kCGEventFlagsChanged &&
+        CGEventGetIntegerValueField(event, kCGKeyboardEventKeycode) == 58 &&
+        (CGEventGetFlags(event) & kCGEventFlagMaskAlternate) && altPress)
+        altPress();
+    return event;
+}
+
+void startAltTap(AltPress callback) {
+    altPress = callback;
     [NSThread detachNewThreadWithBlock:^{
-        CGEventMask mask = CGEventMaskBit(kCGEventMouseMoved) | CGEventMaskBit(kCGEventLeftMouseDragged) | CGEventMaskBit(kCGEventLeftMouseDown) | CGEventMaskBit(kCGEventLeftMouseUp) | CGEventMaskBit(kCGEventRightMouseDown) | CGEventMaskBit(kCGEventRightMouseUp) | CGEventMaskBit(kCGEventScrollWheel) | CGEventMaskBit(kCGEventFlagsChanged);
-        mouseTap = CGEventTapCreate(kCGSessionEventTap, kCGHeadInsertEventTap, kCGEventTapOptionDefault, mask, onMouse, NULL);
-        if (!mouseTap) {
-            NSLog(@"Noxium: could not create the mouse event tap. Grant Accessibility permission and restart.");
-            if (failed)
-                failed();
+        CGEventMask mask = CGEventMaskBit(kCGEventFlagsChanged);
+        altTap = CGEventTapCreate(kCGSessionEventTap, kCGHeadInsertEventTap, kCGEventTapOptionListenOnly, mask, onAlt, NULL);
+        if (!altTap)
             return;
-        }
 
-        CFRunLoopSourceRef source = CFMachPortCreateRunLoopSource(NULL, mouseTap, 0);
+        CFRunLoopSourceRef source = CFMachPortCreateRunLoopSource(NULL, altTap, 0);
         CFRunLoopAddSource(CFRunLoopGetCurrent(), source, kCFRunLoopCommonModes);
-        CGEventTapEnable(mouseTap, true);
+        CGEventTapEnable(altTap, true);
         CFRunLoopRun();
     }];
 }

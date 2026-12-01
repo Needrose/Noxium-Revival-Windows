@@ -86,6 +86,8 @@ static bool onScreen(uintptr_t character, const visual::State& state) {
     visual::Vec3 pos{};
     if (!memory::valid(primitive) || !memory::read(primitive + Offsets::Primitive::Position, &pos, sizeof(pos)))
         return true;
+    if (!std::isfinite(pos.x) || !std::isfinite(pos.y) || !std::isfinite(pos.z))
+        return true;
 
     const auto* m = state.matrix;
     float x = m[0] * pos.x + m[1] * pos.y + m[2] * pos.z + m[3];
@@ -171,6 +173,27 @@ static Frame playerFrame(uintptr_t player, const visual::State& state) {
     return out;
 }
 
+static bool inRange(uptr inst, const visual::Vec3& pos, float maxDist) {
+    if (maxDist <= 0)
+        return true;
+    if (!memory::valid(inst))
+        return true;
+
+    auto root = instance::findFirstChild(inst, "HumanoidRootPart");
+    if (!memory::valid(root))
+        return true;
+
+    auto prim = memory::read<uptr>(root + Offsets::BasePart::Primitive);
+    visual::Vec3 partPos{};
+    if (!memory::valid(prim) || !memory::read(prim + Offsets::Primitive::Position, &partPos, sizeof(partPos)))
+        return true;
+
+    float x = partPos.x - pos.x;
+    float y = partPos.y - pos.y;
+    float z = partPos.z - pos.z;
+    return x * x + y * y + z * z <= maxDist * maxDist;
+}
+
 std::vector<Frame> frames(uptr base) {
     std::vector<Frame> out;
     auto players = gov::players();
@@ -183,7 +206,12 @@ std::vector<Frame> frames(uptr base) {
     if (!visual::state(base, state))
         return out;
 
-    auto local = localplayer::get().player;
+    auto lp = localplayer::get();
+    auto local = lp.player;
+    visual::Vec3 pos{};
+    bool gotPos = memory::valid(lp.primitive) && memory::read(lp.primitive + Offsets::Primitive::Position, &pos, sizeof(pos)) && std::isfinite(pos.x) && std::isfinite(pos.y) && std::isfinite(pos.z);
+    float maxDist = config::current().esp.distanceLimitMax;
+
     for (auto player : players) {
         if (checks::skip(player, local, config::current().whitelist.esp, config::current().esp.friendcheck))
             continue;
@@ -194,6 +222,10 @@ std::vector<Frame> frames(uptr base) {
         } else if (!config::current().esp.allowLocalplayerTeam && checks::sameTeam(player, local)) {
             continue;
         }
+        auto inst = gov::character(player);
+        if (gotPos && !inRange(inst, pos, maxDist))
+            continue;
+
         auto frame = playerFrame(player, state);
         if (frame.visible) {
             instances.push_back(player);
@@ -203,6 +235,9 @@ std::vector<Frame> frames(uptr base) {
 
     if (config::current().esp.humanoids) {
         for (const auto& model : humanoids::models()) {
+            if (gotPos && !inRange(model.inst, pos, maxDist))
+                continue;
+
             auto current = frame(model.inst, model.inst, state);
             if (current.visible) {
                 instances.push_back(model.inst);

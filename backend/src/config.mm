@@ -258,6 +258,7 @@ void Data::read() {
     esp.playerName = boolean("esp", "player_name");
     esp.healthLabel = boolean("esp", "health_label");
     esp.healthBar = boolean("esp", "health_bar");
+    esp.distanceLimitMax = number("esp", "distance_limit_max");
 
     aimbot.enabled = boolean("aimbot", "enabled");
     aimbot.toggle = binding("aimbot", "toggle");
@@ -273,8 +274,11 @@ void Data::read() {
     aimbot.humanoids = boolean("aimbot", "humanoids");
 
     fovcircle.enabled = boolean("fovcircle", "enabled");
+    fovcircle.fill = boolean("fovcircle", "fill");
+    fovcircle.fillTransparency = number("fovcircle", "fill_transparency");
     fovcircle.radius = number("fovcircle", "radius");
     fovcircle.thickness = number("fovcircle", "thickness");
+    fovcircle.color = text("fovcircle", "color");
 
     triggerbot.enabled = boolean("triggerbot", "enabled");
     triggerbot.toggle = binding("triggerbot", "toggle");

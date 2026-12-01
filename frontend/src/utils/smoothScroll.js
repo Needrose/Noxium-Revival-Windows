@@ -16,6 +16,7 @@ function scrollerFor(start, axis, delta) {
     const a = axes[axis];
     for (let element = start; element && element !== document.documentElement; element = element.parentElement) {
         if (!(element instanceof HTMLElement)) continue;
+        if (element === document.body) continue;
         const overflow = getComputedStyle(element)[a.overflow];
         if (overflow !== "auto" && overflow !== "scroll") continue;
         const max = element[a.size] - element[a.client];
@@ -81,20 +82,20 @@ function push(element, axis, delta) {
 function onWheel(event) {
     if (event.defaultPrevented || event.ctrlKey || event.metaKey) return;
     if (!(event.target instanceof Element)) return;
+    const panel = event.target.closest("[data-solid]");
+    if (!panel) return;
 
     let deltaX = event.deltaX;
     let deltaY = event.deltaY;
     if (event.shiftKey && !deltaX) [deltaX, deltaY] = [deltaY, 0];
 
-    let handled = false;
     for (const [axis, raw] of [["y", deltaY], ["x", deltaX]]) {
         if (!raw) continue;
         const scroller = scrollerFor(event.target, axis, raw);
-        if (!scroller) continue;
+        if (!scroller || !panel.contains(scroller)) continue;
         push(scroller, axis, toPixels(raw, event.deltaMode, scroller[axes[axis].client]));
-        handled = true;
     }
-    if (handled) event.preventDefault();
+    event.preventDefault();
 }
 
 export function revealEnd(element, { padding = 12, duration = 340 } = {}) {

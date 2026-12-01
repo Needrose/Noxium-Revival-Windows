@@ -146,8 +146,19 @@ function SwitchSection({ section: base, read, write, flag }) {
                         <div className="w-px shrink-0 self-stretch bg-divider" />
                         <div className="flex min-w-0 flex-1 flex-col gap-2.5 py-1">
                             {children.map((child, index) => (
-                                <Staggered key={child.baseId} featureId={child.baseId} open={on} index={index} count={section.children.length} bare={child.kind === "dropdown" || child.kind === "text" || child.kind === "list"}>
-                                    {child.kind === "slider" ? (
+                                <Staggered key={child.baseId} featureId={child.baseId} open={on} index={index} count={section.children.length} bare={child.kind === "dropdown" || child.kind === "text" || child.kind === "list" || child.kind === "color"}>
+                                    {child.kind === "color" ? (
+                                        <label className="flex w-full min-w-0 items-center justify-between gap-2 text-xs text-text-white">
+                                            <span className="truncate">{child.label}</span>
+                                            <input
+                                                type="color"
+                                                aria-label={child.label}
+                                                value={read(child)}
+                                                onChange={(event) => write(child, event.target.value)}
+                                                className="h-6 w-8 cursor-pointer rounded border border-stroke bg-transparent p-0.5"
+                                            />
+                                        </label>
+                                    ) : child.kind === "slider" ? (
                                         <Slider
                                             size="sm"
                                             label={child.label}
@@ -358,6 +369,7 @@ export function FeatureGrid({ featureId, values = {}, onValueChange, onAction, f
         switch (item.kind) {
             case "slider":
             case "dropdown":
+            case "color":
                 return item.value;
             case "text":
                 return item.value ?? "";

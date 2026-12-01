@@ -32,6 +32,7 @@ struct Values {
         bool playerName{};
         bool healthLabel{};
         bool healthBar{};
+        float distanceLimitMax{};
     } esp;
 
     struct {
@@ -51,8 +52,11 @@ struct Values {
 
     struct {
         bool enabled{};
+        bool fill{};
+        float fillTransparency{};
         float radius{};
         float thickness{};
+        std::string color{};
     } fovcircle;
 
     struct {
