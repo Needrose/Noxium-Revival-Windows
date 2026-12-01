@@ -121,8 +121,20 @@ int main(const int argc, char* argv[])
     const string basePath = Globals::clientVersion + "/";
     fs::create_directories(Globals::clientVersion);
 
-	Globals::offsets.dumpToFile(basePath + "Offsets.txt", RbxDumper::FileType::TXT);
+    Globals::offsets.dumpToFile(basePath + "Offsets.txt", RbxDumper::FileType::TXT);
     Globals::offsets.dumpToFile(basePath + "Offsets.hpp", RbxDumper::FileType::HPP);
+
+    fs::path backendUpdateDir = "backend/src/update";
+    if (!fs::exists(backendUpdateDir)) {
+        for (const auto& candidate : { "../backend/src/update", "../../backend/src/update", "../../../backend/src/update" }) {
+            if (fs::exists(candidate)) {
+                backendUpdateDir = candidate;
+                break;
+            }
+        }
+    }
+    fs::create_directories(backendUpdateDir);
+    Globals::offsets.dumpToFile((backendUpdateDir / "offsets.hpp").string(), RbxDumper::FileType::HPP);
     Globals::offsets.dumpToFile(basePath + "Offsets.cs", RbxDumper::FileType::CS);
     Globals::offsets.dumpToFile(basePath + "Offsets.json", RbxDumper::FileType::JSON, false);
     Globals::offsets.dumpToFile(basePath + "OffsetsHex.json", RbxDumper::FileType::JSON);

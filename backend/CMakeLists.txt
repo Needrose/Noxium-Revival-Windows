@@ -1,6 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "" FORCE)
-project(Noxium LANGUAGES C CXX OBJC OBJCXX)
+project(Noxium LANGUAGES C CXX ASM_MASM)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -32,41 +31,38 @@ set_source_files_properties(${blake3} PROPERTIES
 )
 
 find_package(CURL REQUIRED)
-find_library(cocoa Cocoa REQUIRED)
-find_library(applicationServices ApplicationServices REQUIRED)
-find_library(coreText CoreText REQUIRED)
 
-file(GLOB_RECURSE execution CONFIGURE_DEPENDS src/exps/executor/src/*.cpp src/exps/executor/src/*.mm)
+file(GLOB_RECURSE execution CONFIGURE_DEPENDS src/exps/executor/src/*.cpp)
 add_library(execution STATIC ${execution} ${blake3})
-set_source_files_properties(src/exps/executor/src/network/websocket.mm PROPERTIES COMPILE_FLAGS "-fobjc-arc")
 target_include_directories(execution PRIVATE
     src/exps/executor/src include src src/update
     deps/blake3/c deps/xxhash deps/zstd/lib
 )
-target_compile_options(execution PRIVATE -O2 -Wall -Wno-comment)
+if(MSVC)
+    target_compile_options(execution PRIVATE /O2 /W3 /EHsc /utf-8)
+else()
+    target_compile_options(execution PRIVATE -O2 -Wall -Wno-comment)
+endif()
 target_compile_definitions(execution PRIVATE NMC "SCRIPTS=\"${CMAKE_CURRENT_SOURCE_DIR}/src/exps/executor/scripts\"")
-target_link_libraries(execution PUBLIC Luau.Compiler Luau.Ast libzstd_static ${cocoa} ${applicationServices} CURL::libcurl)
+target_link_libraries(execution PUBLIC Luau.Compiler Luau.Ast libzstd_static CURL::libcurl)
 
-file(GLOB_RECURSE sources CONFIGURE_DEPENDS src/exps/external/src/*.cpp src/exps/external/src/*.m src/exps/external/src/*.mm src/api/*.cpp src/api/*.mm)
+file(GLOB_RECURSE sources CONFIGURE_DEPENDS src/exps/external/src/*.cpp src/api/*.cpp)
 add_executable(backend
     main.cpp
     ${sources}
-    src/config.mm
+    src/config.cpp
+    src/memory/luck.asm
     src/memory/memory.cpp
     src/memory/hooks.cpp
     src/memory/instance.cpp
-    src/memory/tasks/common.cpp
-    src/memory/tasks/arm.cpp
-    src/memory/tasks/x86.cpp
     src/roblox/game.cpp
     src/roblox/services.cpp
 )
 target_include_directories(backend PRIVATE src/exps/external/src src include src/update deps/httplib)
-target_compile_options(backend PRIVATE
-    -O2
-    $<$<COMPILE_LANGUAGE:CXX>:-Wall;-Wno-comment>
-    $<$<COMPILE_LANGUAGE:OBJC>:-Wall;-fobjc-arc>
-    $<$<COMPILE_LANGUAGE:OBJCXX>:-Wall;-fobjc-arc>
-)
+if(MSVC)
+    target_compile_options(backend PRIVATE /O2 /W3 /EHsc /utf-8)
+else()
+    target_compile_options(backend PRIVATE -O2 -Wall -Wno-comment)
+endif()
 target_compile_definitions(backend PRIVATE NMC "CONFIG_PATH=\"${CMAKE_CURRENT_SOURCE_DIR}/config.jsonc\"" "FONTS=\"${CMAKE_CURRENT_SOURCE_DIR}/../frontend/src/assets/fonts\"")
-target_link_libraries(backend PRIVATE execution ${coreText})
+target_link_libraries(backend PRIVATE execution ws2_32)
