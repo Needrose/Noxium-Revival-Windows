@@ -293,7 +293,6 @@ export const features = {
                     { kind: "action", id: "showConfig", label: "show config" },
                     { kind: "action", id: "importConfig", label: "import config" },
                     { kind: "action", id: "resetSettings", label: "restore defaults" },
-                    { kind: "action", id: "requestPermissions", label: "request permissions" },
                 ]),
                 group("sInfoGroup", "info", [
                     { kind: "info", id: "sInfo", label: "more settings will be added later, themes, etc." },

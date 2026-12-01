@@ -96,28 +96,6 @@ function App() {
       configPicker.current?.click();
       return;
     }
-    if (id === "requestPermissions") {
-      try {
-        const status = await invoke("request_permissions");
-        const missing = [
-          !status.accessibility && "Accessibility",
-          !status.inputMonitoring && "Input Monitoring",
-          !status.eventControl && "event control",
-        ].filter(Boolean);
-        notify({
-          title: missing.length ? "permissions still needed" : "permissions ready",
-          message: missing.length
-            ? `Allow ${missing.join(", ")} in System Settings, then reopen Noxium.`
-            : "Noxium has the permissions it needs.",
-        });
-      } catch (error) {
-        notify({
-          title: "could not request permissions",
-          message: error instanceof Error ? error.message : String(error),
-        });
-      }
-      return;
-    }
     if (id !== "resetSettings") return;
     touched.current = {};
     setValues({});

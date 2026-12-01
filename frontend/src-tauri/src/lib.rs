@@ -630,7 +630,10 @@ pub fn run() {
                 if let Ok(nsWindow) = window.ns_window() {
                     unsafe { makeOverlay(nsWindow) };
                 }
-                unsafe { startMouseTap(hitTest, onPointer, onTapFailed) };
+                unsafe {
+                    requestPermissions();
+                    startMouseTap(hitTest, onPointer, onTapFailed);
+                }
                 followRoblox(window.clone());
                 std::thread::spawn(|| {
                     let mut was = 0;

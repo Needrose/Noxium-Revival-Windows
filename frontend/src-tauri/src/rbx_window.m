@@ -87,6 +87,7 @@ void setTextInput(void* nsWindow, bool active) {
 
 static NSMutableDictionary<NSNumber*, NSString*>* processNames;
 static CFAbsoluteTime processNamesCleared;
+static pid_t lastRobloxPid;
 
 static NSString* processName(pid_t pid) {
     CFAbsoluteTime now = CFAbsoluteTimeGetCurrent();
@@ -118,6 +119,11 @@ bool rbxContentRect(double* out, uint32_t* id, double* covers, int* coverCount, 
     NSUInteger bestIndex = 0;
     NSUInteger ownIndex = NSNotFound;
     pid_t self = getpid();
+    pid_t frontmost = NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier;
+    pid_t target = frontmost == self ? lastRobloxPid : frontmost;
+
+    if (target <= 0 || ![processName(target) isEqualToString:@"RobloxPlayer"])
+        return false;
 
     for (NSUInteger index = 0; index < windows.count; index++) {
         NSDictionary* info = windows[index];
@@ -130,7 +136,7 @@ bool rbxContentRect(double* out, uint32_t* id, double* covers, int* coverCount, 
         }
         if ([info[(__bridge NSString*)kCGWindowLayer] intValue] != 0)
             continue;
-        if (!owner(info, @"RobloxPlayer"))
+        if (pid != target)
             continue;
 
         CGRect rect = CGRectZero;
@@ -145,6 +151,8 @@ bool rbxContentRect(double* out, uint32_t* id, double* covers, int* coverCount, 
 
     if (best.size.width < 100 || best.size.height < 100)
         return false;
+
+    lastRobloxPid = target;
 
     int count = 0;
     uint32_t above = bestId;
