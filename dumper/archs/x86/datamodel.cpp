@@ -9,15 +9,34 @@ std::optional<uptr> loaded(uptr base) {
     std::set<uptr> found;
 
     for (const auto& ref : ripLeas()) {
-        if (ref.reg != 1 || std::find(names.begin(), names.end(), ref.target) == names.end())
+        if (std::find(names.begin(), names.end(), ref.target) == names.end())
             continue;
 
         std::array<uint8_t, 7> bytes{};
         Insn lea;
-        if (!memory::read(ref.address - bytes.size(), bytes.data(), bytes.size()) || !decode(bytes.data(), bytes.size(), lea) || !lea.rip || lea.reg != REG_RSI || lea.length != bytes.size())
+        if (!memory::read(ref.address - bytes.size(), bytes.data(), bytes.size()) || !decode(bytes.data(), bytes.size(), lea) || !lea.rip || lea.length != bytes.size())
             continue;
 
-        auto getter = ref.address + lea.disp;
+        uptr getter = 0;
+        if (ref.reg == 1 && lea.reg == REG_RSI) {
+            getter = ref.address + lea.disp;
+        } else if (ref.reg == 2 && lea.reg == REG_RDI && rtti::name(ref.address + lea.disp).find("BoundFuncDesc<RBX::DataModel,") != std::string::npos) {
+            std::array<uint8_t, 64> code{};
+            if (!memory::read(ref.address, code.data(), code.size()))
+                continue;
+
+            for (size_t at = 0; at < code.size();) {
+                Insn in;
+                if (!decode(code.data() + at, code.size() - at, in) || !in.length)
+                    break;
+                if (!in.twoByte && in.opcode == 0x8d && in.rip && in.rexW && in.reg == 0) {
+                    getter = ref.address + at + in.length + in.disp;
+                    break;
+                }
+                at += in.length;
+            }
+        }
+
         std::array<uint8_t, 32> code{};
         if (!memory::inImage(getter) || !memory::read(getter, code.data(), code.size()))
             continue;
