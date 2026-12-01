@@ -1,77 +1,234 @@
-#import <Cocoa/Cocoa.h>
-#include <math.h>
 #include "dm.hpp"
+#import <Cocoa/Cocoa.h>
+#import <CoreText/CoreText.h>
+#include <cmath>
+#include <chrono>
+#include <cstdint>
 #include <unordered_map>
 
+// thank you @limnixz for the concept designs <3
 
-extern "C" void updateFrames(uintptr_t base) {
-    auto& frames = api::current()->frames;
-    if (features::on(features::Name::Esp))
-        frames.frames = esp::frames(base);
-    else
-        frames.frames.clear();
+#ifndef FONTS
+#define FONTS ""
+#endif
 
-    if (!frames.frames.empty()) {
-        frames.width = frames.frames[0].width;
-        frames.height = frames.frames[0].height;
-        return;
+static CGFontRef glyphs(const char* file) {
+    NSString* path = [NSString stringWithFormat:@"%s/%s", FONTS, file];
+    NSData* data = [NSData dataWithContentsOfFile:path];
+    if (!data)
+        return NULL;
+
+    CGDataProviderRef provider = CGDataProviderCreateWithCFData((__bridge CFDataRef)data);
+    if (!provider)
+        return NULL;
+
+    CGFontRef font = CGFontCreateWithDataProvider(provider);
+    CGDataProviderRelease(provider);
+    return font;
+}
+
+static NSFont* cera(CGFloat size, NSFontWeight weight) {
+    static CGFontRef regular = NULL;
+    static CGFontRef medium = NULL;
+    static bool loaded = false;
+    static NSMutableDictionary* cache = nil;
+
+    if (!loaded) {
+        regular = glyphs("Cera Pro Regular.otf");
+        medium = glyphs("Cera Pro Medium.otf");
+        loaded = true;
+    }
+    if (!cache)
+        cache = [NSMutableDictionary dictionary];
+
+    NSNumber* key = @((int)lroundf((float)size * 2.0f) * 8 + (weight == NSFontWeightMedium ? 1 : 0));
+    NSFont* font = cache[key];
+    if (font)
+        return font;
+
+    NSFont* system = [NSFont systemFontOfSize:size weight:weight];
+    CGFontRef file = weight == NSFontWeightMedium ? medium : regular;
+    CTFontRef ref = file ? CTFontCreateWithGraphicsFont(file, size, NULL, NULL) : NULL;
+    font = ref ? (__bridge_transfer NSFont*)ref : system;
+
+    cache[key] = font;
+    return font;
+}
+
+static NSColor* barTrack(void) {
+    static NSColor* color = nil;
+    if (!color)
+        color = [NSColor colorWithSRGBRed:0.055f green:0.055f blue:0.062f alpha:0.90f];
+    return color;
+}
+
+static NSColor* frameColor(const esp::Frame& frame) {
+    return [NSColor colorWithSRGBRed:frame.color[0] green:frame.color[1] blue:frame.color[2] alpha:1.0f];
+}
+
+static NSColor* strokeColor(NSColor* team) {
+    CGFloat hue = 0;
+    CGFloat saturation = 0;
+    CGFloat brightness = 0;
+    [team getHue:&hue saturation:&saturation brightness:&brightness alpha:NULL];
+    hue = fmodf(hue + 3.0f / 360.0f, 1.0f);
+    saturation = fmaxf(saturation - 0.08f, 0.0f);
+    return [NSColor colorWithCalibratedHue:hue saturation:saturation brightness:brightness alpha:1.0f];
+}
+
+static NSGradient* nameGradient(NSColor* team) {
+    CGFloat red = 0;
+    CGFloat green = 0;
+    CGFloat blue = 0;
+    [team getRed:&red green:&green blue:&blue alpha:NULL];
+
+    int r = (int)lroundf(red * 255.0f);
+    int g = (int)lroundf(green * 255.0f);
+    int b = (int)lroundf(blue * 255.0f);
+    uint32_t key = (r << 16) | (g << 8) | b;
+    static NSCache* cache = nil;
+    if (!cache)
+        cache = [NSCache new];
+
+    NSNumber* cacheKey = @(key);
+    NSGradient* old = [cache objectForKey:cacheKey];
+    if (old)
+        return old;
+
+    NSGradient* gradient = [[NSGradient alloc] initWithColorsAndLocations:
+        [team colorWithAlphaComponent:0.01f], 0.0f,
+        [team colorWithAlphaComponent:0.20f], 0.75f,
+        [team colorWithAlphaComponent:0.35f], 1.0f,
+        nil];
+    [cache setObject:gradient forKey:cacheKey];
+    return gradient;
+}
+
+static NSDictionary* textAttrs(NSFont* font, NSColor* stroke, NSColor* color) {
+    return @{
+        NSFontAttributeName: font,
+        NSForegroundColorAttributeName: color,
+        NSStrokeColorAttributeName: stroke,
+        NSStrokeWidthAttributeName: @(-3.0f)
+    };
+}
+
+static void drawNameplate(const esp::Frame& frame, const NSRect& box, CGFloat gap, CGFloat line,
+    NSColor* team, NSColor* stroke, bool nameOn, bool healthOn) {
+    CGFloat h = NSHeight(box);
+    CGFloat size = fmaxf(h * 0.055f, 11.0f);
+    CGFloat pad = size * 0.7f;
+    CGFloat space = size * 0.9f;
+    CGFloat height = size * 2.0f;
+
+    NSString* name = nameOn ? [NSString stringWithUTF8String:frame.name.c_str()] : @"";
+    NSString* value = healthOn ? [NSString stringWithFormat:@"%.0f / %.0f HP", frame.health, frame.maxHealth] : @"";
+    NSFont* font = cera(size, NSFontWeightMedium);
+    NSDictionary* attrs = @{NSFontAttributeName: font};
+    NSSize nsize = nameOn ? [name sizeWithAttributes:attrs] : NSZeroSize;
+    NSSize vsize = healthOn ? [value sizeWithAttributes:attrs] : NSZeroSize;
+
+    CGFloat text = nsize.width + vsize.width + (nameOn && healthOn ? space : 0.0f);
+    CGFloat width = fmaxf(text + pad * 2, box.size.width);
+    NSRect tag = NSMakeRect(NSMidX(box) - width / 2, NSMinY(box) - height - gap - line, width, height);
+    if (NSMinY(tag) < 0)
+        tag.origin.y = 0;
+
+    NSBezierPath* path = [NSBezierPath bezierPathWithRect:tag];
+    [NSGraphicsContext saveGraphicsState];
+    [path addClip];
+    [nameGradient(team) drawFromPoint:NSMakePoint(NSMidX(tag), NSMinY(tag)) toPoint:NSMakePoint(NSMidX(tag), NSMaxY(tag)) options:0];
+    [NSGraphicsContext restoreGraphicsState];
+
+    [stroke setStroke];
+    NSBezierPath* outline = [NSBezierPath bezierPathWithRect:NSInsetRect(tag, -line * 0.5f, -line * 0.5f)];
+    outline.lineWidth = line;
+    [outline stroke];
+
+    bool white = frame.color[0] > 0.94f && frame.color[1] > 0.94f && frame.color[2] > 0.94f;
+    NSColor* textStroke = white ? [NSColor blackColor] : team;
+    NSDictionary* nameAttrs = textAttrs(font, textStroke, [NSColor colorWithSRGBRed:0.949f green:0.933f blue:1.0f alpha:1.0f]);
+    NSDictionary* hpAttrs = textAttrs(font, textStroke, [NSColor colorWithSRGBRed:0.902f green:0.882f blue:0.980f alpha:1.0f]);
+    if (nameOn && healthOn) {
+        [name drawAtPoint:NSMakePoint(NSMinX(tag) + pad, NSMidY(tag) - nsize.height / 2) withAttributes:nameAttrs];
+        [value drawAtPoint:NSMakePoint(NSMaxX(tag) - pad - vsize.width, NSMidY(tag) - vsize.height / 2) withAttributes:hpAttrs];
+    } else if (nameOn) {
+        [name drawAtPoint:NSMakePoint(NSMidX(tag) - nsize.width / 2, NSMidY(tag) - nsize.height / 2) withAttributes:nameAttrs];
+    } else if (healthOn) {
+        [value drawAtPoint:NSMakePoint(NSMidX(tag) - vsize.width / 2, NSMidY(tag) - vsize.height / 2) withAttributes:hpAttrs];
+    }
+}
+
+static void drawHealthBar(const NSRect& box, CGFloat health, CGFloat gap, CGFloat line, NSColor* team, NSColor* stroke) {
+    CGFloat w = fminf(fmaxf(NSHeight(box) * 0.045f, 4.5f), 12.0f);
+    CGFloat edge = fminf(line, fmaxf(1.0f, w * 0.12f));
+    NSRect back = NSMakeRect(NSMinX(box) - gap - w, NSMinY(box), w, NSHeight(box));
+    [barTrack() setFill];
+    NSRectFill(back);
+
+    if (health > 0) {
+        NSRect fill = NSMakeRect(NSMinX(back), NSMaxY(back) - NSHeight(back) * health, w, NSHeight(back) * health);
+        [team setFill];
+        NSRectFill(fill);
     }
 
-    visual::State state{};
-    if (config::current().fovcircle.enabled)
-        visual::state(base, state);
-    frames.width = state.width;
-    frames.height = state.height;
+    [stroke setStroke];
+    NSBezierPath* outline = [NSBezierPath bezierPathWithRect:NSInsetRect(back, edge * 0.5f, edge * 0.5f)];
+    outline.lineWidth = edge;
+    [outline stroke];
 }
 
-extern "C" float frameWidth(void) {
-    return api::current()->frames.width;
-}
+static void drawPlayer(const esp::Frame& frame, NSRect bounds, CGFloat health) {
+    if (frame.width <= 0 || frame.height <= 0 || bounds.size.width <= 0 || bounds.size.height <= 0)
+        return;
 
-extern "C" float frameHeight(void) {
-    return api::current()->frames.height;
-}
-
-// rn it only renders boxes, names, and health of players
-// the current esp rendering gui is just for testing and it will not be in the full release upd
-static void drawPlayer(const esp::Frame& frame, NSRect bounds) {
     CGFloat sx = bounds.size.width / frame.width;
     CGFloat sy = bounds.size.height / frame.height;
     NSRect box = NSMakeRect(frame.box.x * sx, frame.box.y * sy, frame.box.width * sx, frame.box.height * sy);
+    if (box.size.width < 4 || box.size.height < 10)
+        return;
+
+    const auto& cfg = config::current().esp;
+    bool nameOn = cfg.playerName;
+    bool hpOn = cfg.healthLabel;
+    bool barOn = cfg.healthBar;
+    CGFloat line = fmaxf(2.0f, NSHeight(box) * 0.008f);
+    CGFloat gap = fminf(fmaxf(NSHeight(box) * 0.030f, 3.0f), 8.0f);
+    NSColor* team = frameColor(frame);
+    NSColor* stroke = strokeColor(team);
+
     NSBezierPath* outline = [NSBezierPath bezierPathWithRect:box];
-
-    [[NSColor colorWithWhite:0 alpha:0.85] setStroke];
-    outline.lineWidth = 3;
-    [outline stroke];
-    [[NSColor whiteColor] setStroke];
-    outline.lineWidth = 1;
+    [stroke setStroke];
+    outline.lineWidth = line;
     [outline stroke];
 
-    CGFloat health = fmin(fmax(frame.health / frame.maxHealth, 0), 1);
-    NSColor* healthColor = [NSColor colorWithCalibratedHue:health * 0.33 saturation:0.9 brightness:1 alpha:1];
-    NSRect bar = NSMakeRect(box.origin.x - 7, box.origin.y, 4, box.size.height);
-    [[NSColor colorWithWhite:0 alpha:0.85] setFill];
-    NSRectFill(NSInsetRect(bar, -1, -1));
-    bar.origin.y += bar.size.height * (1 - health);
-    bar.size.height *= health;
-    [healthColor setFill];
-    NSRectFill(bar);
-
-    NSString* name = [NSString stringWithUTF8String:frame.name.c_str()];
-    NSString* text = [NSString stringWithFormat:@"%@  %.0f HP", name, frame.health];
-    NSDictionary* attrs = @{
-        NSFontAttributeName: [NSFont systemFontOfSize:11 weight:NSFontWeightSemibold],
-        NSForegroundColorAttributeName: [NSColor whiteColor]
-    };
-    NSSize size = [text sizeWithAttributes:attrs];
-    NSPoint at = NSMakePoint(NSMidX(box) - size.width / 2, fmax(2, box.origin.y - size.height - 6));
-    NSRect background = NSMakeRect(at.x - 5, at.y - 2, size.width + 10, size.height + 4);
-    [[NSColor colorWithWhite:0 alpha:0.8] setFill];
-    [[NSBezierPath bezierPathWithRoundedRect:background xRadius:3 yRadius:3] fill];
-    [text drawAtPoint:at withAttributes:attrs];
+    if (nameOn || hpOn)
+        drawNameplate(frame, box, gap, line, team, stroke, nameOn, hpOn);
+    if (barOn)
+        drawHealthBar(box, health, gap, line, team, stroke);
 }
 
 extern "C" void drawFrames(NSRect bounds) {
-    for (const auto& frame : api::current()->frames.frames)
-        drawPlayer(frame, bounds);
+    static std::unordered_map<std::string, CGFloat> healths;
+    static auto last = std::chrono::steady_clock::now();
+    auto now = std::chrono::steady_clock::now();
+    CGFloat dt = fminf(std::chrono::duration<CGFloat>(now - last).count(), 0.1f);
+    CGFloat mix = 1.0f - expf(-18.0f * dt);
+    last = now;
+
+    const auto& frames = api::current()->frames.frames;
+    for (const auto& frame : frames) {
+        CGFloat health = 0.0f;
+        if (std::isfinite(frame.health) && std::isfinite(frame.maxHealth) && frame.maxHealth > 0.0f)
+            health = fminf(fmaxf(frame.health / frame.maxHealth, 0.0f), 1.0f);
+
+        auto [it, added] = healths.try_emplace(frame.name, health);
+        if (!added)
+            it->second += (health - it->second) * mix;
+
+        drawPlayer(frame, bounds, it->second);
+    }
+
+    if (frames.empty())
+        healths.clear();
 }

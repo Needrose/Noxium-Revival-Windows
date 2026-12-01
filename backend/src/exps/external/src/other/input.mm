@@ -212,14 +212,13 @@ bool focused() {
     if (!client)
         return front();
 
+    if (client->inputId != change.load() && client->inputId != UINT64_MAX)
+        update();
+
     return client->input.load(std::memory_order_relaxed) && client->inputId == change.load();
 }
 
 bool flyFocused() {
-    auto* client = api::current();
-    if (client && client->inputId != change.load())
-        update();
-
     return focused();
 }
 

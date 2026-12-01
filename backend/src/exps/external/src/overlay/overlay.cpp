@@ -2,6 +2,34 @@
 
 extern "C" int start(void* rbx);
 
+extern "C" void updateFrames(uintptr_t base) {
+    auto& frames = api::current()->frames;
+    if (features::on(features::Name::Esp))
+        frames.frames = esp::frames(base);
+    else
+        frames.frames.clear();
+
+    if (!frames.frames.empty()) {
+        frames.width = frames.frames[0].width;
+        frames.height = frames.frames[0].height;
+        return;
+    }
+
+    visual::State state{};
+    if (config::current().fovcircle.enabled)
+        visual::state(base, state);
+    frames.width = state.width;
+    frames.height = state.height;
+}
+
+extern "C" float frameWidth(void) {
+    return api::current()->frames.width;
+}
+
+extern "C" float frameHeight(void) {
+    return api::current()->frames.height;
+}
+
 extern "C" bool useRbx(void* rbx) {
     api::bind(static_cast<api::Client*>(rbx));
     return api::ready();

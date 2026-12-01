@@ -128,6 +128,7 @@ struct Frame {
     float maxHealth = 0;
     float width = 0;
     float height = 0;
+    float color[3] = {0.949f, 0.953f, 0.953f};
     bool visible = false;
 };
 
@@ -279,8 +280,9 @@ namespace aimbot {
 
 using uptr = uintptr_t;
 
-bool pick(uptr& target, const visual::State& state, const visual::Vec2& center, visual::Vec3& point, bool closest = false);
+bool pick(uptr& target, const visual::State& state, const visual::Vec2& center, visual::Vec3& point, bool wall = false);
 float distance(const visual::Vec3& a, const visual::Vec3& b);
+float rank(float screenDistance, float playerDistance, const visual::State& state);
 bool cameraMode(uptr base, uptr& target);
 bool mouseMode(uptr base, uptr& target);
 bool silentMode(uptr base, uptr& target);

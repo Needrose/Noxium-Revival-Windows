@@ -34,6 +34,7 @@ set_source_files_properties(${blake3} PROPERTIES
 find_package(CURL REQUIRED)
 find_library(cocoa Cocoa REQUIRED)
 find_library(applicationServices ApplicationServices REQUIRED)
+find_library(coreText CoreText REQUIRED)
 
 file(GLOB_RECURSE execution CONFIGURE_DEPENDS src/exps/executor/src/*.cpp src/exps/executor/src/*.mm)
 add_library(execution STATIC ${execution} ${blake3})
@@ -47,7 +48,8 @@ target_compile_definitions(execution PRIVATE NMC "SCRIPTS=\"${CMAKE_CURRENT_SOUR
 target_link_libraries(execution PUBLIC Luau.Compiler Luau.Ast libzstd_static ${cocoa} ${applicationServices} CURL::libcurl)
 
 file(GLOB_RECURSE sources CONFIGURE_DEPENDS src/exps/external/src/*.cpp src/exps/external/src/*.m src/exps/external/src/*.mm src/api/*.cpp src/api/*.mm)
-add_library(backend_core STATIC
+add_executable(backend
+    main.cpp
     ${sources}
     src/config.mm
     src/memory/memory.cpp
@@ -59,16 +61,12 @@ add_library(backend_core STATIC
     src/roblox/game.cpp
     src/roblox/services.cpp
 )
-target_include_directories(backend_core PUBLIC src/exps/external/src src include src/update)
-target_include_directories(backend_core PRIVATE deps/httplib)
-target_compile_options(backend_core PRIVATE
+target_include_directories(backend PRIVATE src/exps/external/src src include src/update deps/httplib)
+target_compile_options(backend PRIVATE
     -O2
     $<$<COMPILE_LANGUAGE:CXX>:-Wall;-Wno-comment>
     $<$<COMPILE_LANGUAGE:OBJC>:-Wall;-fobjc-arc>
     $<$<COMPILE_LANGUAGE:OBJCXX>:-Wall;-fobjc-arc>
 )
-target_compile_definitions(backend_core PUBLIC NMC "CONFIG_PATH=\"${CMAKE_CURRENT_SOURCE_DIR}/config.jsonc\"")
-target_link_libraries(backend_core PUBLIC execution)
-
-add_executable(backend main.cpp)
-target_link_libraries(backend PRIVATE backend_core)
+target_compile_definitions(backend PRIVATE NMC "CONFIG_PATH=\"${CMAKE_CURRENT_SOURCE_DIR}/config.jsonc\"" "FONTS=\"${CMAKE_CURRENT_SOURCE_DIR}/../frontend/src/assets/fonts\"")
+target_link_libraries(backend PRIVATE execution ${coreText})

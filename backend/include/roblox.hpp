@@ -43,6 +43,12 @@ uint64_t gameId(uptr game);
 
 }
 
+namespace teams {
+
+bool color(uintptr_t player, float* out);
+
+}
+
 namespace visual { struct Vec3; }
 
 namespace localplayer {

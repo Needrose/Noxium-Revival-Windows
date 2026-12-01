@@ -21,8 +21,9 @@ bool pick(uptr& target, visual::Vec3& point) {
         return false;
 
     bool byPlayer = config::current().aimbot.closestTo == "Player";
+    bool hybrid = config::current().aimbot.closestTo == "Hybrid";
     visual::Vec3 position{};
-    if (byPlayer &&
+    if ((byPlayer || hybrid) &&
         (!memory::valid(player.primitive) ||
         !memory::read(player.primitive + Offsets::Primitive::Position, &position, sizeof(position))))
         return false;
@@ -34,9 +35,10 @@ bool pick(uptr& target, visual::Vec3& point) {
     uptr picked = 0;
     visual::Vec3 best{};
     float distance2 = std::numeric_limits<float>::infinity();
+    bool locked = target && config::current().aimbot.lockOn && input::button(config::current().aimbot.trigger);
 
     auto check = [&](uptr identity, uptr character, uptr humanoid) {
-        if (!memory::valid(character) || !checks::alive(humanoid))
+        if ((locked && identity != target) || !memory::valid(character) || !checks::alive(humanoid))
             return;
 
         uptr part = 0;
@@ -57,7 +59,7 @@ bool pick(uptr& target, visual::Vec3& point) {
 
         float x = screen.x - cursor.x;
         float y = screen.y - cursor.y;
-        float value = byPlayer ? ::aimbot::distance(position, best) : x * x + y * y;
+        float value = ::aimbot::targetScore(x * x + y * y, ::aimbot::distance(position, best), state);
         if (!std::isfinite(value) || value >= distance2 || !wallcheck::visible(origin, best))
             return;
 
@@ -80,6 +82,9 @@ bool pick(uptr& target, visual::Vec3& point) {
         for (const auto& model : humanoids::models())
             check(model.inst, model.inst, model.humanoid);
     }
+
+    if (locked && !picked)
+        return false;
 
     target = picked;
     return picked != 0;

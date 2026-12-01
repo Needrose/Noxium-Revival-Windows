@@ -255,6 +255,9 @@ void Data::read() {
     esp.allowLocalplayer = boolean("esp", "allow_localplayer");
     esp.allowLocalplayerTeam = boolean("esp", "allow_localplayer_team");
     esp.humanoids = boolean("esp", "humanoids");
+    esp.playerName = boolean("esp", "player_name");
+    esp.healthLabel = boolean("esp", "health_label");
+    esp.healthBar = boolean("esp", "health_bar");
 
     aimbot.enabled = boolean("aimbot", "enabled");
     aimbot.toggle = binding("aimbot", "toggle");
@@ -262,6 +265,7 @@ void Data::read() {
     aimbot.mode = text("aimbot", "mode");
     aimbot.part = text("aimbot", "part");
     aimbot.closestTo = text("aimbot", "closest_to");
+    aimbot.lockOn = boolean("aimbot", "lock_on");
     aimbot.teamcheck = boolean("aimbot", "teamcheck");
     aimbot.friendcheck = boolean("aimbot", "friendcheck");
     aimbot.alivecheck = boolean("aimbot", "alivecheck");
@@ -459,7 +463,8 @@ bool updateSettings(Data& data, const std::string& group, const std::string& jso
                         [after isEqualToString:@"Silent"] ||
                         [after isEqualToString:@"SilentGrab"];
                 if (valid && group == "aimbot" && [key isEqualToString:@"closest_to"])
-                    valid = [after isEqualToString:@"Player"] || [after isEqualToString:@"Mouse"];
+                    valid = [after isEqualToString:@"Player"] || [after isEqualToString:@"Mouse"] ||
+                        [after isEqualToString:@"Hybrid"];
                 Range bounds;
                 if (valid && rangeValue([before UTF8String], bounds))
                     valid = rangeValue([after UTF8String], bounds);

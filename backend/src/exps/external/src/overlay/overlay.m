@@ -62,6 +62,12 @@ bool rbxWindow(pid_t pid, NSRect* out, CGWindowID* id) {
 @property void* rbx;
 @end
 
+static void drawFeatures(View* view) {
+    drawFrames(view.bounds);
+    NSPoint mouse = [view.window convertPointFromScreen:[NSEvent mouseLocation]];
+    drawFov(view.bounds, [view convertPoint:mouse fromView:nil]);
+}
+
 @implementation View
 
 - (BOOL)isOpaque { return NO; }
@@ -72,9 +78,7 @@ bool rbxWindow(pid_t pid, NSRect* out, CGWindowID* id) {
         return;
     [[NSColor clearColor] setFill];
     NSRectFillUsingOperation(self.bounds, NSCompositingOperationCopy);
-    drawFrames(self.bounds);
-    NSPoint mouse = [self.window convertPointFromScreen:[NSEvent mouseLocation]];
-    drawFov(self.bounds, [self convertPoint:mouse fromView:nil]);
+    drawFeatures(self);
 }
 
 @end

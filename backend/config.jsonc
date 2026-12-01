@@ -33,14 +33,17 @@
     },
 
     "esp": {
-        "enabled": false,
+        "enabled": true,
         "toggle": "F1",
         "stabilizer": false,
         "smoothing": false,
         "friendcheck": false,
         "allow_localplayer": false,
         "allow_localplayer_team": false,
-        "humanoids": false
+        "humanoids": false,
+        "player_name": true,
+        "health_label": true,
+        "health_bar": true
     },
 
     "aimbot": {
@@ -49,7 +52,8 @@
         "trigger": "Right Mouse",
         "mode": "Silent", // "Camera", "Mouse", "Silent", "SilentGrab" (silentgrab only works in fling things and people)
         "part": "Head", // "Head", "Torso", "ArmL", "ArmR", "LegL", "LegR", "Random"
-        "closest_to": "Mouse", // "Mouse", "Player"
+        "closest_to": "Mouse", // "Mouse", "Player", "Hybrid"
+        "lock_on": true,
         "teamcheck": false,
         "friendcheck": false,
         "alivecheck": false,

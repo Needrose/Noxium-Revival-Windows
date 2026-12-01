@@ -32,7 +32,7 @@ void raycast() {
 
                 auto desc = seg.start + at + i;
                 auto type = rtti::name(desc);
-                if (type.find("RBX::Reflection::BoundFuncDesc<RBX::WorldRoot,") != 0)
+                if (type.find("BoundFuncDesc") == std::string::npos || type.find("WorldRoot") == std::string::npos)
                     continue;
 
                 auto method = memory::readString(name);

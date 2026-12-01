@@ -94,6 +94,7 @@ uptr scan() {
     auto localeOffset = locale(localPlayer);
     auto teamOffset = dump::pointer(localPlayer, team, 0x1800);
     auto teamColor = dump::number(localPlayer, 1015);
+    auto teamBrickColor = dump::number(team, 1015);
     auto model = dump::pointer(localPlayer, character, 0x1800);
     auto mouseOffset = mouse(localPlayer);
     auto nameDistance = dump::number(localPlayer, 342.853f);
@@ -107,6 +108,7 @@ uptr scan() {
     dump::add("Player::LocaleId", localeOffset);
     dump::add("Player::Team", teamOffset);
     dump::add("Player::TeamColor", teamColor);
+    dump::add("Team::BrickColor", teamBrickColor);
     dump::add("Player::ModelInstance", model);
     dump::add("Player::Mouse", mouseOffset);
     dump::add("Player::MaxZoomDistance", maxZoom);

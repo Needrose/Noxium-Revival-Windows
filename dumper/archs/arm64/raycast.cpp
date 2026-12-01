@@ -30,13 +30,11 @@ void raycast() {
 
                 auto desc = seg.start + at + i;
                 auto type = rtti::name(desc);
-                if (type.find("RBX::Reflection::BoundFuncDesc<RBX::WorldRoot,") != 0)
-                    continue;
+                if (type.find("BoundFuncDesc") == std::string::npos || type.find("WorldRoot") == std::string::npos) continue;
                 auto method = memory::rawString(name);
                 if (method.empty())
                     method = memory::readString(name);
-                if (method != "Raycast" && method != "FindPartOnRayWithIgnoreList" && method != "FindPartOnRayWithWhitelist")
-                    continue;
+                if (method != "Raycast" && method != "FindPartOnRayWithIgnoreList" && method != "FindPartOnRayWithWhitelist") continue;
 
                 for (uptr off = 0x40; off < 0xb0; off += 8) {
                     auto function = memory::read<uptr>(desc + off);
@@ -59,23 +57,16 @@ void raycast() {
     }
 
     memory::cache(false);
-    if (casts.size() != 1)
-        dump::couldntFind();
-
-    std::erase_if(whitelist, [&](const auto& value) { return value.offset != casts[0].offset; });
-    if (whitelist.size() != 1)
+    if (casts.size() != 1 || ignores.size() != 1 || whitelist.size() != 1)
         dump::couldntFind();
 
     dump::add("WorldRoot::RaycastBoundDesc", casts[0].desc);
     dump::add("WorldRoot::FunctionPointerOffset", casts[0].offset);
     dump::add("WorldRoot::RaycastFn", casts[0].function);
+    dump::add("WorldRoot::FindPartOnRayWithIgnoreListBoundDesc", ignores[0].desc);
+    dump::add("WorldRoot::FindPartOnRayWithIgnoreListFn", ignores[0].function);
     dump::add("WorldRoot::FindPartOnRayWithWhitelistBoundDesc", whitelist[0].desc);
     dump::add("WorldRoot::FindPartOnRayWithWhitelistFn", whitelist[0].function);
-
-    if (ignores.size() == 1) {
-        dump::add("WorldRoot::FindPartOnRayWithIgnoreListBoundDesc", ignores[0].desc);
-        dump::add("WorldRoot::FindPartOnRayWithIgnoreListFn", ignores[0].function);
-    }
 }
 
 }

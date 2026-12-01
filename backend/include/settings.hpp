@@ -29,6 +29,9 @@ struct Values {
         bool allowLocalplayer{};
         bool allowLocalplayerTeam{};
         bool humanoids{};
+        bool playerName{};
+        bool healthLabel{};
+        bool healthBar{};
     } esp;
 
     struct {
@@ -38,6 +41,7 @@ struct Values {
         std::string mode{};
         std::string part{};
         std::string closestTo{};
+        bool lockOn{};
         bool teamcheck{};
         bool friendcheck{};
         bool alivecheck{};
