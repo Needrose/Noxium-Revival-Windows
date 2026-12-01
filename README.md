@@ -25,7 +25,14 @@
 
 ## Installation
 
-Install from [releases](https://github.com/yeenrux/Noxium-Revival/releases) or [download the source](https://github.com/yeenrux/Noxium-Revival/archive/refs/heads/main.zip).
+Run the following command in your terminal:
+
+```bash
+curl -fsSL https://noxium.yeenrux.dev/other/install.sh | bash
+```
+
+Or you can, [download the source code](https://github.com/yeenrux/Noxium-Revival/archive/refs/heads/main.zip) and install manually via building.
+
 
 ## Dumping offsets
 
