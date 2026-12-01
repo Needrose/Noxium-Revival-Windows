@@ -32,7 +32,7 @@ Response workspace(const Request& request) {
     @autoreleasepool {
         Response result;
         NSFileManager* files = [NSFileManager defaultManager];
-        NSString* root = [NSHomeDirectory() stringByAppendingPathComponent:@"Documents/Noxium/Workspace"];
+        NSString* root = [NSHomeDirectory() stringByAppendingPathComponent:@"Documents/Noxium/Executor/Workspace"];
 
         if (![files createDirectoryAtPath:root withIntermediateDirectories:YES attributes:nil error:nil]) {
             return result;
@@ -209,7 +209,7 @@ std::string customasset(const std::string& data, const std::string& ext, const s
         if (![[NSFileManager defaultManager] fileExistsAtPath:content isDirectory:&isDirectory] || !isDirectory)
             return {};
 
-        NSString* root = [NSHomeDirectory() stringByAppendingPathComponent:@"Documents/Noxium"];
+        NSString* root = [NSHomeDirectory() stringByAppendingPathComponent:@"Documents/Noxium/Executor"];
         return asset(data, ext, path, root, content);
     }
 }

@@ -63,6 +63,7 @@
 
     "fovcircle": {
         "enabled": false,
+        "toggle": "",
         "radius": 220,
         "thickness": 2
     },
@@ -96,26 +97,31 @@
 
     "walkspeed": {
         "enabled": false,
+        "toggle": "",
         "speed": 17.6
     },
 
     "jumppower": {
         "enabled": false,
+        "toggle": "",
         "value": 100000
     },
 
     "jumpheight": {
         "enabled": false,
+        "toggle": "",
         "value": 100000
     },
 
     "usejumppower": {
         "enabled": false,
+        "toggle": "",
         "value": false
     },
 
     "velocityspeed": {
         "enabled": false,
+        "toggle": "",
         "speed": 80.0
     },
 
@@ -132,28 +138,34 @@
 
     "gravity": {
         "enabled": false,
+        "toggle": "",
         "value": 0
     },
 
     "fullbright": {
-        "enabled": false
+        "enabled": false,
+        "toggle": ""
     },
 
     "fov": {
         "enabled": false,
+        "toggle": "",
         "value": 70
     },
 
     "nofog": {
-        "enabled": false
+        "enabled": false,
+        "toggle": ""
     },
 
     "unlockedcamerazoom": {
-        "enabled": false
+        "enabled": false,
+        "toggle": ""
     },
 
     "spectate": {
         "enabled": false,
+        "toggle": "",
         "username": ""
     },
 
@@ -165,6 +177,7 @@
 
     "hitboxexpander": {
         "enabled": false,
+        "toggle": "",
         "size": 4.0,
         "friendcheck": false,
         "humanoids": false,

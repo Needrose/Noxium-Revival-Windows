@@ -11,7 +11,9 @@ int run(bool) {
 
     while (!api::stopping()) {
         @autoreleasepool {
-            if (!api::ready() || !features::on(features::Name::Aimbot)) {
+            bool menu = false;
+            if (!api::ready() || !localplayer::menuIsOpened(menu) || menu ||
+                !features::on(features::Name::Aimbot)) {
                 silentReset();
                 target = 0;
                 std::this_thread::sleep_for(std::chrono::milliseconds(5));

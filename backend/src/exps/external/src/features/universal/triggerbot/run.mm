@@ -60,7 +60,9 @@ int run(bool) {
     uintptr_t seen = 0;
     CGEventRef up = nullptr;
     while (true) {
-        if (!api::ready() || !features::on(features::Name::Triggerbot)) {
+        bool menu = false;
+        if (!api::ready() || !localplayer::menuIsOpened(menu) || menu ||
+            !features::on(features::Name::Triggerbot)) {
             if (up) {
                 post(up);
                 CFRelease(up);

@@ -4,7 +4,8 @@ extern "C" int start(void* rbx);
 
 extern "C" void updateFrames(uintptr_t base) {
     auto& frames = api::current()->frames;
-    if (features::on(features::Name::Esp))
+    bool menu = false;
+    if (localplayer::menuIsOpened(menu) && !menu && features::on(features::Name::Esp))
         frames.frames = esp::frames(base);
     else
         frames.frames.clear();
@@ -39,7 +40,9 @@ extern "C" pid_t rbxPid() { return memory::machPid(); }
 extern "C" uintptr_t rbxBase() { return memory::base(); }
 
 extern "C" bool showOverlay() {
-    return features::on(features::Name::Esp) || config::current().fovcircle.enabled;
+    bool menu = false;
+    return (localplayer::menuIsOpened(menu) && !menu && features::on(features::Name::Esp)) ||
+        config::current().fovcircle.enabled;
 }
 
 namespace overlay {
