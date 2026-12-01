@@ -65,6 +65,7 @@ struct Attachment {
 
 struct PlayerInfo {
     std::string name;
+    std::string displayName;
     int64_t id;
 };
 

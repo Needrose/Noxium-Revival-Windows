@@ -13,10 +13,11 @@ static std::pair<int, std::string> playerList() {
 
     for (auto player : gov::players()) {
         auto name = instance::name(player);
+        auto displayName = memory::readString(player + Offsets::Player::DisplayName);
         auto id = memory::read<int64_t>(player + Offsets::Player::UserId);
 
         if (!name.empty() && id > 0)
-            players.push_back({std::move(name), id});
+            players.push_back({std::move(name), std::move(displayName), id});
     }
 
     loadHeadshots(client, players, epoch);
@@ -31,6 +32,7 @@ static std::pair<int, std::string> playerList() {
 
             [list addObject:@{
                 @"username": [NSString stringWithUTF8String:player.name.c_str()],
+                @"displayName": [NSString stringWithUTF8String:player.displayName.c_str()] ?: @"",
                 @"userId": @(player.id),
                 @"headshot": image
             }];
