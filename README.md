@@ -21,6 +21,11 @@
 > [!NOTE]
 > This is a **WORK IN PROGRESS PROJECT!!!** Expect things to be unfinished or buggy. You can feel free to contribute however you like.
 
+
+<div align="center">
+    <br><br><a href="https://github.com/yeenrux/Noxium-Site">Noxium's Website Repo</a>
+</div>
+
 <br>
 
 ## Installation
@@ -54,9 +59,7 @@ Offsets go to `backend/src/update`. If that folder isn't there, they go to `dump
 <br>
 
 This project uses my [POC Mac External](https://github.com/yeenrux/Roblox-POC-Mac-External) as a modified base.<br>
-This project's dumper is inspired by [Theo's Rbx Dumper V2](https://git.imtheo.lol/theo/RbxDumperV2/releases/tag/2.2.4). Much love to Theo <33
-
-<br>
+This project's dumper is inspired by [Theo's Rbx Dumper V2](https://git.imtheo.lol/theo/RbxDumperV2/releases/tag/2.2.4). Much love to Theo <33<br>
 
 <div align="center">
   <strong>REPORT CRASHES TO @yeenrux ON DISCORD OR OPEN AN ISSUE IN THIS REPO!</strong><br>
