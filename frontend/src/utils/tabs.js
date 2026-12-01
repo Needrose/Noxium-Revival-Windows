@@ -1,25 +1,24 @@
-import { IconUser, IconServer, IconEye, IconCrosshair, IconCode, IconScript, IconBooks, IconSettings, IconSearch, IconWorldMap } from "@tabler/icons-react";
+import { IconUser, IconEye, IconCrosshair, IconCode, IconScript, IconBooks, IconSettings, IconWorldMap, IconInfoCircle } from "@tabler/icons-react";
 
 const divider = true;
 
 export const withoutDividers = (tabs) => tabs.filter((tab) => !tab.divider);
 
 export const externalTabs = [
-    { id: "nav-player", icon: IconUser, tooltip: "player" },
-    { id: "nav-server", icon: IconServer, tooltip: "server" },
-    { id: "nav-visual", icon: IconEye, tooltip: "visual" },
-    { id: "nav-combat", icon: IconCrosshair, tooltip: "combat" },
+    { id: "nav-player", icon: IconUser, tooltip: "Player" },
+    { id: "nav-visual", icon: IconEye, tooltip: "Visual" },
+    { id: "nav-combat", icon: IconCrosshair, tooltip: "Combat" },
 ];
 
 export const executorTabs = [
-    { id: "nav-editor", icon: IconCode, tooltip: "editor" },
-    { id: "nav-library", icon: IconBooks, tooltip: "script library" },
-    { id: "nav-scripts", icon: IconScript, tooltip: "scripts" },
+    { id: "nav-editor", icon: IconCode, tooltip: "Editor" },
+    { id: "nav-library", icon: IconBooks, tooltip: "Script Library" },
+    { id: "nav-scripts", icon: IconScript, tooltip: "Scripts" },
 ];
 
 export const globalTabs = [
-    { id: "nav-search", icon: IconSearch, tooltip: "search" },
-    { id: "nav-explorer", icon: IconWorldMap, tooltip: "explorer" },
+    { id: "nav-explorer", icon: IconWorldMap, tooltip: "Explorer", standalone: true },
     { divider },
-    { id: "nav-settings", icon: IconSettings, tooltip: "settings" },
+    { id: "nav-settings", icon: IconSettings, tooltip: "Settings" },
+    { id: "nav-info", icon: IconInfoCircle, tooltip: "Info" },
 ];

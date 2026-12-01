@@ -33,10 +33,10 @@
     },
 
     "esp": {
-        "enabled": true,
+        "enabled": false,
         "toggle": "F1",
-        "stabilizer": false,
-        "smoothing": false,
+        "stabilizer": true,
+        "smoothing": true,
         "friendcheck": false,
         "allow_localplayer": false,
         "allow_localplayer_team": false,
@@ -47,16 +47,16 @@
     },
 
     "aimbot": {
-        "enabled": true,
+        "enabled": false,
         "toggle": "F2",
         "trigger": "Right Mouse",
-        "mode": "Silent", // "Camera", "Mouse", "Silent", "SilentGrab" (silentgrab only works in fling things and people)
+        "mode": "Camera", // "Camera", "Mouse", "Silent", "SilentGrab" (silentgrab only works in fling things and people)
         "part": "Head", // "Head", "Torso", "ArmL", "ArmR", "LegL", "LegR", "Random"
         "closest_to": "Mouse", // "Mouse", "Player", "Hybrid"
         "lock_on": true,
-        "teamcheck": false,
+        "teamcheck": true,
         "friendcheck": false,
-        "alivecheck": false,
+        "alivecheck": true,
         "wallcheck": false,
         "humanoids": false
     },
@@ -71,10 +71,10 @@
     "triggerbot": {
         "enabled": false,
         "toggle": "F3",
-        "teamcheck": false,
+        "teamcheck": true,
         "friendcheck": false,
-        "alivecheck": false,
-        "wallcheck": true,
+        "alivecheck": true,
+        "wallcheck": "true",
         "delay": 1, // milliseconds
         "randomized_delay": false,
         "randomized_delay_range": "1-28",
@@ -86,8 +86,8 @@
     "fly": {
         "enabled": false,
         "toggle": "F4",
-        "speed": 140.0,
-        "hover": 3.3,
+        "speed": 100.0,
+        "hover": 3.0,
         "forward": "W",
         "left": "A",
         "back": "S",
@@ -105,13 +105,13 @@
     "jumppower": {
         "enabled": false,
         "toggle": "",
-        "value": 100000
+        "value": 50
     },
 
     "jumpheight": {
         "enabled": false,
         "toggle": "",
-        "value": 100000
+        "value": 7.2
     },
 
     "usejumppower": {
@@ -123,7 +123,7 @@
     "velocityspeed": {
         "enabled": false,
         "toggle": "",
-        "speed": 80.0
+        "speed": 100.0
     },
 
     "freecam": {

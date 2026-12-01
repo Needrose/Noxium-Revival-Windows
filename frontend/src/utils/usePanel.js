@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { panelCollisionGap, panelEdgePadding, pushPanels, resolvePanelPosition } from "./panels";
 
 const gap = panelCollisionGap;
@@ -8,6 +8,7 @@ const minPanelWidth = originalPanelWidth * 0.8;
 const maxPanelWidth = originalPanelWidth * 1.4;
 const minPanelHeight = originalPanelHeight * 0.8;
 const maxPanelHeight = originalPanelHeight * 1.4;
+const resizeOvershoot = 12;
 const clear = (x, y, width, height, rect) =>
   x + width + gap <= rect.x || rect.x + rect.width + gap <= x || y + height + gap <= rect.y || rect.y + rect.height + gap <= y;
 
@@ -27,7 +28,7 @@ export function useFixedPanel(registry, key, ref) {
   }, []);
 }
 
-export function usePanel(panelId, registry, onClose) {
+export function usePanel(panelId, registry) {
   const panel = useRef(null);
   const size = useRef({ width: 0, height: 0 });
   const targetSize = useRef({ width: 0, height: 0 });
@@ -37,11 +38,9 @@ export function usePanel(panelId, registry, onClose) {
   const target = useRef({ x: 0, y: 0 });
   const drag = useRef(null);
   const resizing = useRef(null);
+  const resizeReturn = useRef(null);
   const frame = useRef(null);
   const lastTime = useRef(null);
-  const closing = useRef(false);
-  const closeTimer = useRef(null);
-  const [isOpen, setIsOpen] = useState(false);
 
   const snap = (value) => Math.round(value * window.devicePixelRatio) / window.devicePixelRatio;
   const move = (point) => {
@@ -132,9 +131,7 @@ export function usePanel(panelId, registry, onClose) {
     desired.current = placed;
     desiredSize.current = natural;
     registry.set(panelId, self.current);
-    const openFrame = requestAnimationFrame(() => setIsOpen(true));
     return () => {
-      cancelAnimationFrame(openFrame);
       registry.delete(panelId);
     };
   }, []);
@@ -166,7 +163,6 @@ export function usePanel(panelId, registry, onClose) {
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerup", onPointerUp);
       cancelAnimationFrame(frame.current);
-      clearTimeout(closeTimer.current);
     };
   }, []);
 
@@ -178,10 +174,26 @@ export function usePanel(panelId, registry, onClose) {
     const goal = target.current;
     const currentSize = size.current;
     const goalSize = targetSize.current;
-    const nextSize = {
-      width: currentSize.width + (goalSize.width - currentSize.width) * blend,
-      height: currentSize.height + (goalSize.height - currentSize.height) * blend,
-    };
+    let nextSize;
+    if (resizeReturn.current) {
+      const returnElapsed = Math.max(0, (time - resizeReturn.current.startedAt) / 1000);
+      if (returnElapsed >= 0.45) {
+        nextSize = goalSize;
+        resizeReturn.current = null;
+      } else {
+        const decay = Math.exp(-12 * returnElapsed);
+        const progress = 1 - decay * Math.cos(24 * returnElapsed);
+        nextSize = {
+          width: resizeReturn.current.start.width + (goalSize.width - resizeReturn.current.start.width) * progress,
+          height: resizeReturn.current.start.height + (goalSize.height - resizeReturn.current.start.height) * progress,
+        };
+      }
+    } else {
+      nextSize = {
+        width: currentSize.width + (goalSize.width - currentSize.width) * blend,
+        height: currentSize.height + (goalSize.height - currentSize.height) * blend,
+      };
+    }
     const next = resolvePanelPosition(
       current,
       { x: current.x + (goal.x - current.x) * blend, y: current.y + (goal.y - current.y) * blend },
@@ -193,7 +205,7 @@ export function usePanel(panelId, registry, onClose) {
     panel.current.style.width = `${nextSize.width}px`;
     panel.current.style.height = `${nextSize.height}px`;
     const positionSettled = Math.hypot(goal.x - next.x, goal.y - next.y) < 0.5;
-    const sizeSettled = Math.abs(goalSize.width - nextSize.width) < 0.5 && Math.abs(goalSize.height - nextSize.height) < 0.5;
+    const sizeSettled = !resizeReturn.current && Math.abs(goalSize.width - nextSize.width) < 0.5 && Math.abs(goalSize.height - nextSize.height) < 0.5;
     if (positionSettled && sizeSettled) {
       size.current = goalSize;
       panel.current.style.width = `${goalSize.width}px`;
@@ -208,21 +220,33 @@ export function usePanel(panelId, registry, onClose) {
   };
 
   const onPointerDown = (event) => {
-    if (event.button !== 0 || event.target.closest("button")) return;
+    const dragSurface = event.target.closest("[data-panel-drag]");
+    if (
+      event.button !== 0 ||
+      event.target.closest("[data-panel-no-drag]") ||
+      (event.target.closest("button") && !dragSurface)
+    ) return;
     event.preventDefault();
     drag.current = {
       id: event.pointerId,
       dx: event.clientX - position.current.x,
       dy: event.clientY - position.current.y,
       samples: [{ x: event.clientX, y: event.clientY, time: performance.now() }],
+      started: !dragSurface,
+      startX: event.clientX,
+      startY: event.clientY,
     };
   };
 
   const onPointerMove = (event) => {
     const resize = resizing.current;
     if (resize && resize.id === event.pointerId) {
-      const maxWidth = Math.max(1, Math.min(maxPanelWidth, window.innerWidth - position.current.x - panelEdgePadding));
-      const maxHeight = Math.max(1, Math.min(maxPanelHeight, window.innerHeight - position.current.y - panelEdgePadding));
+      const availableWidth = Math.max(1, window.innerWidth - resize.x - panelEdgePadding);
+      const availableHeight = Math.max(1, window.innerHeight - resize.y - panelEdgePadding);
+      const maxWidth = Math.max(1, Math.min(maxPanelWidth, availableWidth));
+      const maxHeight = Math.max(1, Math.min(maxPanelHeight, availableHeight));
+      const dragMaxWidth = Math.min(maxWidth + resizeOvershoot, window.innerWidth - panelEdgePadding * 2);
+      const dragMaxHeight = Math.min(maxHeight + resizeOvershoot, window.innerHeight - panelEdgePadding * 2);
       const minWidth = Math.min(minPanelWidth, maxWidth);
       const minHeight = Math.min(minPanelHeight, maxHeight);
       const deltaX = event.clientX - resize.pointerX;
@@ -235,23 +259,33 @@ export function usePanel(panelId, registry, onClose) {
         const scaleY = 1 + deltaY / resize.height;
         const scale = Math.abs(scaleX - 1) >= Math.abs(scaleY - 1) ? scaleX : scaleY;
         const minScale = Math.max(minWidth / resize.width, minHeight / resize.height);
-        const maxScale = Math.min(maxWidth / resize.width, maxHeight / resize.height);
+        const maxScale = Math.min(dragMaxWidth / resize.width, dragMaxHeight / resize.height);
         const uniformScale = Math.min(maxScale, Math.max(minScale, scale));
         width = resize.width * uniformScale;
         height = resize.height * uniformScale;
       } else {
-        width = Math.max(minWidth, Math.min(maxWidth, resize.width + deltaX));
-        height = Math.max(minHeight, Math.min(maxHeight, resize.height + deltaY));
+        width = Math.max(minWidth, Math.min(dragMaxWidth, resize.width + deltaX));
+        height = Math.max(minHeight, Math.min(dragMaxHeight, resize.height + deltaY));
       }
 
       targetSize.current = { width, height };
       desiredSize.current = { width, height };
+      const nextPosition = {
+        x: Math.max(panelEdgePadding, Math.min(resize.x, window.innerWidth - width - panelEdgePadding)),
+        y: Math.max(panelEdgePadding, Math.min(resize.y, window.innerHeight - height - panelEdgePadding)),
+      };
+      target.current = resolvePanelPosition(target.current, nextPosition, width, height, others());
+      desired.current = target.current;
       frame.current ??= requestAnimationFrame(animate);
       return;
     }
 
     const dragging = drag.current;
     if (!dragging || dragging.id !== event.pointerId) return;
+    if (!dragging.started) {
+      if (Math.hypot(event.clientX - dragging.startX, event.clientY - dragging.startY) < 5) return;
+      dragging.started = true;
+    }
     const now = performance.now();
     dragging.samples.push({ x: event.clientX, y: event.clientY, time: now });
     while (dragging.samples.length > 2 && now - dragging.samples[0].time > 80) dragging.samples.shift();
@@ -268,13 +302,32 @@ export function usePanel(panelId, registry, onClose) {
 
   const onPointerUp = (event) => {
     if (resizing.current?.id === event.pointerId) {
+      const resize = resizing.current;
+      const maxWidth = Math.max(1, Math.min(maxPanelWidth, window.innerWidth - resize.x - panelEdgePadding));
+      const maxHeight = Math.max(1, Math.min(maxPanelHeight, window.innerHeight - resize.y - panelEdgePadding));
+      const start = { ...size.current };
+      const overMax = start.width > maxWidth + 0.5 || start.height > maxHeight + 0.5;
+      targetSize.current = {
+        width: Math.min(targetSize.current.width, maxWidth),
+        height: Math.min(targetSize.current.height, maxHeight),
+      };
+      desiredSize.current = { ...targetSize.current };
+      const targetPosition = {
+        x: Math.max(panelEdgePadding, Math.min(resize.x, window.innerWidth - targetSize.current.width - panelEdgePadding)),
+        y: Math.max(panelEdgePadding, Math.min(resize.y, window.innerHeight - targetSize.current.height - panelEdgePadding)),
+      };
+      target.current = resolvePanelPosition(target.current, targetPosition, targetSize.current.width, targetSize.current.height, others());
+      desired.current = target.current;
+      resizeReturn.current = overMax ? { start, startedAt: performance.now() } : null;
       resizing.current = null;
+      frame.current ??= requestAnimationFrame(animate);
       return;
     }
 
     const dragging = drag.current;
     if (!dragging || dragging.id !== event.pointerId) return;
     drag.current = null;
+    if (!dragging.started) return;
 
     const now = performance.now();
     dragging.samples.push({ x: event.clientX, y: event.clientY, time: now });
@@ -303,33 +356,22 @@ export function usePanel(panelId, registry, onClose) {
     if (event.button !== 0) return;
     event.preventDefault();
     event.stopPropagation();
+    resizeReturn.current = null;
+    targetSize.current = { ...size.current };
+    desiredSize.current = { ...size.current };
     resizing.current = {
       id: event.pointerId,
       pointerX: event.clientX,
       pointerY: event.clientY,
       width: size.current.width,
       height: size.current.height,
+      x: position.current.x,
+      y: position.current.y,
     };
-  };
-
-  const finishClose = () => {
-    if (!closing.current) return;
-    closing.current = false;
-    clearTimeout(closeTimer.current);
-    onClose?.();
-  };
-
-  const close = () => {
-    if (closing.current) return;
-    closing.current = true;
-    setIsOpen(false);
-    closeTimer.current = window.setTimeout(finishClose, 300);
   };
 
   return {
     panel,
-    isOpen,
-    close,
     dragProps: { onPointerDown },
     resizeProps: { onPointerDown: onResizeDown },
   };

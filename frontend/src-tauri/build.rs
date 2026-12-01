@@ -8,6 +8,7 @@ fn main() {
         println!("cargo:rustc-link-lib=framework=Cocoa");
         println!("cargo:rustc-link-lib=framework=CoreGraphics");
         println!("cargo:rustc-link-lib=framework=ApplicationServices");
+        println!("cargo:rustc-link-lib=framework=WebKit");
         println!("cargo:rerun-if-changed=src/rbx_window.m");
     }
     tauri_build::build()
