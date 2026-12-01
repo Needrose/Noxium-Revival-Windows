@@ -108,7 +108,8 @@ int start(void* rbx) {
         panel.contentView = view;
 
         NSTimer* timer = [NSTimer timerWithTimeInterval:1.0 / 60 repeats:YES block:^(NSTimer* timer) {
-            if (!useRbx(rbx) || !showOverlay()) {
+            if (!useRbx(rbx) || !showOverlay() ||
+                [NSWorkspace sharedWorkspace].frontmostApplication.processIdentifier != rbxPid()) {
                 [panel orderOut:nil];
                 return;
             }
@@ -124,11 +125,9 @@ int start(void* rbx) {
             if (frameWidth() > 0)
                 content.size.height = frameHeight() * bounds.size.width / frameWidth();
             [panel setFrame:content display:NO];
-            BOOL focused = [NSWorkspace sharedWorkspace].frontmostApplication.processIdentifier == rbxPid();
-            NSInteger level = focused ? NSNormalWindowLevel + 1 : NSNormalWindowLevel;
-            if (panel.level != level)
-                panel.level = level;
-            [panel orderWindow:NSWindowAbove relativeTo:focused ? 0 : (NSInteger)rbxId];
+            if (panel.level != NSNormalWindowLevel + 1)
+                panel.level = NSNormalWindowLevel + 1;
+            [panel orderWindow:NSWindowAbove relativeTo:0];
             [view setNeedsDisplay:YES];
         }];
 

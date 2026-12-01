@@ -281,6 +281,7 @@ void Data::read() {
     triggerbot.teamcheck = boolean("triggerbot", "teamcheck");
     triggerbot.friendcheck = boolean("triggerbot", "friendcheck");
     triggerbot.alivecheck = boolean("triggerbot", "alivecheck");
+    triggerbot.wallcheck = boolean("triggerbot", "wallcheck");
     triggerbot.delay = integer("triggerbot", "delay");
     triggerbot.randomizedDelay = range("triggerbot", "randomized_delay_range");
     triggerbot.randomizedDelay.enabled = boolean("triggerbot", "randomized_delay");

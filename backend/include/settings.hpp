@@ -61,6 +61,7 @@ struct Values {
         bool teamcheck{};
         bool friendcheck{};
         bool alivecheck{};
+        bool wallcheck{};
         int delay{};
         Range randomizedDelay{};
         Range randomizedReactionTime{};

@@ -2,7 +2,7 @@
 
 namespace triggerbot {
 
-static bool hit(uintptr_t character, rig::Type type, const visual::State& state, const visual::Vec3& origin) {
+static bool hit(uintptr_t character, rig::Type type, const visual::State& state, const visual::Vec3& origin, bool wall) {
     float x = state.width * 0.5f;
     float y = state.height * 0.5f;
 
@@ -15,7 +15,7 @@ static bool hit(uintptr_t character, rig::Type type, const visual::State& state,
         if (!basepart::read(part, data) || !esp::partBox(data, state, box))
             continue;
         if (x >= box.x && x <= box.x + box.width && y >= box.y &&
-            y <= box.y + box.height && wallcheck::visible(origin, data.pos))
+            y <= box.y + box.height && (!wall || wallcheck::visible(origin, data.pos)))
             return true;
     }
 
@@ -28,7 +28,8 @@ uintptr_t target(uintptr_t base) {
         return false;
 
     visual::Vec3 origin{};
-    if (!memory::read(local.cam + Offsets::Camera::CFrame + 9 * sizeof(float), &origin, sizeof(origin)))
+    bool wall = config::current().triggerbot.wallcheck;
+    if (wall && !memory::read(local.cam + Offsets::Camera::CFrame + 9 * sizeof(float), &origin, sizeof(origin)))
         return false;
 
     visual::State state{};
@@ -48,7 +49,7 @@ uintptr_t target(uintptr_t base) {
         if (config::current().triggerbot.teamcheck && checks::sameTeam(player, local.player))
             continue;
         auto type = rig::type(humanoid);
-        if (type != rig::Type::Unknown && hit(character, type, state, origin))
+        if (type != rig::Type::Unknown && hit(character, type, state, origin, wall))
             return player;
     }
 
@@ -58,7 +59,7 @@ uintptr_t target(uintptr_t base) {
                 continue;
             if (config::current().triggerbot.alivecheck && !checks::alive(model.humanoid))
                 continue;
-            if (hit(model.inst, model.type, state, origin))
+            if (hit(model.inst, model.type, state, origin, wall))
                 return model.inst;
         }
     }
