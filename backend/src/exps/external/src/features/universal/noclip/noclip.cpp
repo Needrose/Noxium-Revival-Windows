@@ -14,7 +14,7 @@ static void quit(int) {
 
 static void update(uintptr_t inst, std::unordered_map<uintptr_t, uintptr_t>& saved) {
     for (auto child : instance::children(inst)) {
-        if (instance::className(child) == "Part") {
+        if (basepart::isaBasePart(instance::className(child))) {
             auto primitive = memory::read<uintptr_t>(child + Offsets::BasePart::Primitive);
             uint8_t flags = 0;
             if (memory::valid(primitive) && memory::read(primitive + Offsets::Primitive::Flags, &flags, sizeof(flags))) {

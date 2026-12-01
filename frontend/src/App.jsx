@@ -5,7 +5,6 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { openPath } from "@tauri-apps/plugin-opener";
 import { enableClickThrough } from "./utils/clickThrough";
-import { enableVirtualPointer } from "./utils/virtualPointer";
 import { Sidebar, Switcher, Tab, Search, Explorer, Notifications } from "./Components";
 import { externalTabs, executorTabs } from "./utils/tabs";
 import { allTabs, initialTabState, isOpenInGroup, tabReducer, visibleOpenIds } from "./utils/tabState";
@@ -156,18 +155,57 @@ function App() {
 
   useEffect(() => {
     const stopRects = enableClickThrough();
-    const stopPointer = enableVirtualPointer();
+    let cursor = "default";
+    const syncCursor = (event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      const style = target?.closest("[data-solid]") ? getComputedStyle(target).cursor : "default";
+      const next = style.includes("resize") ? "resize" : style;
+      if (next === cursor) return;
+      cursor = next;
+      invoke("set_pointer", { cursor: next });
+    };
+    const resetCursor = () => {
+      cursor = "default";
+      invoke("set_pointer", { cursor });
+    };
+    const textField = (element) =>
+      element instanceof HTMLTextAreaElement ||
+      (element instanceof HTMLInputElement && !["button", "checkbox", "file", "image", "radio", "range", "reset", "submit"].includes(element.type));
+    let timer;
+    const syncTextInput = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => invoke("set_text_input", { active: textField(document.activeElement) }), 0);
+    };
+    const captureMouse = () => invoke("set_mouse_capture", { active: true });
+    const releaseMouse = () => invoke("set_mouse_capture", { active: false });
+    document.addEventListener("focusin", syncTextInput);
+    document.addEventListener("focusout", syncTextInput);
+    document.addEventListener("pointermove", syncCursor, true);
+    document.addEventListener("pointerover", syncCursor, true);
+    document.addEventListener("pointerdown", captureMouse, true);
+    document.addEventListener("pointerup", releaseMouse, true);
+    window.addEventListener("blur", releaseMouse);
     return () => {
       stopRects();
-      stopPointer();
+      clearTimeout(timer);
+      document.removeEventListener("focusin", syncTextInput);
+      document.removeEventListener("focusout", syncTextInput);
+      document.removeEventListener("pointermove", syncCursor, true);
+      document.removeEventListener("pointerover", syncCursor, true);
+      document.removeEventListener("pointerdown", captureMouse, true);
+      document.removeEventListener("pointerup", releaseMouse, true);
+      window.removeEventListener("blur", releaseMouse);
+      invoke("set_text_input", { active: false });
+      resetCursor();
+      releaseMouse();
     };
   }, []);
 
   useEffect(() => {
-    let previousPress = 0;
     let stopped = false;
-    let unlisten;
+    let unlistenAlt;
     let unlistenOutside;
+    let previousPress = 0;
     listen("noxium-left-alt", () => {
       const now = performance.now();
       if (now - previousPress <= 400) {
@@ -178,15 +216,18 @@ function App() {
       }
     }).then((stop) => {
       if (stopped) stop();
-      else unlisten = stop;
+      else unlistenAlt = stop;
     });
-    listen("noxium-outside-click", () => dispatch({ type: "closeSearch" })).then((stop) => {
+    listen("noxium-outside-ui", () => {
+      invoke("set_pointer", { cursor: "default" });
+      previousPress = 0;
+    }).then((stop) => {
       if (stopped) stop();
       else unlistenOutside = stop;
     });
     return () => {
       stopped = true;
-      unlisten?.();
+      unlistenAlt?.();
       unlistenOutside?.();
     };
   }, []);
