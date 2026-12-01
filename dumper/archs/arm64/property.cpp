@@ -54,6 +54,8 @@ static uptr field(uptr getter) {
             return (op >> 10) & 0xfff;
         if ((op & 0xffc003e0) == 0xf9400000)
             return ((op >> 10) & 0xfff) * 8;
+        if ((op & 0xffc003e0) == 0xfd400000)
+            return ((op >> 10) & 0xfff) * 8;
         if ((op & 0xffc003e0) == 0x91000000)
             return (op >> 10) & 0xfff;
     }
