@@ -50,6 +50,22 @@ bool rbxWindow(pid_t pid, NSRect* out, CGWindowID* id) {
     return true;
 }
 
+static bool aboveRbx(NSWindow* panel, CGWindowID rbx) {
+    NSArray* windows = CFBridgingRelease(CGWindowListCopyWindowInfo(kCGWindowListOptionOnScreenOnly | kCGWindowListExcludeDesktopElements, kCGNullWindowID));
+    NSUInteger panelIndex = NSNotFound;
+    NSUInteger rbxIndex = NSNotFound;
+
+    for (NSUInteger i = 0; i < windows.count; i++) {
+        CGWindowID id = [windows[i][(__bridge NSString*)kCGWindowNumber] unsignedIntValue];
+        if (id == panel.windowNumber)
+            panelIndex = i;
+        if (id == rbx)
+            rbxIndex = i;
+    }
+
+    return panelIndex != NSNotFound && rbxIndex != NSNotFound && panelIndex < rbxIndex;
+}
+
 @interface Panel : NSPanel
 @end
 
@@ -99,7 +115,7 @@ int start(void* rbx) {
         panel.hasShadow = NO;
         panel.ignoresMouseEvents = YES;
         panel.hidesOnDeactivate = NO;
-        panel.level = NSNormalWindowLevel;
+        panel.level = NSFloatingWindowLevel;
         panel.collectionBehavior = NSWindowCollectionBehaviorCanJoinAllSpaces | NSWindowCollectionBehaviorFullScreenAuxiliary | NSWindowCollectionBehaviorIgnoresCycle;
 
         View* view = [[View alloc] initWithFrame:panel.contentView.bounds];
@@ -108,13 +124,14 @@ int start(void* rbx) {
         panel.contentView = view;
 
         NSTimer* timer = [NSTimer timerWithTimeInterval:1.0 / 60 repeats:YES block:^(NSTimer* timer) {
+            pid_t pid = rbxPid();
             if (!useRbx(rbx) || !showOverlay() ||
-                [NSWorkspace sharedWorkspace].frontmostApplication.processIdentifier != rbxPid()) {
+                NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier != pid) {
                 [panel orderOut:nil];
                 return;
             }
 
-            if (!rbxWindow(rbxPid(), &bounds, &rbxId)) {
+            if (!rbxWindow(pid, &bounds, &rbxId)) {
                 rbxId = kCGNullWindowID;
                 [panel orderOut:nil];
                 return;
@@ -125,15 +142,14 @@ int start(void* rbx) {
             if (frameWidth() > 0)
                 content.size.height = frameHeight() * bounds.size.width / frameWidth();
             [panel setFrame:content display:NO];
-            if (panel.level != NSNormalWindowLevel + 1)
-                panel.level = NSNormalWindowLevel + 1;
-            [panel orderWindow:NSWindowAbove relativeTo:0];
+            if (panel.level != NSFloatingWindowLevel)
+                panel.level = NSFloatingWindowLevel;
+            if (!aboveRbx(panel, rbxId))
+                [panel orderFrontRegardless];
             [view setNeedsDisplay:YES];
         }];
 
         [[NSRunLoop mainRunLoop] addTimer:timer forMode:NSRunLoopCommonModes];
-        if (rbxId != kCGNullWindowID)
-            [panel orderWindow:NSWindowAbove relativeTo:(NSInteger)rbxId];
     }
 
     return 0;

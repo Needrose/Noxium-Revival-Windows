@@ -36,6 +36,7 @@ void makeOverlay(void* nsWindow) {
 
     NSPanel* panel = (NSPanel*)window;
     panel.styleMask |= NSWindowStyleMaskNonactivatingPanel;
+    panel.level = NSNormalWindowLevel;
     SEL preventsActivation = NSSelectorFromString(@"_setPreventsActivation:");
     if ([panel respondsToSelector:preventsActivation])
         ((void (*)(id, SEL, BOOL))objc_msgSend)(panel, preventsActivation, YES);
@@ -68,6 +69,9 @@ static NSView* findWebView(NSView* view) {
 
 void setTextInput(void* nsWindow, bool active) {
     NSWindow* window = (__bridge NSWindow*)nsWindow;
+    if (textInputActive == active)
+        return;
+
     textInputActive = active;
 
     if (active) {
@@ -79,7 +83,8 @@ void setTextInput(void* nsWindow, bool active) {
     }
 
     [window makeFirstResponder:nil];
-    [window resignKeyWindow];
+    if (window.isKeyWindow)
+        [window resignKeyWindow];
 }
 
 static NSMutableDictionary<NSNumber*, NSString*>* processNames;
@@ -104,20 +109,26 @@ static NSString* processName(pid_t pid) {
     return result;
 }
 
-static bool owner(NSDictionary* info, NSString* name) {
-    pid_t pid = [info[(__bridge NSString*)kCGWindowOwnerPID] intValue];
-    return [processName(pid) isEqualToString:name];
-}
-
-bool rbxContentRect(double* out, uint32_t* id, double* covers, int* coverCount, bool* needsOrder) {
+bool rbxContentRect(double* out, uint32_t* id, bool* needsOrder, bool* below, bool* focused) {
     NSArray* windows = CFBridgingRelease(CGWindowListCopyWindowInfo(kCGWindowListOptionOnScreenOnly | kCGWindowListExcludeDesktopElements, kCGNullWindowID));
     CGRect best = CGRectZero;
     uint32_t bestId = 0;
     NSUInteger bestIndex = 0;
-    NSUInteger ownIndex = NSNotFound;
     pid_t self = getpid();
+    NSUInteger ownIndex = NSNotFound;
     pid_t frontmost = NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier;
-    pid_t target = frontmost == self ? lastRobloxPid : frontmost;
+    pid_t target = frontmost == self || ![processName(frontmost) isEqualToString:@"RobloxPlayer"] ? lastRobloxPid : frontmost;
+
+    if (target <= 0 || ![processName(target) isEqualToString:@"RobloxPlayer"]) {
+        target = 0;
+        for (NSDictionary* info in windows) {
+            pid_t pid = [info[(__bridge NSString*)kCGWindowOwnerPID] intValue];
+            if ([processName(pid) isEqualToString:@"RobloxPlayer"]) {
+                target = pid;
+                break;
+            }
+        }
+    }
 
     if (target <= 0 || ![processName(target) isEqualToString:@"RobloxPlayer"])
         return false;
@@ -125,7 +136,6 @@ bool rbxContentRect(double* out, uint32_t* id, double* covers, int* coverCount, 
     for (NSUInteger index = 0; index < windows.count; index++) {
         NSDictionary* info = windows[index];
         pid_t pid = [info[(__bridge NSString*)kCGWindowOwnerPID] intValue];
-
         if (pid == self) {
             if (ownIndex == NSNotFound)
                 ownIndex = index;
@@ -151,36 +161,35 @@ bool rbxContentRect(double* out, uint32_t* id, double* covers, int* coverCount, 
 
     lastRobloxPid = target;
 
-    int count = 0;
     uint32_t above = bestId;
     NSUInteger aboveIndex = bestIndex;
+    uint32_t cover = 0;
+    NSUInteger coverIndex = NSNotFound;
     for (NSUInteger index = 0; index < bestIndex; index++) {
         NSDictionary* info = windows[index];
-        if ([info[(__bridge NSString*)kCGWindowLayer] intValue] != 0)
-            continue;
-        if ([info[(__bridge NSString*)kCGWindowOwnerPID] intValue] == self)
+        if ([info[(__bridge NSString*)kCGWindowLayer] intValue] != 0 ||
+            [info[(__bridge NSString*)kCGWindowOwnerPID] intValue] == self)
             continue;
 
         CGRect rect = CGRectZero;
-        if (!CGRectMakeWithDictionaryRepresentation((__bridge CFDictionaryRef)info[(__bridge NSString*)kCGWindowBounds], &rect))
+        if (!CGRectMakeWithDictionaryRepresentation((__bridge CFDictionaryRef)info[(__bridge NSString*)kCGWindowBounds], &rect) ||
+            !CGRectIntersectsRect(rect, best))
             continue;
-        if (!CGRectIntersectsRect(rect, best))
-            continue;
-        if (owner(info, @"backend")) {
+
+        if ([processName([info[(__bridge NSString*)kCGWindowOwnerPID] intValue]) isEqualToString:@"backend"]) {
             if (above == bestId && fabs(rect.origin.x - best.origin.x) < 2 && fabs(rect.size.width - best.size.width) < 2) {
                 above = [info[(__bridge NSString*)kCGWindowNumber] unsignedIntValue];
                 aboveIndex = index;
             }
             continue;
         }
+
         CGRect overlap = CGRectIntersection(rect, best);
-        if (count < 8 && overlap.size.width * overlap.size.height > 64) {
-            covers[count * 4] = rect.origin.x;
-            covers[count * 4 + 1] = rect.origin.y;
-            covers[count * 4 + 2] = rect.size.width;
-            covers[count * 4 + 3] = rect.size.height;
-            count++;
-        }
+        if (overlap.size.width * overlap.size.height <= 64)
+            continue;
+
+        cover = [info[(__bridge NSString*)kCGWindowNumber] unsignedIntValue];
+        coverIndex = index;
     }
 
     NSScreen* primary = [NSScreen screens].firstObject;
@@ -192,18 +201,23 @@ bool rbxContentRect(double* out, uint32_t* id, double* covers, int* coverCount, 
     out[1] = best.origin.y + bar;
     out[2] = best.size.width;
     out[3] = best.size.height - bar;
-    *id = above;
-    *coverCount = count;
-    *needsOrder = (ownIndex == NSNotFound || ownIndex > aboveIndex);
+    *id = coverIndex == NSNotFound ? above : cover;
+    *below = coverIndex != NSNotFound;
+    *focused = frontmost == target;
+    *needsOrder = ownIndex == NSNotFound || ownIndex > aboveIndex ||
+        (coverIndex != NSNotFound && ownIndex < coverIndex);
     return true;
 }
 
-void orderAbove(void* nsWindow, uint32_t id, bool occluded) {
+void orderWindow(void* nsWindow, uint32_t id, bool below, bool focused) {
     NSWindow* window = (__bridge NSWindow*)nsWindow;
-    NSWindowLevel level = occluded ? NSNormalWindowLevel : NSFloatingWindowLevel;
+    NSWindowLevel level = focused ? NSFloatingWindowLevel : NSNormalWindowLevel;
     if (window.level != level)
         window.level = level;
-    [window orderWindow:NSWindowAbove relativeTo:(NSInteger)id];
+    if (focused)
+        [window orderFrontRegardless];
+    else
+        [window orderWindow:below ? NSWindowBelow : NSWindowAbove relativeTo:(NSInteger)id];
 }
 
 void orderOut(void* nsWindow) {

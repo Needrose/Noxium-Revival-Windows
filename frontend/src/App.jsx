@@ -156,6 +156,28 @@ function App() {
   useEffect(() => {
     const stopRects = enableClickThrough();
     let cursor = "default";
+    let hovered = null;
+    let stopHover = null;
+    let stopped = false;
+    const setHovered = (next, x, y) => {
+      if (next === hovered) return;
+      const old = [];
+      const current = [];
+      for (let node = hovered; node; node = node.parentElement) old.push(node);
+      for (let node = next; node; node = node.parentElement) current.push(node);
+      old.filter((node) => !current.includes(node)).forEach((node) => node.removeAttribute("data-hover"));
+      current.filter((node) => !old.includes(node)).forEach((node) => node.setAttribute("data-hover", ""));
+      hovered?.dispatchEvent(new MouseEvent("mouseout", { bubbles: true, relatedTarget: next, clientX: x, clientY: y }));
+      next?.dispatchEvent(new MouseEvent("mouseover", { bubbles: true, relatedTarget: hovered, clientX: x, clientY: y }));
+      hovered = next;
+    };
+    listen("noxium-hover", ({ payload: [x, y] }) => {
+      const found = x < 0 ? null : document.elementFromPoint(x, y);
+      setHovered(found?.closest("[data-solid]") ? found : null, x, y);
+    }).then((stop) => {
+      if (stopped) stop();
+      else stopHover = stop;
+    });
     const syncCursor = (event) => {
       const target = event.target instanceof Element ? event.target : null;
       const style = target?.closest("[data-solid]") ? getComputedStyle(target).cursor : "default";
@@ -178,14 +200,21 @@ function App() {
     };
     const captureMouse = () => invoke("set_mouse_capture", { active: true });
     const releaseMouse = () => invoke("set_mouse_capture", { active: false });
+    const loseFocus = () => {
+      releaseMouse();
+      dispatch({ type: "closeSearch" });
+    };
     document.addEventListener("focusin", syncTextInput);
     document.addEventListener("focusout", syncTextInput);
     document.addEventListener("pointermove", syncCursor, true);
     document.addEventListener("pointerover", syncCursor, true);
     document.addEventListener("pointerdown", captureMouse, true);
     document.addEventListener("pointerup", releaseMouse, true);
-    window.addEventListener("blur", releaseMouse);
+    window.addEventListener("blur", loseFocus);
     return () => {
+      stopped = true;
+      stopHover?.();
+      setHovered(null, -1, -1);
       stopRects();
       clearTimeout(timer);
       document.removeEventListener("focusin", syncTextInput);
@@ -194,7 +223,7 @@ function App() {
       document.removeEventListener("pointerover", syncCursor, true);
       document.removeEventListener("pointerdown", captureMouse, true);
       document.removeEventListener("pointerup", releaseMouse, true);
-      window.removeEventListener("blur", releaseMouse);
+      window.removeEventListener("blur", loseFocus);
       invoke("set_text_input", { active: false });
       resetCursor();
       releaseMouse();
@@ -220,6 +249,7 @@ function App() {
     });
     listen("noxium-outside-ui", () => {
       invoke("set_pointer", { cursor: "default" });
+      dispatch({ type: "closeSearch" });
       previousPress = 0;
     }).then((stop) => {
       if (stopped) stop();

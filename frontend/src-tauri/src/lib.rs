@@ -99,14 +99,8 @@ fn external_config_path(
 
 #[cfg(target_os = "macos")]
 unsafe extern "C" {
-    fn rbxContentRect(
-        out: *mut f64,
-        id: *mut u32,
-        covers: *mut f64,
-        coverCount: *mut i32,
-        needsOrder: *mut bool,
-    ) -> bool;
-    fn orderAbove(window: *mut std::ffi::c_void, id: u32, occluded: bool);
+    fn rbxContentRect(out: *mut f64, id: *mut u32, needsOrder: *mut bool, below: *mut bool, focused: *mut bool) -> bool;
+    fn orderWindow(window: *mut std::ffi::c_void, id: u32, below: bool, focused: bool);
     fn orderOut(window: *mut std::ffi::c_void);
     fn makeOverlay(window: *mut std::ffi::c_void);
     fn setTextInput(window: *mut std::ffi::c_void, active: bool);
@@ -139,43 +133,25 @@ fn followRoblox(window: tauri::WebviewWindow) {
     std::thread::spawn(move || {
         let _ = window.unmaximize();
         let mut last = [0.0f64; 4];
-        let mut lastCovers: Vec<[f64; 4]> = Vec::new();
-        let mut lastOccluded = false;
         let mut shown = false;
-        let mut settle = 0u32;
-        let mut idleTicks = 0u32;
+        let mut lastFocus = None;
         loop {
-            let pause = if idleTicks > 120 {
-                66
-            } else if idleTicks > 30 {
-                33
-            } else {
-                16
-            };
-            std::thread::sleep(Duration::from_millis(pause));
+            std::thread::sleep(Duration::from_millis(16));
             let Ok(nsWindow) = window.ns_window() else {
                 continue;
             };
             let nsWindow = nsWindow as usize;
             let mut rect = [0.0f64; 4];
             let mut id = 0u32;
-            let mut coverCount = 0i32;
             let mut needsOrder = false;
-            let mut coverBuf = [0.0f64; 32];
-            let found = unsafe {
-                rbxContentRect(
-                    rect.as_mut_ptr(),
-                    &mut id,
-                    coverBuf.as_mut_ptr(),
-                    &mut coverCount,
-                    &mut needsOrder,
-                )
-            };
+            let mut below = false;
+            let mut focused = false;
+            let found = unsafe { rbxContentRect(rect.as_mut_ptr(), &mut id, &mut needsOrder, &mut below, &mut focused) };
             if !found {
                 overlayActive.store(false, Ordering::Relaxed);
-                idleTicks = 0;
                 if shown {
                     shown = false;
+                    lastFocus = None;
                     let _ = window.run_on_main_thread(move || unsafe {
                         orderOut(nsWindow as *mut std::ffi::c_void)
                     });
@@ -185,9 +161,9 @@ fn followRoblox(window: tauri::WebviewWindow) {
 
             if tray::overlayHidden.load(Ordering::Relaxed) {
                 overlayActive.store(false, Ordering::Relaxed);
-                idleTicks = 0;
                 if shown {
                     shown = false;
+                    lastFocus = None;
                     let _ = window.run_on_main_thread(move || unsafe {
                         orderOut(nsWindow as *mut std::ffi::c_void)
                     });
@@ -195,23 +171,7 @@ fn followRoblox(window: tauri::WebviewWindow) {
                 continue;
             }
 
-            let nextCovers: Vec<[f64; 4]> = coverBuf
-                .chunks_exact(4)
-                .take(coverCount as usize)
-                .map(|c| [c[0], c[1], c[2], c[3]])
-                .collect();
-            let occluded = !nextCovers.is_empty();
-            let coversChanged = nextCovers != lastCovers;
-            if !shown {
-                settle = 120;
-            }
-            let rectChanged = rect != last || settle > 0;
-            settle = settle.saturating_sub(1);
-
-            if coversChanged {
-                lastCovers = nextCovers;
-            }
-            if rectChanged {
+            if rect != last {
                 last = rect;
                 let [rx, ry, rw, rh] = rect;
                 let _ = window.set_position(tauri::LogicalPosition::new(rx, ry));
@@ -219,18 +179,13 @@ fn followRoblox(window: tauri::WebviewWindow) {
             }
             overlayActive.store(true, Ordering::Relaxed);
 
-            if !shown || needsOrder || occluded != lastOccluded {
+            if !shown || lastFocus != Some(focused) || (!focused && needsOrder) {
                 let _ = window.run_on_main_thread(move || unsafe {
-                    orderAbove(nsWindow as *mut std::ffi::c_void, id, occluded)
+                    orderWindow(nsWindow as *mut std::ffi::c_void, id, below, focused)
                 });
             }
             shown = true;
-            lastOccluded = occluded;
-            idleTicks = if rectChanged || coversChanged || needsOrder {
-                0
-            } else {
-                idleTicks.saturating_add(1)
-            };
+            lastFocus = Some(focused);
         }
     });
 }
@@ -239,6 +194,7 @@ fn followRoblox(window: tauri::WebviewWindow) {
 fn watchMouse(window: tauri::WebviewWindow) {
     std::thread::spawn(move || {
         let mut enabled = false;
+        let mut lastPoint = None;
         loop {
             std::thread::sleep(Duration::from_millis(12));
             let Ok(nsWindow) = window.ns_window() else {
@@ -246,13 +202,20 @@ fn watchMouse(window: tauri::WebviewWindow) {
             };
             let nsWindow = nsWindow as usize;
             let mut point = [0.0f64; 2];
-            let next = overlayActive.load(Ordering::Relaxed)
-                && !tray::overlayHidden.load(Ordering::Relaxed)
-                && (mouseCapture.load(Ordering::Relaxed)
-                    || unsafe {
-                        mouseLocation(nsWindow as *mut std::ffi::c_void, &mut point[0], &mut point[1])
-                            && hitTest(point[0], point[1])
-                    });
+            let active = overlayActive.load(Ordering::Relaxed) && !tray::overlayHidden.load(Ordering::Relaxed);
+            let hasPoint = active && unsafe { mouseLocation(nsWindow as *mut std::ffi::c_void, &mut point[0], &mut point[1]) };
+            if hasPoint && lastPoint != Some(point) {
+                lastPoint = Some(point);
+                if let Some(handle) = app.get() {
+                    let _ = handle.emit("noxium-hover", point);
+                }
+            } else if !hasPoint && lastPoint.take().is_some() {
+                if let Some(handle) = app.get() {
+                    let _ = handle.emit("noxium-hover", [-1.0, -1.0]);
+                }
+            }
+
+            let next = active && (mouseCapture.load(Ordering::Relaxed) || (hasPoint && hitTest(point[0], point[1])));
             if next == enabled {
                 continue;
             }
@@ -260,7 +223,10 @@ fn watchMouse(window: tauri::WebviewWindow) {
             let wasEnabled = enabled;
             enabled = next;
             let _ = window.run_on_main_thread(move || unsafe {
-                setMouseEvents(nsWindow as *mut std::ffi::c_void, next)
+                setMouseEvents(nsWindow as *mut std::ffi::c_void, next);
+                if wasEnabled && !next {
+                    setTextInput(nsWindow as *mut std::ffi::c_void, false);
+                }
             });
             if wasEnabled && !next {
                 if let Some(handle) = app.get() {
