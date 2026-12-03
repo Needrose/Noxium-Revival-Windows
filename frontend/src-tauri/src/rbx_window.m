@@ -69,8 +69,11 @@ static NSView* findWebView(NSView* view) {
 
 void setTextInput(void* nsWindow, bool active) {
     NSWindow* window = (__bridge NSWindow*)nsWindow;
-    if (textInputActive == active)
+    if (textInputActive == active) {
+        if (!active && window.isKeyWindow)
+            [window resignKeyWindow];
         return;
+    }
 
     textInputActive = active;
 
@@ -276,6 +279,10 @@ void startAltTap(AltPress callback) {
     }];
 }
 
+int mouseButtons(void) {
+    return (int)[NSEvent pressedMouseButtons];
+}
+
 int requestPermissions(void) {
     @autoreleasepool {
         NSDictionary* options = @{(__bridge id)kAXTrustedCheckOptionPrompt: @YES};
@@ -292,25 +299,23 @@ int requestPermissions(void) {
 }
 
 void setPointerCursor(int mode) {
-    dispatch_async(dispatch_get_main_queue(), ^{
-        NSCursor* cursor = [NSCursor arrowCursor];
-        if (mode == 1)
-            cursor = [NSCursor pointingHandCursor];
-        else if (mode == 3)
-            cursor = [NSCursor operationNotAllowedCursor];
-        else if (mode == 2) {
-            cursor = [NSCursor resizeUpDownCursor];
-            SEL frameResize = NSSelectorFromString(@"frameResizeCursorFromPosition:inDirections:");
-            if ([NSCursor respondsToSelector:frameResize]) {
-                cursor = ((NSCursor* (*)(id, SEL, NSUInteger, NSUInteger))objc_msgSend)(
-                    [NSCursor class], frameResize, (NSUInteger)12, (NSUInteger)3
-                );
-            } else {
-                SEL diagonal = NSSelectorFromString(@"_windowResizeNorthWestSouthEastCursor");
-                if ([NSCursor respondsToSelector:diagonal])
-                    cursor = ((NSCursor* (*)(id, SEL))objc_msgSend)([NSCursor class], diagonal);
-            }
+    NSCursor* cursor = [NSCursor arrowCursor];
+    if (mode == 1)
+        cursor = [NSCursor pointingHandCursor];
+    else if (mode == 3)
+        cursor = [NSCursor operationNotAllowedCursor];
+    else if (mode == 2) {
+        cursor = [NSCursor resizeUpDownCursor];
+        SEL frameResize = NSSelectorFromString(@"frameResizeCursorFromPosition:inDirections:");
+        if ([NSCursor respondsToSelector:frameResize]) {
+            cursor = ((NSCursor* (*)(id, SEL, NSUInteger, NSUInteger))objc_msgSend)(
+                [NSCursor class], frameResize, (NSUInteger)12, (NSUInteger)3
+            );
+        } else {
+            SEL diagonal = NSSelectorFromString(@"_windowResizeNorthWestSouthEastCursor");
+            if ([NSCursor respondsToSelector:diagonal])
+                cursor = ((NSCursor* (*)(id, SEL))objc_msgSend)([NSCursor class], diagonal);
         }
-        [cursor set];
-    });
+    }
+    [cursor set];
 }

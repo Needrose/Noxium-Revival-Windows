@@ -1,3 +1,4 @@
+// @limnixz
 export const panelCollisionGap = 8;
 export const panelEdgePadding = 16;
 

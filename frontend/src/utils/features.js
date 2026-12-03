@@ -1,3 +1,4 @@
+// @limnixz
 const group = (id, label, sections) => ({ kind: "group", id, label, sections });
 
 const aimParts = [
@@ -20,6 +21,7 @@ const aimModes = [
 const aimTargets = [
     { value: "Mouse", label: "mouse" },
     { value: "Player", label: "player" },
+    { value: "Hybrid", label: "hybrid" },
 ];
 
 const validRange = (text) => {
@@ -204,6 +206,7 @@ export const features = {
                             { kind: "dropdown", id: "aimbotPart", label: "part", options: aimParts, value: "Head", api: ["aimbot", "part"] },
                             { kind: "dropdown", id: "aimbotMode", label: "mode", options: aimModes, value: "Camera", api: ["aimbot", "mode"] },
                             { kind: "dropdown", id: "aimbotClosestTo", label: "closest to", options: aimTargets, value: "Mouse", api: ["aimbot", "closest_to"] },
+                            { id: "aimbotLockOn", label: "lock on", on: true, api: ["aimbot", "lock_on"] },
                             { id: "aimbotTeamcheck", label: "team check", api: ["aimbot", "teamcheck"] },
                             { id: "aimbotFriendcheck", label: "friend check", api: ["aimbot", "friendcheck"] },
                             { id: "aimbotAlivecheck", label: "alive check", api: ["aimbot", "alivecheck"] },

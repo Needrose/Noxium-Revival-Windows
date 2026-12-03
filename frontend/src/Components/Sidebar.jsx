@@ -1,3 +1,4 @@
+// @limnixz
 import { useEffect, useRef, useState } from "react";
 import { externalTabs, globalTabs, withoutDividers } from "../utils/tabs";
 import { useFixedPanel } from "../utils/usePanel";

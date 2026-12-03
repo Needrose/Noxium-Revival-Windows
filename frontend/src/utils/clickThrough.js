@@ -1,10 +1,9 @@
+// @limnixz
 import { invoke } from "@tauri-apps/api/core";
 
 export function enableClickThrough(selector = "[data-solid]") {
-  const idleLimit = 20;
   let frame = 0;
   let lastKey = "";
-  let idleFrames = 0;
 
   const collectRects = () =>
     [...document.querySelectorAll(selector)]
@@ -19,16 +18,12 @@ export function enableClickThrough(selector = "[data-solid]") {
     const key = JSON.stringify(rects);
     if (key !== lastKey) {
       lastKey = key;
-      idleFrames = 0;
       invoke("set_hit_rects", { rects });
-    } else {
-      idleFrames += 1;
     }
-    frame = idleFrames < idleLimit ? requestAnimationFrame(tick) : 0;
+    frame = requestAnimationFrame(tick);
   };
 
   const wake = () => {
-    idleFrames = 0;
     if (!frame) frame = requestAnimationFrame(tick);
   };
 

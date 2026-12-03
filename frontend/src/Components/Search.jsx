@@ -1,3 +1,4 @@
+// @limnixz
 import { useEffect, useRef, useState } from "react";
 import { IconSearch } from "@tabler/icons-react";
 import { searchEntries } from "../utils/searchIndex";
@@ -21,6 +22,8 @@ function SearchPanel({ items, onSelect, onDismiss, leaving }) {
     const [fitRows, setFitRows] = useState(rowsThatFit);
     const inputRef = useRef(null);
     const panelRef = useRef(null);
+    const leavingRef = useRef(leaving);
+    leavingRef.current = leaving;
 
     useEffect(() => {
         if (leaving) {
@@ -30,7 +33,10 @@ function SearchPanel({ items, onSelect, onDismiss, leaving }) {
     }, [leaving]);
 
     useEffect(() => {
-        inputRef.current?.focus();
+        if (!leaving) inputRef.current?.focus();
+    }, [leaving]);
+
+    useEffect(() => {
         const onResize = () => setFitRows(rowsThatFit());
         const onDocumentClick = (event) => {
             if (panelRef.current?.contains(event.target) || event.target.closest?.("#nav-search")) return;
@@ -102,6 +108,14 @@ function SearchPanel({ items, onSelect, onDismiss, leaving }) {
                     onChange={(event) => {
                         setQuery(event.target.value);
                         setHighlighted(0);
+                    }}
+                    onBlur={(event) => {
+                        if (leaving || event.relatedTarget) return;
+                        requestAnimationFrame(() => {
+                            if (!leavingRef.current && document.activeElement === document.body) {
+                                inputRef.current?.focus();
+                            }
+                        });
                     }}
                     onKeyDown={onKeyDown}
                     placeholder="search..."

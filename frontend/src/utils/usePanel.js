@@ -1,3 +1,4 @@
+// @limnixz
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { panelCollisionGap, panelEdgePadding, pushPanels, resolvePanelPosition } from "./panels";
 

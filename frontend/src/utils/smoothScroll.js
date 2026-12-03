@@ -1,3 +1,4 @@
+// @limnixz
 const smoothing = 90;
 const lineHeight = 16;
 const settleDistance = 0.4;
