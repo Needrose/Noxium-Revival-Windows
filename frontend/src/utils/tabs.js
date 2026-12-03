@@ -1,5 +1,5 @@
 // @limnixz
-import { IconUser, IconEye, IconCrosshair, IconCode, IconScript, IconBooks, IconSettings, IconWorldMap, IconInfoCircle } from "@tabler/icons-react";
+import { IconUser, IconEye, IconCrosshair, IconCode, IconScript, IconBooks, IconSettings, IconWorldMap, IconInfoCircle, IconScanTraces } from "@tabler/icons-react";
 
 const divider = true;
 
@@ -19,6 +19,7 @@ export const executorTabs = [
 
 export const globalTabs = [
     { id: "nav-explorer", icon: IconWorldMap, tooltip: "Explorer", standalone: true },
+    { id: "nav-remotespy",  icon: IconScanTraces, tooltip: "RemoteSpy", standalone: true },
     { divider },
     { id: "nav-settings", icon: IconSettings, tooltip: "Settings" },
     { id: "nav-info", icon: IconInfoCircle, tooltip: "Info" },

@@ -50,7 +50,19 @@ const leafClasses = new Set([
     "BrickColorValue",
 ]);
 
-const mayHaveChildren = (node, availability) => availability[node.path] ?? node.hasChildren ?? !leafClasses.has(node.class);
+const mayHaveChildren = (node, availability, branches = {}) => {
+    const branch = branches[node.path];
+    if (branch) return Boolean(branch.children?.length || branch.next);
+    return availability[node.path] ?? node.hasChildren ?? !leafClasses.has(node.class);
+};
+
+const nodeNeedsChildProbe = (node, availability, branches, loading, errors) =>
+    node.hasChildren === undefined &&
+    availability[node.path] === undefined &&
+    !branches[node.path] &&
+    !leafClasses.has(node.class) &&
+    !loading.has(node.path) &&
+    !errors[node.path];
 
 function ClassIcon({ className }) {
     const [src, setSrc] = useState(genericClassIcon);
@@ -133,7 +145,7 @@ function layoutRows({ root, branches, expanded, unfilteredPaths, collapsedSearch
             lines,
             parent,
             open,
-            canExpand: mayHaveChildren(node, childAvailability),
+            canExpand: mayHaveChildren(node, childAvailability, branches),
             height: rowHeight,
         });
         if (!open) return;
@@ -452,6 +464,12 @@ function ExplorerPanel({ registry, leaving, onClose }) {
                 branchesRef.current = Object.fromEntries(
                     Object.entries(branchesRef.current).filter(([path]) => keep.has(path)),
                 );
+                availabilityRef.current = Object.fromEntries(
+                    Object.entries(branchesRef.current).map(([path, branch]) => [
+                        path,
+                        Boolean(branch.children?.length || branch.next),
+                    ]),
+                );
                 branchesRef.current[data.path] = data;
                 availabilityRef.current[data.path] = data.children.length > 0 || Boolean(data.next);
                 lastRefreshRef.current = Date.now();
@@ -548,7 +566,9 @@ function ExplorerPanel({ registry, leaving, onClose }) {
                 return next;
             });
         }
-        if (!branchesRef.current[node.path] && mayHaveChildren(node, availabilityRef.current)) loadPage(node.path);
+        if (!branchesRef.current[node.path] && mayHaveChildren(node, availabilityRef.current, branchesRef.current)) {
+            loadPage(node.path);
+        }
     };
 
     const loadMore = (path, next) => loadPage(path, next, true);
@@ -569,7 +589,7 @@ function ExplorerPanel({ registry, leaving, onClose }) {
         const enqueueChildren = (children, depth) => {
             if (depth > crawlMaxDepth) return;
             for (const child of children) {
-                if (queued.has(child.path) || !mayHaveChildren(child, availabilityRef.current)) continue;
+                if (queued.has(child.path) || !mayHaveChildren(child, availabilityRef.current, branchesRef.current)) continue;
                 queued.add(child.path);
                 queue.push({ path: child.path, depth });
             }
@@ -675,9 +695,19 @@ function ExplorerPanel({ registry, leaving, onClose }) {
         const end = Math.min(range.end, rows.length);
         for (let index = range.start; index < end; index++) {
             const row = rows[index];
-            if (row.kind === "more") loadMore(row.path, row.next);
+            if (row.kind === "more") {
+                loadMore(row.path, row.next);
+                continue;
+            }
+            if (
+                row.kind === "node" &&
+                !filter.active &&
+                nodeNeedsChildProbe(row.node, availabilityRef.current, branchesRef.current, loadingRef.current, errors)
+            ) {
+                loadPage(row.node.path, row.node.path, false, "low");
+            }
         }
-    }, [rows, range]);
+    }, [rows, range, filter.active, errors]);
 
     const expandAncestors = (path) => {
         const ancestors = [];

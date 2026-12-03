@@ -6,7 +6,7 @@ import { Divider } from "./Divider";
 import { SwapIcon } from "./SwapIcon";
 import { Tooltip } from "./Tooltip";
 
-export function Sidebar({ tabs = externalTabs, value = null, onChange, onContextTab, onCommandTab, selectedIds = [], disabledOptions = [], registry }) {
+export function Sidebar({ tabs = externalTabs, value = null, onChange, onContextTab, onCommandTab, selectedIds = [], disabledOptions = ["nav-remotespy"], registry }) {
     const rootRef = useRef(null);
     useFixedPanel(registry, "sidebar", rootRef);
 
