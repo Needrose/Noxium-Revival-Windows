@@ -1,3 +1,4 @@
+// @limnixz
 import { Fragment, memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { IconRadiusBottomRight, IconX } from "@tabler/icons-react";
 import { usePanel } from "../utils/usePanel";
@@ -5,7 +6,7 @@ import { Divider } from "./Divider";
 import { FeatureGrid } from "./FeatureGrid";
 import { SwapTitle } from "./SwapTitle";
 
-function TabHeaderView({ view, activeId, enteringDelays = {}, dividerDelays = {}, closingIds = new Set(), closingDividerIds = new Set(), onSelectTab, onCloseTab, measureOnly = false }) {
+function TabHeaderView({ view, activeId, enteringDelays = {}, dividerDelays = {}, closingIds = new Set(), onSelectTab, onCloseTab, measureOnly = false }) {
     const previousActiveId = useRef(activeId);
     const activeSwapTimer = useRef(null);
     const [activeSwapIds, setActiveSwapIds] = useState([]);
@@ -30,15 +31,13 @@ function TabHeaderView({ view, activeId, enteringDelays = {}, dividerDelays = {}
         );
     }
 
-    return view.tabs.map((tab, index) => {
+    const layoutTabs = view.tabs.filter((tab) => !closingIds.has(tab.id));
+    const closingTabs = view.tabs.filter((tab) => closingIds.has(tab.id));
+    const renderTab = (tab, closing = false, snapshot = null) => {
         const Icon = tab.icon;
-        const active = tab.id === activeId;
-        const closing = closingIds.has(tab.id);
+        const active = snapshot?.active ?? tab.id === activeId;
         const entry = enteringDelays[tab.id];
         const entering = entry !== undefined && !closing;
-        const dividerDelay = index < view.tabs.length - 1 ? dividerDelays[view.tabs[index + 1].id] : undefined;
-        const dividerEntering = dividerDelay !== undefined;
-        const dividerClosing = index < view.tabs.length - 1 && closingDividerIds.has(view.tabs[index + 1].id);
         const activeSwap = !measureOnly && view.compact && activeSwapIds.includes(tab.id);
         const densityWidth = view.densityTransition
             ? view.densityTransition.phase === "prepare"
@@ -50,85 +49,110 @@ function TabHeaderView({ view, activeId, enteringDelays = {}, dividerDelays = {}
             : undefined;
 
         return (
-            <Fragment key={tab.category === "global" ? `${tab.id}-${view.switcherMode}` : tab.id}>
-                <div
-                    data-panel-drag
-                    data-tab-shell={tab.id}
-                    className={`group flex h-8 min-w-0 shrink items-center gap-1.5 overflow-hidden whitespace-nowrap rounded-md transition-[width,max-width,padding,background-color] duration-175 ease-slow ${
-                        closing ? "tab-item-out pointer-events-none" : entering ? "tab-item-in" : ""
-                    } ${view.compact && !active ? "w-8 max-w-8 justify-center px-1" : "max-w-40 px-2"} ${active ? "bg-hover text-text-white" : "text-text-white/60 hover:bg-hover/60 hover:text-text-white"}`}
-                    style={{
-                        ...(densityWidth !== undefined && !measureOnly ? {
-                            width: `${densityWidth}px`,
-                            flex: "0 0 auto",
-                            transition: view.densityTransition.phase === "prepare"
-                                ? "none"
-                                : view.densityTransition.followingResize
-                                    ? "width 60ms var(--ease-slow), max-width 60ms var(--ease-slow), padding 60ms var(--ease-slow), background-color 60ms var(--ease-slow)"
-                                    : undefined,
-                        } : {}),
-                        ...(entering ? { animationDelay: `${entry.shell}ms` } : {}),
-                    }}
-                >
-                    {view.compact && active ? (
-                        <>
-                            <button
-                                type="button"
-                                data-panel-no-drag
-                                onClick={() => onCloseTab?.(tab.id)}
-                                aria-label={`Close ${tab.tooltip}`}
-                                className="grid size-4 shrink-0 cursor-pointer place-items-center rounded-sm text-text-white/60 transition-colors hover:bg-hover hover:text-text-white"
-                            >
-                                <IconX strokeWidth={2} className={`size-3 ${entering ? "tab-part-in" : view.densityAnimating ? "tab-density-in" : activeSwap ? "tab-active-swap-in" : ""} ${closing ? "tab-close-out" : ""}`} style={entryDelay("icon")} />
-                            </button>
-                            <button type="button" onClick={() => onSelectTab?.(tab.id)} aria-label={`Select ${tab.tooltip}`} className="min-w-0 flex-1 truncate text-left text-xs">
-                                <span className={entering ? "tab-part-in" : view.densityAnimating ? "tab-density-in" : activeSwap ? "tab-active-swap-in" : ""} style={entryDelay("label")}>
-                                    {tab.tooltip.toLowerCase()}
-                                </span>
-                            </button>
-                        </>
-                    ) : view.compact ? (
-                        <button type="button" onClick={() => onSelectTab?.(tab.id)} aria-label={`Select ${tab.tooltip}`} className="grid size-full cursor-pointer place-items-center">
-                            <Icon strokeWidth={2} className={`size-5 ${entering ? "tab-part-in" : view.densityAnimating ? "tab-density-in" : activeSwap ? "tab-active-swap-in" : ""}`} style={entryDelay("icon")} />
+            <div
+                data-panel-drag
+                data-tab-shell={tab.id}
+                className={`group flex h-8 min-w-0 shrink items-center gap-1.5 overflow-hidden whitespace-nowrap rounded-md transition-[width,max-width,padding,background-color] duration-175 ease-slow ${
+                    closing ? "tab-item-out pointer-events-none" : entering ? "tab-item-in" : ""
+                } ${view.compact && !active ? "w-8 max-w-8 justify-center px-1" : "max-w-40 px-2"} ${active ? "bg-hover text-text-white" : "text-text-white/60 hover:bg-hover/60 hover:text-text-white"}`}
+                style={{
+                    ...(densityWidth !== undefined && !measureOnly && !closing ? {
+                        width: `${densityWidth}px`,
+                        flex: "0 0 auto",
+                        transition: view.densityTransition.phase === "prepare"
+                            ? "none"
+                            : view.densityTransition.followingResize
+                                ? "width 60ms var(--ease-slow), max-width 60ms var(--ease-slow), padding 60ms var(--ease-slow), background-color 60ms var(--ease-slow)"
+                                : undefined,
+                    } : {}),
+                    ...(closing ? {
+                        position: "absolute",
+                        left: `${snapshot?.left ?? 0}px`,
+                        top: "50%",
+                        marginTop: "-1rem",
+                        width: `${snapshot?.width ?? 0}px`,
+                        flex: "0 0 auto",
+                    } : {}),
+                    ...(entering ? { animationDelay: `${entry.shell}ms` } : {}),
+                }}
+            >
+                {view.compact && active ? (
+                    <>
+                        <button
+                            type="button"
+                            data-panel-no-drag
+                            onClick={() => onCloseTab?.(tab.id)}
+                            aria-label={`Close ${tab.tooltip}`}
+                            className="grid size-4 shrink-0 cursor-pointer place-items-center rounded-sm text-text-white/60 transition-colors hover:bg-hover hover:text-text-white"
+                        >
+                            <IconX strokeWidth={2} className={`size-3 ${entering ? "tab-part-in" : view.densityAnimating ? "tab-density-in" : activeSwap ? "tab-active-swap-in" : ""} ${closing ? "tab-close-out" : ""}`} style={entryDelay("icon")} />
                         </button>
-                    ) : (
-                        <>
-                            <button
-                                type="button"
-                                onClick={() => onSelectTab?.(tab.id)}
-                                aria-label={`Select ${tab.tooltip}`}
-                                className="flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 text-left text-xs"
-                            >
-                                <Icon strokeWidth={2} className={`size-5 shrink-0 ${entering ? "tab-part-in" : view.densityAnimating ? "tab-density-in" : ""}`} style={entryDelay("icon")} />
-                                <span className={`truncate ${entering ? "tab-part-in" : view.densityAnimating ? "tab-density-in" : ""}`} style={entryDelay("label")}>
-                                    {tab.tooltip.toLowerCase()}
-                                </span>
-                            </button>
-                            <button
-                                type="button"
-                                data-panel-no-drag
-                                onClick={() => onCloseTab?.(tab.id)}
-                                aria-label={`Close ${tab.tooltip}`}
-                                className="grid size-4 shrink-0 cursor-pointer place-items-center rounded-sm text-text-white/60 transition-colors hover:bg-hover hover:text-text-white"
-                            >
-                                <IconX strokeWidth={2} className={`size-3 ${entering ? "tab-part-in" : view.densityAnimating ? "tab-density-in" : ""} ${closing ? "tab-close-out" : ""}`} style={entryDelay("close")} />
-                            </button>
-                        </>
-                    )}
-                </div>
-                {index < view.tabs.length - 1 && (
-                    <span
-                        aria-hidden="true"
-                        data-tab-divider
-                        className={`h-4 w-[0.1rem] shrink-0 rounded-full bg-divider ${dividerClosing ? "tab-divider-out" : dividerEntering ? "tab-divider-in" : ""} ${
-                            view.tabs[index + 1].category !== tab.category ? "h-5" : ""
-                        }`}
-                        style={dividerEntering && !dividerClosing ? { animationDelay: `${dividerDelay}ms` } : undefined}
-                    />
+                        <button type="button" onClick={() => onSelectTab?.(tab.id)} aria-label={`Select ${tab.tooltip}`} className="min-w-0 flex-1 truncate text-left text-xs">
+                            <span className={entering ? "tab-part-in" : view.densityAnimating ? "tab-density-in" : activeSwap ? "tab-active-swap-in" : ""} style={entryDelay("label")}>
+                                {tab.tooltip.toLowerCase()}
+                            </span>
+                        </button>
+                    </>
+                ) : view.compact ? (
+                    <button type="button" onClick={() => onSelectTab?.(tab.id)} aria-label={`Select ${tab.tooltip}`} className="grid size-full cursor-pointer place-items-center">
+                        <Icon strokeWidth={2} className={`size-5 ${entering ? "tab-part-in" : view.densityAnimating ? "tab-density-in" : activeSwap ? "tab-active-swap-in" : ""}`} style={entryDelay("icon")} />
+                    </button>
+                ) : (
+                    <>
+                        <button
+                            type="button"
+                            onClick={() => onSelectTab?.(tab.id)}
+                            aria-label={`Select ${tab.tooltip}`}
+                            className="flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 text-left text-xs"
+                        >
+                            <Icon strokeWidth={2} className={`size-5 shrink-0 ${entering ? "tab-part-in" : view.densityAnimating ? "tab-density-in" : ""}`} style={entryDelay("icon")} />
+                            <span className={`truncate ${entering ? "tab-part-in" : view.densityAnimating ? "tab-density-in" : ""}`} style={entryDelay("label")}>
+                                {tab.tooltip.toLowerCase()}
+                            </span>
+                        </button>
+                        <button
+                            type="button"
+                            data-panel-no-drag
+                            onClick={() => onCloseTab?.(tab.id)}
+                            aria-label={`Close ${tab.tooltip}`}
+                            className="grid size-4 shrink-0 cursor-pointer place-items-center rounded-sm text-text-white/60 transition-colors hover:bg-hover hover:text-text-white"
+                        >
+                            <IconX strokeWidth={2} className={`size-3 ${entering ? "tab-part-in" : view.densityAnimating ? "tab-density-in" : ""} ${closing ? "tab-close-out" : ""}`} style={entryDelay("close")} />
+                        </button>
+                    </>
                 )}
-            </Fragment>
+                </div>
+            );
+        };
+
+        return (
+            <>
+                {layoutTabs.map((tab, index) => {
+                    const dividerDelay = index < layoutTabs.length - 1 ? dividerDelays[layoutTabs[index + 1].id] : undefined;
+                    const dividerEntering = dividerDelay !== undefined;
+                    return (
+                        <Fragment key={tab.category === "global" ? `${tab.id}-${view.switcherMode}` : tab.id}>
+                            {renderTab(tab)}
+                            {index < layoutTabs.length - 1 && (
+                                <span
+                                    aria-hidden="true"
+                                    data-tab-divider
+                                    className={`h-4 w-[0.1rem] shrink-0 rounded-full bg-divider ${dividerEntering ? "tab-divider-in" : ""} ${
+                                        layoutTabs[index + 1].category !== tab.category ? "h-5" : ""
+                                    }`}
+                                    style={dividerEntering ? { animationDelay: `${dividerDelay}ms` } : undefined}
+                                />
+                            )}
+                        </Fragment>
+                    );
+                })}
+                {closingTabs.map((tab) => (
+                    <Fragment key={`closing-${tab.id}`}>
+                        {renderTab(tab, true, view.closingTabSnapshots?.[tab.id])}
+                    </Fragment>
+                ))}
+            </>
         );
-    });
 }
 
 function tabMetrics(row) {
@@ -174,7 +198,7 @@ const MeasureRow = memo(
         sameTabs(previous.tabs, next.tabs),
 );
 
-function TabHeader({ tabs, activeId, category, title, switcherMode, enteringDelays, dividerDelays, closingIds, closingDividerIds, closingToTitle, onSelectTab, onCloseTab }) {
+function TabHeader({ tabs, activeId, category, title, switcherMode, enteringDelays, dividerDelays, closingIds, closingTabSnapshots, closingToTitle, onSelectTab, onCloseTab }) {
     const mode = tabs.length > 1 && !closingToTitle ? "tabs" : "title";
     const viewCategory = closingToTitle?.category ?? category;
     const viewTitle = closingToTitle?.title ?? title;
@@ -190,7 +214,7 @@ function TabHeader({ tabs, activeId, category, title, switcherMode, enteringDela
     const densityTransitionRef = useRef(densityTransition);
     densityTransitionRef.current = densityTransition;
     const densityAnimating = densityTransition !== null;
-    const currentView = { mode, tabs, category: viewCategory, title: viewTitle, activeId, switcherMode, compact, densityAnimating, densityTransition, enteringDelays, dividerDelays, closingIds, closingDividerIds, closingToTitle };
+    const currentView = { mode, tabs, category: viewCategory, title: viewTitle, activeId, switcherMode, compact, densityAnimating, densityTransition, enteringDelays, dividerDelays, closingIds, closingTabSnapshots, closingToTitle };
     const previousView = useRef(currentView);
     const transitionTimer = useRef(null);
     const transitionCounter = useRef(0);
@@ -263,7 +287,7 @@ function TabHeader({ tabs, activeId, category, title, switcherMode, enteringDela
                     ? previous.tabs
                     : previous.tabs.filter((tab) => !previous.closingIds.has(tab.id));
                 outgoing.closingIds = closingToTitleNow ? closingIds : new Set();
-                outgoing.closingDividerIds = closingToTitleNow ? closingDividerIds : new Set();
+                outgoing.closingTabSnapshots = closingToTitleNow ? closingTabSnapshots : {};
                 if (!outgoing.tabs.some((tab) => tab.id === outgoing.activeId)) outgoing.activeId = activeId;
             }
             setOutgoingView(outgoing);
@@ -272,7 +296,7 @@ function TabHeader({ tabs, activeId, category, title, switcherMode, enteringDela
             transitionTimer.current = setTimeout(() => setOutgoingView(null), 220);
         }
         previousView.current = currentView;
-    }, [mode, tabs, category, title, activeId, switcherMode, compact, densityAnimating, densityTransition, enteringDelays, dividerDelays, closingIds, closingDividerIds, closingToTitle]);
+    }, [mode, tabs, category, title, activeId, switcherMode, compact, densityAnimating, densityTransition, enteringDelays, dividerDelays, closingIds, closingTabSnapshots, closingToTitle]);
 
     useEffect(() => () => {
         clearTimeout(transitionTimer.current);
@@ -293,7 +317,6 @@ function TabHeader({ tabs, activeId, category, title, switcherMode, enteringDela
                 enteringDelays={view.enteringDelays}
                 dividerDelays={view.dividerDelays}
                 closingIds={view.closingIds}
-                closingDividerIds={view.closingDividerIds}
                 onSelectTab={outgoing ? undefined : onSelectTab}
                 onCloseTab={outgoing ? undefined : onCloseTab}
             />
@@ -324,7 +347,6 @@ function TabPanel({ registry, onClose, onRegisterCloseTab, onCloseTabStart, tabs
     const [enteringDelays, setEnteringDelays] = useState({});
     const [dividerDelays, setDividerDelays] = useState({});
     const [closingIds, setClosingIds] = useState(new Set());
-    const [closingDividerIds, setClosingDividerIds] = useState(new Set());
     const [closingToTitle, setClosingToTitle] = useState(null);
     const [closingTabSnapshots, setClosingTabSnapshots] = useState({});
     const [removedTabIds, setRemovedTabIds] = useState(new Set());
@@ -446,12 +468,21 @@ function TabPanel({ registry, onClose, onRegisterCloseTab, onCloseTabStart, tabs
         const tabIndex = panelTabs.findIndex((tab) => tab.id === id);
         const closingTab = panelTabs[tabIndex];
         if (!closingTab) return;
+        const row = panel.current?.querySelector("[data-tab-live-row]");
+        const shell = [...(row?.querySelectorAll("[data-tab-shell]") ?? [])].find((item) => item.dataset.tabShell === id);
+        const shellRect = shell?.getBoundingClientRect();
+        const rowRect = row?.getBoundingClientRect();
         setClosingTabSnapshots((current) => ({
             ...current,
-            [id]: { tab: closingTab, index: tabIndex, order: closeOrder.current++ },
+            [id]: {
+                tab: closingTab,
+                index: tabIndex,
+                order: closeOrder.current++,
+                left: shellRect && rowRect ? shellRect.left - rowRect.left : 0,
+                width: shellRect?.width ?? 0,
+                active: id === activeId,
+            },
         }));
-        const dividerId = panelTabs[tabIndex + 1]?.id ?? id;
-        if (dividerId) setClosingDividerIds((current) => new Set(current).add(dividerId));
         const remainingTab = panelTabs.find((tab) => tab.id !== id && !closingIdsRef.current.has(tab.id));
         if (panelTabs.length - closingIdsRef.current.size === 2 && remainingTab) {
             setClosingToTitle({ id, category: remainingTab.category, title: remainingTab.tooltip.toLowerCase() });
@@ -470,13 +501,6 @@ function TabPanel({ registry, onClose, onRegisterCloseTab, onCloseTabStart, tabs
                 return next;
             });
             if (!latestTabIds.current.includes(id)) setRemovedTabIds((current) => new Set(current).add(id));
-            if (dividerId) {
-                setClosingDividerIds((current) => {
-                    const next = new Set(current);
-                    next.delete(dividerId);
-                    return next;
-                });
-            }
         }, 180);
         closeTimers.current.set(id, timer);
     };
@@ -507,7 +531,7 @@ function TabPanel({ registry, onClose, onRegisterCloseTab, onCloseTabStart, tabs
                     enteringDelays={enteringDelays}
                     dividerDelays={dividerDelays}
                     closingIds={closingIds}
-                    closingDividerIds={closingDividerIds}
+                    closingTabSnapshots={closingTabSnapshots}
                     closingToTitle={closingToTitle}
                     onSelectTab={onSelectTab}
                     onCloseTab={closeTab}

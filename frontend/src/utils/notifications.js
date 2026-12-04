@@ -1,3 +1,4 @@
+// @limnixz
 import { useSyncExternalStore } from "react";
 
 let items = [];
@@ -13,9 +14,10 @@ const subscribe = (listener) => {
 
 const getSnapshot = () => items;
 
-export function notify({ title, message, duration = 4000 }) {
+export function notify({ title, message, duration = 4000, error }) {
   const id = nextId++;
-  items = [...items, { id, title, message, duration, leaving: false }];
+  const errorText = error instanceof Error ? error.message || error.stack : error;
+  items = [...items, { id, title, message, duration, error: errorText, leaving: false }];
   emit();
   return id;
 }

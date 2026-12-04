@@ -1,3 +1,4 @@
+// @limnixz
 const sizes = {
     md: {
         track: "h-5 w-9 px-0.5 py-px",

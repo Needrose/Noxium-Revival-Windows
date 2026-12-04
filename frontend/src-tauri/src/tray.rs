@@ -1,3 +1,4 @@
+// @limnixz
 use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{
     AppHandle, Emitter, Wry,
@@ -17,8 +18,6 @@ enum Entry {
 
 use Entry::{Action, Check, Separator};
 
-// comment for quick find
-// id then label/text idk what to call it
 const MENU: &[Entry] = &[
     Check("overlay", "Show Noxium", true),
     Action("editor", "Open Editor"),

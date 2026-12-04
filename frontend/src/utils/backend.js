@@ -1,3 +1,4 @@
+// @limnixz
 import { invoke } from "@tauri-apps/api/core";
 import { features } from "./features";
 
@@ -99,6 +100,8 @@ export const readAll = () => request("GET", "export");
 
 export const listPlayers = () => request("GET", "players");
 
+export const getInstances = (path = "instances") => request("GET", path.replace(/^\/+/, ""));
+
 export async function importConfig(contents) {
     await fileWrites;
     const current = await request("POST", "import", contents);
@@ -184,7 +187,15 @@ async function resync() {
 export async function resetAll() {
     for (const group of Object.keys(await readAll())) {
         const { defaults } = await request("GET", group);
-        await request("PATCH", group, defaults);
+        const resetValues = { ...defaults };
+        for (const [field, value] of Object.entries(resetValues)) {
+            const isBinding =
+                field === "toggle" ||
+                ((group === "aimbot" || group === "clicktp") && field === "trigger") ||
+                (group === "fly" && ["forward", "back", "left", "right", "up", "down"].includes(field));
+            if (isBinding && value === "") resetValues[field] = -1;
+        }
+        await request("PATCH", group, resetValues);
     }
     await persistCurrent(true);
 }

@@ -1,3 +1,4 @@
+// @limnixz
 import { createPortal } from "react-dom";
 
 export function Tooltip({ text, top, left, leaving = false }) {

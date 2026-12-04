@@ -1,3 +1,4 @@
+/* @limnixz */
 @import "tailwindcss";
 
 @custom-variant hover (&:is(:hover, [data-hover]));
@@ -284,26 +285,6 @@
     transform-origin: center;
 }
 
-@keyframes tab-divider-out {
-    from {
-        width: 0.1rem;
-        opacity: 1;
-        transform: scaleY(1);
-        filter: blur(0);
-    }
-    to {
-        width: 0;
-        opacity: 0;
-        transform: scaleY(0.65);
-        filter: blur(2px);
-    }
-}
-
-.tab-divider-out {
-    animation: tab-divider-out 180ms var(--ease-slow) both;
-    transform-origin: center;
-}
-
 @keyframes tab-layout-in {
     from {
         opacity: 0;
@@ -441,6 +422,23 @@
 
 .panel-in {
     animation: panel-in 275ms var(--ease-slow) both;
+}
+
+@keyframes explorer-row-in {
+    from {
+        opacity: 0;
+        transform: scale(1.05);
+        filter: blur(4px);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+        filter: blur(0);
+    }
+}
+
+.explorer-row-in {
+    animation: explorer-row-in 400ms var(--ease-slow) both;
 }
 
 @keyframes panel-out {
