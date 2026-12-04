@@ -28,7 +28,7 @@ static bool install() {
     Ray ray;
     ray.fn = fn;
     auto epoch = api::current()->epoch.load();
-    if (!memory::hooks::install(saved.hook, slot, fn, std::move(code), 0x7f8e9dabcdfedcba, &ray, sizeof(ray)))
+    if (!memory::hooks::install(saved.hook, slot, fn, std::move(code), 0x000000004e454559, &ray, sizeof(ray)))
         return false;
 
     saved.epoch = epoch;

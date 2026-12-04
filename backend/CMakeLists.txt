@@ -48,6 +48,7 @@ target_compile_definitions(execution PRIVATE NMC "SCRIPTS=\"${CMAKE_CURRENT_SOUR
 target_link_libraries(execution PUBLIC Luau.Compiler Luau.Ast libzstd_static ${cocoa} ${applicationServices} CURL::libcurl)
 
 file(GLOB_RECURSE sources CONFIGURE_DEPENDS src/exps/external/src/*.cpp src/exps/external/src/*.m src/exps/external/src/*.mm src/api/*.cpp src/api/*.mm)
+
 add_executable(backend
     main.cpp
     ${sources}
@@ -60,6 +61,12 @@ add_executable(backend
     src/memory/tasks/x86.cpp
     src/roblox/game.cpp
     src/roblox/services.cpp
+    src/remote/arm64/monitor.cpp
+    src/remote/hooks.cpp
+    src/remote/read.cpp
+    src/remote/enum.cpp
+    src/remote/write.cpp
+    src/remote/arm64/capture.cpp
 )
 target_include_directories(backend PRIVATE src/exps/external/src src include src/update deps/httplib)
 target_compile_options(backend PRIVATE
@@ -70,3 +77,7 @@ target_compile_options(backend PRIVATE
 )
 target_compile_definitions(backend PRIVATE NMC "CONFIG_PATH=\"${CMAKE_CURRENT_SOURCE_DIR}/config.jsonc\"" "FONTS=\"${CMAKE_CURRENT_SOURCE_DIR}/../frontend/src/assets/fonts\"")
 target_link_libraries(backend PRIVATE execution ${coreText})
+
+set_source_files_properties(src/remote/arm64/capture.cpp PROPERTIES
+    COMPILE_OPTIONS "-fno-builtin;-fno-stack-protector;-fno-exceptions;-fno-rtti;-fno-jump-tables;-Os"
+)

@@ -1,4 +1,5 @@
 #include "dm.hpp"
+#include "remote.hpp"
 #import <Cocoa/Cocoa.h>
 #include <cstring>
 #include <algorithm>
@@ -74,6 +75,7 @@ Attachment::~Attachment() {
 }
 
 Client::Client(const config::Data& defaults) : settings(std::make_shared<config::State>(defaults)), server(settings) {
+    remote = std::make_shared<remote::monitor::Capture>();
     server.route = [this](const std::string& method, const std::string& path, const std::string& body) -> std::pair<int, std::string> {
         auto attached = std::atomic_load(&handle);
 
@@ -101,6 +103,14 @@ Client::Client(const config::Data& defaults) : settings(std::make_shared<config:
             return gameRequest(method, path);
         }
 
+        if (path == "remote") {
+            if (!attached)
+                return {503, {}};
+
+            bind(this);
+            return remoteRequest(method, path);
+        }
+
         if (path != "execute" || method != "POST")
             return {405, {}};
 
@@ -125,7 +135,7 @@ Client::Client(const config::Data& defaults) : settings(std::make_shared<config:
 bool Client::attach(const Process& value) {
     auto target = std::make_shared<Attachment>();
 
-    if (!memory::inspect(value.pid, target->target.task, target->target.image, target->target.arch))
+    if (!memory::inspect(value.pid, target->target.task, target->target.base, target->target.arch))
         return false;
 
     target->target.pid = value.pid;
@@ -154,6 +164,7 @@ void Client::detach() {
 }
 
 void Client::clear() {
+    remote->stop();
     flying = false;
     moved = false;
     silentTarget = 0;

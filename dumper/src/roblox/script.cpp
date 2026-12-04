@@ -118,8 +118,23 @@ static uptr bytecodeField(const std::vector<uptr>& scripts, uptr& str) {
 }
 
 void scan() {
-    auto modules = ofClass(dump::game, "ModuleScript");
-    auto locals = ofClass(dump::game, "LocalScript");
+    auto workspace = services::WorkspaceService();
+    auto module = child(workspace, "ModuleScript");
+    auto local = child(workspace, "LocalScript");
+    auto allModules = ofClass(dump::game, "ModuleScript");
+    std::vector<uptr> modules;
+    std::vector<uptr> locals;
+
+    if (memory::valid(module) && instance::className(module) == "ModuleScript")
+        modules.push_back(module);
+    else
+        modules = allModules;
+
+    if (memory::valid(local) && instance::className(local) == "LocalScript")
+        locals.push_back(local);
+    else
+        locals = ofClass(dump::game, "LocalScript");
+
     if (modules.empty() || locals.empty())
         dump::couldntFind();
 
@@ -149,7 +164,7 @@ void scan() {
         int loaded = 0;
         int bad = 0;
         bool marked = true;
-        for (auto module : modules) {
+        for (auto module : allModules) {
             auto word = memory::read<uptr>(module + off);
             auto tagged = word & ~uptr(7);
             if (tagged == 0)

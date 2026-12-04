@@ -13,6 +13,7 @@
 namespace dump {
 
 static std::map<std::string, intptr_t> fields;
+static std::map<std::string, std::array<unsigned char, 16>> sigs;
 uptr game = 0;
 uptr engine = 0;
 uptr fake = 0;
@@ -28,6 +29,7 @@ static std::map<std::string, std::string> names(const std::filesystem::path& pat
 
     std::map<std::string, std::string> out;
     std::string line, group;
+    bool offsets = false;
 
     while (std::getline(file, line)) {
         std::istringstream in(line);
@@ -35,9 +37,14 @@ static std::map<std::string, std::string> names(const std::filesystem::path& pat
         in >> word;
         if (word == "namespace") {
             in >> name;
-            if (name != "Offsets")
+            auto indent = line.find_first_not_of(' ');
+            if (indent == 0) {
+                offsets = name == "Offsets";
+                group.clear();
+            } else if (offsets) {
                 group = name;
-        } else if (word == "inline") {
+            }
+        } else if (word == "inline" && offsets) {
             in >> word >> type >> name;
             if (word != "constexpr" || group.empty() || (type != "uintptr_t" && type != "intptr_t"))
                 couldntFind();
@@ -51,9 +58,63 @@ static std::map<std::string, std::string> names(const std::filesystem::path& pat
     return out;
 }
 
+static std::map<std::string, std::string> x86Names(const std::filesystem::path& path) {
+    std::ifstream file(path);
+    if (!file)
+        couldntFind();
+
+    std::map<std::string, std::string> out;
+    std::string line, group;
+    int depth = 0;
+    bool inside = false;
+
+    while (std::getline(file, line)) {
+        std::istringstream in(line);
+        std::string word, name, type;
+        in >> word;
+
+        if (!inside && word == "namespace") {
+            in >> name;
+            if (name == "X86Offsets")
+                inside = true;
+        } else if (inside && depth == 1 && word == "namespace") {
+            in >> group;
+        } else if (inside && depth == 2 && word == "inline") {
+            in >> word >> type >> name;
+            if (word != "constexpr" || (type != "uintptr_t" && type != "intptr_t"))
+                couldntFind();
+            if (!out.emplace(group + "::" + name, type).second)
+                couldntFind();
+        }
+
+        if (inside)
+            for (char c : line) {
+                if (c == '{')
+                    ++depth;
+                else if (c == '}')
+                    --depth;
+            }
+
+        if (depth < 0)
+            couldntFind();
+        if (depth == 1)
+            group.clear();
+        if (!depth && !out.empty())
+            break;
+    }
+
+    if (out.empty())
+        couldntFind();
+    return out;
+}
+
 static std::string entries(const std::filesystem::path& current, const std::filesystem::path& other, const std::filesystem::path& header) {
     auto offsets = names(current);
     auto paired = names(other);
+    auto x86 = x86Names(header);
+    auto& x86Offsets = arch::isX86() ? offsets : paired;
+    for (const auto& [field, type] : x86)
+        x86Offsets[field] = type;
 
     std::ifstream file(header);
     if (!file)
@@ -127,7 +188,11 @@ static std::string intro() {
 
 void add(const std::string& field, intptr_t value) {
     fields[field] = value;
-    std::cout << field << " = " << (value < 0 ? "-0x" : "0x") << std::hex << (value < 0 ? -value : value) << std::dec << '\n';
+}
+
+void add(const Remote& remote) {
+    fields.insert(remote.fields.begin(), remote.fields.end());
+    sigs.insert(remote.sigs.begin(), remote.sigs.end());
 }
 
 intptr_t get(const std::string& field) {
@@ -135,6 +200,11 @@ intptr_t get(const std::string& field) {
     if (found == fields.end())
         couldntFind();
     return found->second;
+}
+
+void print() {
+    for (const auto& [field, value] : fields)
+        std::cout << field << " = " << (value < 0 ? "-0x" : "0x") << std::hex << (value < 0 ? -value : value) << std::dec << '\n';
 }
 
 uptr one(const std::vector<uptr>& values) {
@@ -171,7 +241,7 @@ void save(const std::string& path) {
         couldntFind();
 
     out << intro();
-    out << "\n#pragma once\n\n#include <cstdint>\n\nnamespace Offsets {\n";
+    out << "\n#pragma once\n\n#include <array>\n#include <cstdint>\n\nnamespace Offsets {\n";
     std::string current;
 
     for (const auto& [field, value] : fields) {
@@ -222,9 +292,31 @@ void save(const std::string& path) {
     std::filesystem::rename(temp, path);
     if (shared)
         std::filesystem::rename(next, header);
-    std::cout << "done\n";
-    std::cout << "dumper by: @yeenrux <3\n";
-    std::cout << "inspired by: https://git.imtheo.lol/theo/RbxDumperV2\n"; // much love to theo <333
+
+    if (!sigs.empty()) {
+        auto sigPath = std::filesystem::path(path).parent_path() / "sigs-arm.hpp";
+        auto sigTemp = sigPath.string() + ".tmp";
+        std::ofstream sigFile(sigTemp, std::ios::trunc);
+        if (!sigFile)
+            couldntFind();
+
+        sigFile << "#pragma once\n\n#include <array>\n#include <cstdint>\n\nnamespace Sigs {\n";
+        for (const auto& [name, data] : sigs) {
+            sigFile << "    inline constexpr std::array<uint8_t, 16> " << name << " = {\n        ";
+            for (size_t i = 0; i < data.size(); ++i) {
+                sigFile << "0x" << std::hex << std::setw(2) << std::setfill('0') << unsigned(data[i]) << ",";
+                sigFile << (i + 1 == data.size() ? "\n" : " ");
+            }
+            sigFile << "    };\n";
+        }
+        sigFile << "}\n";
+        sigFile.close();
+        if (!sigFile) {
+            std::filesystem::remove(sigTemp);
+            couldntFind();
+        }
+        std::filesystem::rename(sigTemp, sigPath);
+    }
 }
 
 }

@@ -130,6 +130,7 @@ uptr PlayerService();
 uptr FriendService();
 uptr ReplicatedStorageService();
 uptr TeamsService();
+bool isService(const std::string& name);
 
 }
 

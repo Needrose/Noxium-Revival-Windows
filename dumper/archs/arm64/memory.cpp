@@ -4,6 +4,8 @@
 
 namespace arm64 {
 
+MachO macho;
+
 bool load(uptr image) {
     auto header = memory::read<mach_header_64>(image);
 
@@ -16,8 +18,12 @@ bool load(uptr image) {
     if (!memory::read(image + sizeof(header), cmds.data(), cmds.size()))
         return false;
 
+    macho = {};
     memory::segments.clear();
+
     uptr preferred = 0;
+    uptr text = 0;
+    size_t textSize = 0;
 
     for (size_t at = 0, n = 0; n < header.ncmds; ++n) {
         if (at + sizeof(load_command) > cmds.size())
@@ -33,18 +39,44 @@ bool load(uptr image) {
             segment_command_64 seg;
             std::memcpy(&seg, cmds.data() + at, sizeof(seg));
 
+            if (seg.nsects > (cmd.cmdsize - sizeof(seg)) / sizeof(section_64))
+                return false;
+
             std::string segment(seg.segname, strnlen(seg.segname, 16));
 
-            if (segment == "__TEXT")
+            if (segment == "__TEXT") {
                 preferred = seg.vmaddr;
+
+                for (uint32_t i = 0; i < seg.nsects; ++i) {
+                    section_64 sec;
+                    std::memcpy(&sec, cmds.data() + at + sizeof(seg) + i * sizeof(sec), sizeof(sec));
+                    std::string name(sec.sectname, strnlen(sec.sectname, 16));
+
+                    if (name != "__text")
+                        continue;
+                    if (text || sec.addr < seg.vmaddr || sec.size > seg.vmsize || sec.addr - seg.vmaddr > seg.vmsize - sec.size)
+                        return false;
+
+                    text = sec.addr;
+                    textSize = sec.size;
+                }
+            }
+
             if ((seg.initprot & VM_PROT_READ) && seg.vmsize)
                 memory::segments.push_back({seg.vmaddr, static_cast<size_t>(seg.vmsize), segment});
         }
+
         at += cmd.cmdsize;
     }
 
     if (!preferred)
         return false;
+
+    if (text && textSize) {
+        macho.textStart = text - preferred;
+        macho.textEnd = macho.textStart + textSize;
+        macho.valid = true;
+    }
 
     for (auto& seg : memory::segments)
         seg.start += image - preferred;

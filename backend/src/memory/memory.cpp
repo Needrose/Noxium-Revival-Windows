@@ -254,7 +254,7 @@ static uptr scanImage(task_t t, cpu_type_t& cpu) {
 // this gets the base address of RobloxPlayer with the help of the above function ofc
 uptr base() {
     if (current)
-        return current->image;
+        return current->base;
 
     if (task == MACH_PORT_NULL)
         return 0;

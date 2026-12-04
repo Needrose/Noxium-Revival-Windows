@@ -14,7 +14,7 @@ using uptr = uintptr_t;
 struct Target {
     task_t task = MACH_PORT_NULL;
     pid_t pid = 0;
-    uptr image = 0;
+    uptr base = 0;
     cpu_type_t arch = 0;
 };
 

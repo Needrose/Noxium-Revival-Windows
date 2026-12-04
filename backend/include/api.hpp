@@ -128,6 +128,7 @@ struct Store {
 }
 
 namespace script::websocket { struct State; }
+namespace remote::monitor { class Capture; }
 
 namespace api {
 
@@ -152,6 +153,7 @@ struct Client {
     std::atomic<uint64_t> inputId{UINT64_MAX};
     std::array<std::atomic_bool, 128> keys{};
     std::shared_ptr<script::websocket::State> ws;
+    std::shared_ptr<remote::monitor::Capture> remote;
     localplayer::Cache player;
     humanoids::Cache npcs;
     Store saved;
@@ -180,6 +182,7 @@ bool nextScript(std::string& source);
 std::pair<int, std::string> playerRequest(const std::string& method, const std::string& path, const std::string& body);
 std::pair<int, std::string> instanceRequest(const std::string& method, const std::string& path);
 std::pair<int, std::string> gameRequest(const std::string& method, const std::string& path);
+std::pair<int, std::string> remoteRequest(const std::string& method, const std::string& path);
 Store& store();
 
 namespace universal::tptoplayer {

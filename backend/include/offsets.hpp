@@ -16,6 +16,58 @@ bool isX86();
 #include "offsets-x86.hpp"
 #undef Offsets
 
+// this is here temporarily until i add x86 support
+namespace X86Offsets {
+namespace Alloc {
+inline constexpr uintptr_t Deallocate = 0;
+}
+namespace Reflection {
+inline constexpr uintptr_t TextEnd = 0;
+inline constexpr uintptr_t TextStart = 0;
+inline constexpr uintptr_t ToStringMember = 0;
+}
+namespace RemoteEvents {
+inline constexpr uintptr_t OnClientEvent = 0;
+inline constexpr uintptr_t OnInvokeClient = 0;
+inline constexpr uintptr_t OnInvokeError = 0;
+inline constexpr uintptr_t OnInvokeSuccess = 0;
+inline constexpr uintptr_t UnreliableOnClientEvent = 0;
+}
+namespace RemoteMethods {
+inline constexpr uintptr_t EventDispatch = 0;
+inline constexpr uintptr_t EventFireServer = 0;
+inline constexpr uintptr_t FunctionDispatch = 0;
+inline constexpr uintptr_t InvokeServer = 0;
+inline constexpr uintptr_t UnreliableDispatch = 0;
+inline constexpr uintptr_t UnreliableFireServer = 0;
+}
+namespace RemoteSlots {
+inline constexpr uintptr_t EventDispatch = 0;
+inline constexpr uintptr_t EventFire = 0;
+inline constexpr uintptr_t FunctionDispatch = 0;
+inline constexpr uintptr_t InvokeServerDesc = 0;
+inline constexpr uintptr_t UnreliableDispatch = 0;
+inline constexpr uintptr_t UnreliableFire = 0;
+}
+namespace RemoteTypes {
+inline constexpr uintptr_t Array = 0;
+inline constexpr uintptr_t BinaryString = 0;
+inline constexpr uintptr_t Bool = 0;
+inline constexpr uintptr_t Buffer = 0;
+inline constexpr uintptr_t ContentId = 0;
+inline constexpr uintptr_t Dictionary = 0;
+inline constexpr uintptr_t Double = 0;
+inline constexpr uintptr_t EnumRegistry = 0;
+inline constexpr uintptr_t Float = 0;
+inline constexpr uintptr_t Instance = 0;
+inline constexpr uintptr_t Int32 = 0;
+inline constexpr uintptr_t Int64 = 0;
+inline constexpr uintptr_t Null = 0;
+inline constexpr uintptr_t Object = 0;
+inline constexpr uintptr_t String = 0;
+}
+}
+
 namespace Offsets {
 
 template <typename T>
@@ -28,8 +80,9 @@ struct Offset {
     }
 };
 
-#define OFFSET(group, name, type) namespace group { inline const Offset<type> name{ArmOffsets::group::name, X86Offsets::group::name}; }
+#define OFFSET(group, name, type) namespace group { inline constexpr Offset<type> name{ArmOffsets::group::name, X86Offsets::group::name}; }
 
+OFFSET(Alloc, Deallocate, uintptr_t)
 OFFSET(Atmosphere, Density, uintptr_t)
 OFFSET(Atmosphere, Glare, uintptr_t)
 OFFSET(Atmosphere, Haze, uintptr_t)
@@ -163,6 +216,41 @@ OFFSET(PropertyMap, Entries, uintptr_t)
 OFFSET(PropertyMap, EntrySize, uintptr_t)
 OFFSET(PropertyMap, EntryState, uintptr_t)
 OFFSET(PropertyMap, Mask, uintptr_t)
+OFFSET(Reflection, TextEnd, uintptr_t)
+OFFSET(Reflection, TextStart, uintptr_t)
+OFFSET(Reflection, ToStringMember, uintptr_t)
+OFFSET(RemoteEvents, OnClientEvent, uintptr_t)
+OFFSET(RemoteEvents, OnInvokeClient, uintptr_t)
+OFFSET(RemoteEvents, OnInvokeError, uintptr_t)
+OFFSET(RemoteEvents, OnInvokeSuccess, uintptr_t)
+OFFSET(RemoteEvents, UnreliableOnClientEvent, uintptr_t)
+OFFSET(RemoteMethods, EventDispatch, uintptr_t)
+OFFSET(RemoteMethods, EventFireServer, uintptr_t)
+OFFSET(RemoteMethods, FunctionDispatch, uintptr_t)
+OFFSET(RemoteMethods, InvokeServer, uintptr_t)
+OFFSET(RemoteMethods, UnreliableDispatch, uintptr_t)
+OFFSET(RemoteMethods, UnreliableFireServer, uintptr_t)
+OFFSET(RemoteSlots, EventDispatch, uintptr_t)
+OFFSET(RemoteSlots, EventFire, uintptr_t)
+OFFSET(RemoteSlots, FunctionDispatch, uintptr_t)
+OFFSET(RemoteSlots, InvokeServerDesc, uintptr_t)
+OFFSET(RemoteSlots, UnreliableDispatch, uintptr_t)
+OFFSET(RemoteSlots, UnreliableFire, uintptr_t)
+OFFSET(RemoteTypes, Array, uintptr_t)
+OFFSET(RemoteTypes, BinaryString, uintptr_t)
+OFFSET(RemoteTypes, Bool, uintptr_t)
+OFFSET(RemoteTypes, Buffer, uintptr_t)
+OFFSET(RemoteTypes, ContentId, uintptr_t)
+OFFSET(RemoteTypes, Dictionary, uintptr_t)
+OFFSET(RemoteTypes, Double, uintptr_t)
+OFFSET(RemoteTypes, EnumRegistry, uintptr_t)
+OFFSET(RemoteTypes, Float, uintptr_t)
+OFFSET(RemoteTypes, Instance, uintptr_t)
+OFFSET(RemoteTypes, Int32, uintptr_t)
+OFFSET(RemoteTypes, Int64, uintptr_t)
+OFFSET(RemoteTypes, Null, uintptr_t)
+OFFSET(RemoteTypes, Object, uintptr_t)
+OFFSET(RemoteTypes, String, uintptr_t)
 OFFSET(RenderView, LightingValid, uintptr_t)
 OFFSET(RenderView, VisualEngine, uintptr_t)
 OFFSET(ScriptContext, RequireBypass, uintptr_t)

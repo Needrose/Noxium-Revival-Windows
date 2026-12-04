@@ -127,8 +127,7 @@ static NSDictionary* textAttrs(NSFont* font, NSColor* stroke, NSColor* color) {
     };
 }
 
-static void drawNameplate(const esp::Frame& frame, const NSRect& box, CGFloat gap, CGFloat line,
-    NSColor* team, NSColor* stroke, bool nameOn, bool healthOn) {
+static void drawNameplate(const esp::Frame& frame, const NSRect& box, CGFloat gap, CGFloat line, NSColor* team, NSColor* stroke, bool nameOn, bool healthOn) {
     CGFloat h = NSHeight(box);
     CGFloat size = fmaxf(h * 0.055f, 11.0f);
     CGFloat pad = size * 0.7f;

@@ -118,6 +118,13 @@ bool remove(Hook& hook, size_t active) {
         current = ok ? hook.original : current;
     }
 
+    if (ok && current != hook.block && current != hook.original) {
+        task_resume(hook.task);
+        mach_port_deallocate(mach_task_self(), hook.task);
+        hook = {};
+        return true;
+    }
+
     if (ok && current == hook.original) {
         if (!hook.x86)
             ok = idle(hook, active);

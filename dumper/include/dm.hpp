@@ -8,6 +8,7 @@
 #include <optional>
 #include <array>
 #include <cstddef>
+#include <map>
 
 namespace memory {
 
@@ -211,6 +212,10 @@ uptr TeamsService();
 
 }
 
+namespace remote {
+void scan();
+}
+
 namespace workspace {
 
 using uptr = uintptr_t;
@@ -306,6 +311,11 @@ struct Vec3 {
     float z;
 };
 
+struct Remote {
+    std::map<std::string, intptr_t> fields;
+    std::map<std::string, std::array<unsigned char, 16>> sigs;
+};
+
 extern uptr game;
 extern uptr engine;
 extern uptr fake;
@@ -324,7 +334,9 @@ uptr pointer(uptr object, uptr value, size_t limit = 0x1000);
 uptr vector(uptr object, Vec3 value, size_t limit = 0x1000);
 uptr string(uptr object, const std::string& value, size_t limit = 0x1000);
 void add(const std::string& field, intptr_t value);
+void add(const Remote& remote);
 intptr_t get(const std::string& field);
+void print();
 void save(const std::string& path);
 std::vector<uptr> matches(uptr inst, const void* value, size_t size, size_t limit, size_t step = 4);
 uptr one(const std::vector<uptr>& values);
@@ -432,11 +444,20 @@ namespace arm64 {
 using uptr = uintptr_t;
 using Raycast = arch::Raycast;
 
+struct MachO {
+    uptr textStart = 0;
+    uptr textEnd = 0;
+    bool valid = false;
+};
+
+extern MachO macho;
+
 bool load(uptr image);
 std::vector<uptr> textReferences(uptr target, unsigned reg = 32, unsigned steps = 4, bool same = false);
 std::vector<uptr> fields(const std::string& name, const std::string& owner, uptr object);
 void log();
 void raycast();
+dump::Remote remote();
 void tasks();
 std::optional<uptr> loaded(uptr base);
 uptr requireBypass();

@@ -41,7 +41,7 @@ static void dropArm(Function* fn) {
     }
 }
 
-__attribute__((section("__TEXT,__taskarm,regular,pure_instructions"), noinline, used))
+__attribute__((section("__TEXT,__taskarm,regular,pure_instructions"), noinline, used, no_stack_protector))
 static void runArm(Function* fn) {
     Function active;
     active.data = fn->data;

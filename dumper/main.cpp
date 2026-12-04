@@ -4,6 +4,12 @@
 #include <exception>
 #include <filesystem>
 
+static void finish() {
+    std::cout << "done\n";
+    std::cout << "dumper by: @yeenrux <3\n";
+    std::cout << "inspired by: https://git.imtheo.lol/theo/RbxDumperV2\n"; // much love to theo <333
+}
+
 static int number(const char* text) {
     std::string value(text);
     int out = 0;
@@ -50,7 +56,6 @@ int main(int argc, char** argv) {
             auto folder = std::filesystem::is_directory(OFFSETS) ? OFFSETS : BUILD;
             output = std::string(folder) + (arch::isX86() ? "/offsets-x86.hpp" : "/offsets-arm.hpp");
         }
-
         arch::log();
         gov::scan();
         instance::scan();
@@ -75,8 +80,10 @@ int main(int argc, char** argv) {
         userinputservice::scan();
         humanoid::scan(hum);
         basepart::scan();
-
+        remote::scan();
         dump::save(output);
+        dump::print();
+        finish();
         memory::close();
         return 0;
     } catch (const std::exception& error) {

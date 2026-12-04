@@ -10,9 +10,9 @@ ___________________________________________
      ⠀⠈⠣⣀⡀⠀⠀⠀⠀⠀⣆⠀⣀⣠⣴⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡇⠀      =======
      ⠀⠀⠀⣳⠀⠀⠀⡴⠞⢲⡗⠀⠈⣻⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡇⠀      =======   version-b1d67a8b6a484cff (ARM64)
      ⢰⠳⠚⠁⠊⢰⠛⠣⠀⠘⠀⠐⠛⠛⠻⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣧⡀      =======
-     ⢸⠀⠀⠀⠀⠘⠦⢼⡆⠀⠀⠀⠀⣀⣠⣜⢿⣿⣿⣿⣿⣶⣿⣿⣿⣿⣧⠀      =======   Total Dumped Offsets: 167
-     ⠈⠳⠤⢴⠀⡴⠤⠞⣀⡤⠐⠀⠉⠀⠀⣸⠖⢩⣾⣶⣿⣿⣿⣷⠈⠁⠈⠁      =======   Dumped At: 11:55 12/1/26 (CST)
-     ⠀⠀⠀⠈⠳⣇⣴⣾⣧⢄⠀⠀⢀⡠⠈⠁⠀⣾⢻⣿⣿⣿⣿⣿⡇⠀⠀⠀      =======   Dumped in: 31.65s
+     ⢸⠀⠀⠀⠀⠘⠦⢼⡆⠀⠀⠀⠀⣀⣠⣜⢿⣿⣿⣿⣿⣶⣿⣿⣿⣿⣧⠀      =======   Total Dumped Offsets: 203
+     ⠈⠳⠤⢴⠀⡴⠤⠞⣀⡤⠐⠀⠉⠀⠀⣸⠖⢩⣾⣶⣿⣿⣿⣷⠈⠁⠈⠁      =======   Dumped At: 13:37 12/4/26 (CST)
+     ⠀⠀⠀⠈⠳⣇⣴⣾⣧⢄⠀⠀⢀⡠⠈⠁⠀⣾⢻⣿⣿⣿⣿⣿⡇⠀⠀⠀      =======   Dumped in: 30.66s
      ⠀⠀⠀⠀⠀⠀⠳⣿⣿⣷⣀⠄⠈⠀⠀⠀⠘⠁⠸⣿⣿⣿⣿⡏⠃⠀⠀⠀      =======
      ⠀⠀⠀⠀⠀⠀⠀⠙⠿⠝⠁⠀⠀⠀⠀⠀⠀⠀⠀⠋⠉⠙⢿⡧⠀⠀⠀⠀      =========================================================
      ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠃⠀⠀⠀⠀      =========================================================
@@ -23,9 +23,14 @@ https://discord.gg/urJGFzdA3s
 
 #pragma once
 
+#include <array>
 #include <cstdint>
 
 namespace Offsets {
+
+    namespace Alloc {
+        inline constexpr uintptr_t Deallocate = 0x2a81e44;
+    }
 
     namespace Atmosphere {
         inline constexpr uintptr_t Density = 0xb8;
@@ -224,6 +229,56 @@ namespace Offsets {
         inline constexpr uintptr_t EntrySize = 0x10;
         inline constexpr uintptr_t EntryState = 0x8;
         inline constexpr uintptr_t Mask = 0x18;
+    }
+
+    namespace Reflection {
+        inline constexpr uintptr_t TextEnd = 0x5293ce8;
+        inline constexpr uintptr_t TextStart = 0x21c0;
+        inline constexpr uintptr_t ToStringMember = 0x10;
+    }
+
+    namespace RemoteEvents {
+        inline constexpr uintptr_t OnClientEvent = 0x7201120;
+        inline constexpr uintptr_t OnInvokeClient = 0x6ca4838;
+        inline constexpr uintptr_t OnInvokeError = 0x6ca48e0;
+        inline constexpr uintptr_t OnInvokeSuccess = 0x6ca4a30;
+        inline constexpr uintptr_t UnreliableOnClientEvent = 0x7229bc8;
+    }
+
+    namespace RemoteMethods {
+        inline constexpr uintptr_t EventDispatch = 0x40857c0;
+        inline constexpr uintptr_t EventFireServer = 0x40856cc;
+        inline constexpr uintptr_t FunctionDispatch = 0x4087388;
+        inline constexpr uintptr_t InvokeServer = 0x4085c58;
+        inline constexpr uintptr_t UnreliableDispatch = 0x4130a34;
+        inline constexpr uintptr_t UnreliableFireServer = 0x4130940;
+    }
+
+    namespace RemoteSlots {
+        inline constexpr uintptr_t EventDispatch = 0x686d670;
+        inline constexpr uintptr_t EventFire = 0x686d8c0;
+        inline constexpr uintptr_t FunctionDispatch = 0x686e290;
+        inline constexpr uintptr_t InvokeServerDesc = 0x72016e8;
+        inline constexpr uintptr_t UnreliableDispatch = 0x68a2078;
+        inline constexpr uintptr_t UnreliableFire = 0x68a22c8;
+    }
+
+    namespace RemoteTypes {
+        inline constexpr uintptr_t Array = 0x7282cc0;
+        inline constexpr uintptr_t BinaryString = 0x72a4880;
+        inline constexpr uintptr_t Bool = 0x72826b0;
+        inline constexpr uintptr_t Buffer = 0x73d3500;
+        inline constexpr uintptr_t ContentId = 0x7282bc0;
+        inline constexpr uintptr_t Dictionary = 0x7282d50;
+        inline constexpr uintptr_t Double = 0x72827d0;
+        inline constexpr uintptr_t EnumRegistry = 0x7282370;
+        inline constexpr uintptr_t Float = 0x72826f8;
+        inline constexpr uintptr_t Instance = 0x7282590;
+        inline constexpr uintptr_t Int32 = 0x7282740;
+        inline constexpr uintptr_t Int64 = 0x7282788;
+        inline constexpr uintptr_t Null = 0x7282500;
+        inline constexpr uintptr_t Object = 0x72825d8;
+        inline constexpr uintptr_t String = 0x7282818;
     }
 
     namespace RenderView {
