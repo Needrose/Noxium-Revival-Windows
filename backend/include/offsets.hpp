@@ -16,58 +16,6 @@ bool isX86();
 #include "offsets-x86.hpp"
 #undef Offsets
 
-// this is here temporarily until i add x86 support
-namespace X86Offsets {
-namespace Alloc {
-inline constexpr uintptr_t Deallocate = 0;
-}
-namespace Reflection {
-inline constexpr uintptr_t TextEnd = 0;
-inline constexpr uintptr_t TextStart = 0;
-inline constexpr uintptr_t ToStringMember = 0;
-}
-namespace RemoteEvents {
-inline constexpr uintptr_t OnClientEvent = 0;
-inline constexpr uintptr_t OnInvokeClient = 0;
-inline constexpr uintptr_t OnInvokeError = 0;
-inline constexpr uintptr_t OnInvokeSuccess = 0;
-inline constexpr uintptr_t UnreliableOnClientEvent = 0;
-}
-namespace RemoteMethods {
-inline constexpr uintptr_t EventDispatch = 0;
-inline constexpr uintptr_t EventFireServer = 0;
-inline constexpr uintptr_t FunctionDispatch = 0;
-inline constexpr uintptr_t InvokeServer = 0;
-inline constexpr uintptr_t UnreliableDispatch = 0;
-inline constexpr uintptr_t UnreliableFireServer = 0;
-}
-namespace RemoteSlots {
-inline constexpr uintptr_t EventDispatch = 0;
-inline constexpr uintptr_t EventFire = 0;
-inline constexpr uintptr_t FunctionDispatch = 0;
-inline constexpr uintptr_t InvokeServerDesc = 0;
-inline constexpr uintptr_t UnreliableDispatch = 0;
-inline constexpr uintptr_t UnreliableFire = 0;
-}
-namespace RemoteTypes {
-inline constexpr uintptr_t Array = 0;
-inline constexpr uintptr_t BinaryString = 0;
-inline constexpr uintptr_t Bool = 0;
-inline constexpr uintptr_t Buffer = 0;
-inline constexpr uintptr_t ContentId = 0;
-inline constexpr uintptr_t Dictionary = 0;
-inline constexpr uintptr_t Double = 0;
-inline constexpr uintptr_t EnumRegistry = 0;
-inline constexpr uintptr_t Float = 0;
-inline constexpr uintptr_t Instance = 0;
-inline constexpr uintptr_t Int32 = 0;
-inline constexpr uintptr_t Int64 = 0;
-inline constexpr uintptr_t Null = 0;
-inline constexpr uintptr_t Object = 0;
-inline constexpr uintptr_t String = 0;
-}
-}
-
 namespace Offsets {
 
 template <typename T>

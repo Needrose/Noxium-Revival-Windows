@@ -44,7 +44,7 @@ std::pair<int, std::string> remoteRequest(const std::string& method, const std::
         return {405, {}};
     if (!ready())
         return {409, {}};
-    if (client->proc.arch != CPU_TYPE_ARM64)
+    if (client->proc.arch != CPU_TYPE_ARM64 && client->proc.arch != CPU_TYPE_X86_64)
         return {409, {}};
     if (client->remote->running())
         return {409, status(client)};

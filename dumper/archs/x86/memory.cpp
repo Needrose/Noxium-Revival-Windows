@@ -1,7 +1,10 @@
 #include "dm.hpp"
 #include <mach-o/loader.h>
+#include <cstring>
 
 namespace x86 {
+
+MachO macho;
 
 bool load(uptr image) {
     x86::resetScans();
@@ -24,6 +27,45 @@ bool load(uptr image) {
         return false;
     if (!preferred)
         return false;
+
+    macho = {};
+    uptr text = 0;
+    size_t textSize = 0;
+    for (size_t at = 0, n = 0; n < header.ncmds; ++n) {
+        if (at + sizeof(load_command) > cmds.size())
+            return false;
+        load_command cmd;
+        std::memcpy(&cmd, cmds.data() + at, sizeof(cmd));
+        if (cmd.cmdsize < sizeof(cmd) || cmd.cmdsize > cmds.size() - at)
+            return false;
+        if (cmd.cmd == LC_SEGMENT_64 && cmd.cmdsize >= sizeof(segment_command_64)) {
+            segment_command_64 seg;
+            std::memcpy(&seg, cmds.data() + at, sizeof(seg));
+            if (seg.nsects > (cmd.cmdsize - sizeof(seg)) / sizeof(section_64))
+                return false;
+            std::string segName(seg.segname, strnlen(seg.segname, 16));
+            if (segName == "__TEXT") {
+                for (uint32_t i = 0; i < seg.nsects; ++i) {
+                    section_64 sec;
+                    std::memcpy(&sec, cmds.data() + at + sizeof(seg) + i * sizeof(sec), sizeof(sec));
+                    std::string name(sec.sectname, strnlen(sec.sectname, 16));
+                    if (name != "__text")
+                        continue;
+                    if (text || sec.addr < seg.vmaddr || sec.size > seg.vmsize || sec.addr - seg.vmaddr > seg.vmsize - sec.size)
+                        return false;
+                    text = sec.addr;
+                    textSize = sec.size;
+                }
+            }
+        }
+        at += cmd.cmdsize;
+    }
+
+    if (text && textSize) {
+        macho.textStart = text - preferred;
+        macho.textEnd = macho.textStart + textSize;
+        macho.valid = true;
+    }
 
     memory::segments.clear();
     for (const auto& seg : parsed) {

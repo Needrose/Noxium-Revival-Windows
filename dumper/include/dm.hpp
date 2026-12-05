@@ -359,6 +359,14 @@ struct Segment {
     std::string name;
 };
 
+struct MachO {
+    uptr textStart = 0;
+    uptr textEnd = 0;
+    bool valid = false;
+};
+
+extern MachO macho;
+
 bool commands(const uint8_t* cmds, size_t size, uint32_t ncmds, std::vector<Segment>& out, uptr& preferred);
 
 struct Insn {
@@ -481,6 +489,7 @@ bool load(uptr image);
 std::vector<uptr> fields(const std::string& name, const std::string& owner, uptr object);
 void log();
 void raycast();
+dump::Remote remote();
 void tasks();
 std::optional<uptr> loaded(uptr base);
 uptr requireBypass();

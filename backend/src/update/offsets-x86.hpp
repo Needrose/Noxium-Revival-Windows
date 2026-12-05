@@ -27,6 +27,10 @@ https://discord.gg/urJGFzdA3s
 
 namespace Offsets {
 
+    namespace Alloc {
+        inline constexpr uintptr_t Deallocate = 0x2eb24ea;
+    }
+
     namespace Atmosphere {
         inline constexpr uintptr_t Density = 0xb8;
         inline constexpr uintptr_t Glare = 0xbc;
@@ -224,6 +228,56 @@ namespace Offsets {
         inline constexpr uintptr_t EntrySize = 0x10;
         inline constexpr uintptr_t EntryState = 0x8;
         inline constexpr uintptr_t Mask = 0x18;
+    }
+
+    namespace Reflection {
+        inline constexpr uintptr_t TextEnd = 0x5da9436;
+        inline constexpr uintptr_t TextStart = 0x26c0;
+        inline constexpr uintptr_t ToStringMember = 0x10;
+    }
+
+    namespace RemoteEvents {
+        inline constexpr uintptr_t OnClientEvent = 0x7aaf9d0;
+        inline constexpr uintptr_t OnInvokeClient = 0x752f1b0;
+        inline constexpr uintptr_t OnInvokeError = 0x752f258;
+        inline constexpr uintptr_t OnInvokeSuccess = 0x752f3a8;
+        inline constexpr uintptr_t UnreliableOnClientEvent = 0x7ad8478;
+    }
+
+    namespace RemoteMethods {
+        inline constexpr uintptr_t EventDispatch = 0x46f4018;
+        inline constexpr uintptr_t EventFireServer = 0x46f3f54;
+        inline constexpr uintptr_t FunctionDispatch = 0x46f5d46;
+        inline constexpr uintptr_t InvokeServer = 0x46f44f4;
+        inline constexpr uintptr_t UnreliableDispatch = 0x47bf64e;
+        inline constexpr uintptr_t UnreliableFireServer = 0x47bf58a;
+    }
+
+    namespace RemoteSlots {
+        inline constexpr uintptr_t EventDispatch = 0x70e1fd0;
+        inline constexpr uintptr_t EventFire = 0x70e2220;
+        inline constexpr uintptr_t FunctionDispatch = 0x70e2bf0;
+        inline constexpr uintptr_t InvokeServerDesc = 0x7aaff98;
+        inline constexpr uintptr_t UnreliableDispatch = 0x7117100;
+        inline constexpr uintptr_t UnreliableFire = 0x7117350;
+    }
+
+    namespace RemoteTypes {
+        inline constexpr uintptr_t Array = 0x7b315a0;
+        inline constexpr uintptr_t BinaryString = 0x7b533d8;
+        inline constexpr uintptr_t Bool = 0x7b30f90;
+        inline constexpr uintptr_t Buffer = 0x7c82288;
+        inline constexpr uintptr_t ContentId = 0x7b314a0;
+        inline constexpr uintptr_t Dictionary = 0x7b31630;
+        inline constexpr uintptr_t Double = 0x7b310b0;
+        inline constexpr uintptr_t EnumRegistry = 0x7b30c50;
+        inline constexpr uintptr_t Float = 0x7b30fd8;
+        inline constexpr uintptr_t Instance = 0x7b30e70;
+        inline constexpr uintptr_t Int32 = 0x7b31020;
+        inline constexpr uintptr_t Int64 = 0x7b31068;
+        inline constexpr uintptr_t Null = 0x7b30de0;
+        inline constexpr uintptr_t Object = 0x7b30eb8;
+        inline constexpr uintptr_t String = 0x7b310f8;
     }
 
     namespace RenderView {

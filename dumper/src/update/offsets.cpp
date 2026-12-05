@@ -294,7 +294,7 @@ void save(const std::string& path) {
         std::filesystem::rename(next, header);
 
     if (!sigs.empty()) {
-        auto sigPath = std::filesystem::path(path).parent_path() / "sigs-arm.hpp";
+        auto sigPath = std::filesystem::path(path).parent_path() / (arch::isX86() ? "sigs-x86.hpp" : "sigs-arm.hpp");
         auto sigTemp = sigPath.string() + ".tmp";
         std::ofstream sigFile(sigTemp, std::ios::trunc);
         if (!sigFile)

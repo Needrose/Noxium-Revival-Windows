@@ -4,9 +4,9 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace remote::target {
-
 #if defined(__arm64__)
+
+namespace remote::target {
 
 #define cB __attribute__((section("__TEXT,__cap_body,regular,pure_instructions"), noinline, used, no_stack_protector))
 #define cI __attribute__((always_inline)) static inline
@@ -509,7 +509,7 @@ cB static void record(structs::HookContext* ctx, uintptr_t remoteObj, uintptr_t 
             break;
         }
 
-        __asm__ volatile("yield");
+__asm__ volatile("yield");
     }
 
     if (!locked) {
@@ -608,11 +608,8 @@ cB static void record(structs::HookContext* ctx, uintptr_t remoteObj, uintptr_t 
     __atomic_store_n(&ring->lock, 0ULL, __ATOMIC_RELEASE);
 }
 
-#endif
-
 Stub stub() {
     Stub pkg{};
-#if defined(__arm64__)
     const auto startSize = sizeof(start);
     const auto bodySize = (size_t)(bodyEnd - bodyStart);
     const size_t bodyBase = (startSize + 15u) & ~size_t{15u};
@@ -630,7 +627,6 @@ Stub stub() {
     const auto recordAddr = (uintptr_t)&record;
     const auto bodyStartAddr = (uintptr_t)bodyStart;
     pkg.offset = bodyBase + (recordAddr - bodyStartAddr);
-#endif
     return pkg;
 }
 
@@ -655,3 +651,5 @@ structs::ResolvedTypes types(uintptr_t base) {
 }
 
 }
+
+#endif

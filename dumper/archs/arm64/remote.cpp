@@ -378,7 +378,7 @@ static uptr tail(uptr fn) {
     return 0;
 }
 
-static std::map<uptr, uptr> dispatchSlots(uptr vt, const std::vector<uptr>& descs) {
+static std::map<uptr, uptr> dispatches(uptr vt, const std::vector<uptr>& descs) {
     std::vector<std::set<uptr>> refs;
     for (auto desc : descs) {
         refs.push_back(arm64::refs(desc));
@@ -522,8 +522,8 @@ dump::Remote remote() {
     auto unrelVt = unique(hits, "vtable::UnreliableRemoteEvent");
     auto funcVt = unique(hits, "vtable::RemoteFunction");
 
-    auto eventDispatches = dispatchSlots(eventVt, {unique(hits, "events::RemoteServer"), unique(hits, "events::RemoteRemoteServer")});
-    auto unrelDispatches = dispatchSlots(unrelVt, {unique(hits, "events::UnreliableServer"), unique(hits, "events::UnreliableRemoteServer")});
+    auto eventDispatches = dispatches(eventVt, {unique(hits, "events::RemoteServer"), unique(hits, "events::RemoteRemoteServer")});
+    auto unrelDispatches = dispatches(unrelVt, {unique(hits, "events::UnreliableServer"), unique(hits, "events::UnreliableRemoteServer")});
     uptr eventDispatch = 0, unrelDispatch = 0;
     size_t shared = 0;
     for (const auto& [target, slot] : eventDispatches) {

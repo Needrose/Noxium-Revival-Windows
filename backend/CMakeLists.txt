@@ -62,11 +62,13 @@ add_executable(backend
     src/roblox/game.cpp
     src/roblox/services.cpp
     src/remote/arm64/monitor.cpp
+    src/remote/x86/monitor.cpp
     src/remote/hooks.cpp
     src/remote/read.cpp
     src/remote/enum.cpp
     src/remote/write.cpp
     src/remote/arm64/capture.cpp
+    src/remote/x86/capture.cpp
 )
 target_include_directories(backend PRIVATE src/exps/external/src src include src/update deps/httplib)
 target_compile_options(backend PRIVATE
@@ -79,5 +81,8 @@ target_compile_definitions(backend PRIVATE NMC "CONFIG_PATH=\"${CMAKE_CURRENT_SO
 target_link_libraries(backend PRIVATE execution ${coreText})
 
 set_source_files_properties(src/remote/arm64/capture.cpp PROPERTIES
+    COMPILE_OPTIONS "-fno-builtin;-fno-stack-protector;-fno-exceptions;-fno-rtti;-fno-jump-tables;-Os"
+)
+set_source_files_properties(src/remote/x86/capture.cpp PROPERTIES
     COMPILE_OPTIONS "-fno-builtin;-fno-stack-protector;-fno-exceptions;-fno-rtti;-fno-jump-tables;-Os"
 )

@@ -1,3 +1,6 @@
+#if !defined(__arm64__)
+#else
+
 #include "dm.hpp"
 #include "remote.hpp"
 #include "sigs-arm.hpp"
@@ -179,9 +182,6 @@ size_t Session::drain(format::Writer& writer) {
 }
 
 int Session::run(const std::function<bool()>& stop) {
-#if !defined(__arm64__)
-    return 1;
-#else
     target.pid = cfg.pid;
     if (!memory::inspect(target.pid, target.task, target.base, target.arch))
         return 1;
@@ -220,7 +220,6 @@ int Session::run(const std::function<bool()>& stop) {
     if (!core::dead(target.task))
         drain(writer);
     return 0;
-#endif
 }
 
 Capture::~Capture() {
@@ -279,3 +278,5 @@ std::vector<format::Event> Capture::take() {
 }
 
 }
+
+#endif
