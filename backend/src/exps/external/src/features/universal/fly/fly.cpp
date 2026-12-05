@@ -1,12 +1,14 @@
 #include "dm.hpp"
 #include <cmath>
-#include <algorithm>
 
 // credits to @doggowarrior14252672 on Discord for the POC and suggestion <3
 
 namespace fly {
 
 static thread_local Saved saved;
+
+static constexpr int writes = 150;
+static constexpr float defaultGravity = 196.2f;
 
 void reset() {
     auto* client = api::current();
@@ -18,42 +20,41 @@ void reset() {
             ok &= memory::write(saved.primitive + Offsets::Primitive::AssemblyAngularVelocity, visual::Vec3{});
         }
 
-        auto workspace = services::WorkspaceService();
-        uptr world = 0;
-        if (!memory::valid(workspace) || !memory::read(workspace + Offsets::Workspace::World, &world, sizeof(world)))
-            ok = false;
-        else if (world == saved.world)
-            ok &= memory::write(world + Offsets::World::Gravity, saved.gravity);
-
-        if (player.humanoid == saved.humanoid) {
-            ok &= memory::write(saved.humanoid + Offsets::Humanoid::AutoRotate, saved.rotate);
-            ok &= memory::write(saved.humanoid + Offsets::Humanoid::PlatformStand, saved.platform);
-        }
-
         if (!ok)
             return;
     }
+
+    auto workspace = services::WorkspaceService();
+    uptr world = 0;
+    if (memory::valid(workspace) &&
+        memory::read(workspace + Offsets::Workspace::World, &world, sizeof(world)) &&
+        saved.world && world == saved.world)
+        memory::write(world + Offsets::World::Gravity, saved.gravity);
 
     saved = {};
     client->flying = false;
 }
 
-static bool save(const localplayer::Data& player, float height) {
+static bool save(const localplayer::Data& player) {
     Saved data;
     data.humanoid = player.humanoid;
     data.primitive = player.primitive;
-    data.world = memory::read<uptr>(services::WorkspaceService() + Offsets::Workspace::World);
+
+    auto workspace = services::WorkspaceService();
+    data.world = memory::read<uptr>(workspace + Offsets::Workspace::World);
     data.epoch = api::current()->epoch;
-    data.y = height;
+
+    float gravity = 0;
+    if (memory::read(workspace + Offsets::Workspace::ReadOnlyGravity, &gravity, sizeof(gravity)) &&
+        std::isfinite(gravity) && gravity > 0.01f)
+        data.gravity = gravity;
+    else if (memory::read(data.world + Offsets::World::Gravity, &gravity, sizeof(gravity)) &&
+        std::isfinite(gravity) && gravity > 0.01f)
+        data.gravity = gravity;
 
     if (!memory::valid(data.world) ||
-        !memory::read(data.world + Offsets::World::Gravity, &data.gravity, sizeof(data.gravity)) ||
-        !memory::read(player.humanoid + Offsets::Humanoid::PlatformStand, &data.platform, sizeof(data.platform)) ||
-        !memory::read(player.humanoid + Offsets::Humanoid::AutoRotate, &data.rotate, sizeof(data.rotate)) ||
-        !std::isfinite(data.gravity))
-        return false;
-
-    if (data.epoch != api::current()->epoch || gov::game(memory::base()) != api::current()->game)
+        data.epoch != api::current()->epoch ||
+        gov::game(memory::base()) != api::current()->game)
         return false;
 
     saved = data;
@@ -73,10 +74,16 @@ bool update() {
         !memory::valid(localplayer.cam))
         return false;
 
-    float height = 0;
-    if (!memory::read(localplayer.primitive + Offsets::Primitive::Position + sizeof(float), &height, sizeof(height)) ||
-        !std::isfinite(height))
-        return false;
+    auto epoch = api::current()->epoch.load();
+    if (saved.primitive != localplayer.primitive || saved.humanoid != localplayer.humanoid || saved.epoch != epoch) {
+        reset();
+        if (api::current()->flying)
+            return false;
+        if (!save(localplayer))
+            return false;
+    }
+
+    bool ok = memory::writeSpam(saved.world + Offsets::World::Gravity, 0.0f, 25);
 
     float frame[12];
     if (!memory::read(localplayer.cam + Offsets::Camera::CFrame, frame, sizeof(frame)))
@@ -87,28 +94,13 @@ bool update() {
             return false;
     }
 
-    auto epoch = api::current()->epoch.load();
-    if (saved.primitive != localplayer.primitive || saved.humanoid != localplayer.humanoid || saved.epoch != epoch) {
-        reset();
-        if (api::current()->flying)
-            return false;
-        if (!save(localplayer, height))
-            return false;
-    }
-
-    bool focused = input::flyFocused();
-    bool keys[] = {
-        focused && input::key(settings.forward),
-        focused && input::key(settings.left),
-        focused && input::key(settings.back),
-        focused && input::key(settings.right),
-        focused && input::key(settings.up),
-        focused && input::key(settings.down)
-    };
-
-    float x = keys[3] - keys[1];
-    float y = keys[4] - keys[5];
-    float z = keys[0] - keys[2];
+    bool focused = input::focused();
+    float x = static_cast<float>(focused && input::key(settings.right)) -
+        static_cast<float>(focused && input::key(settings.left));
+    float y = static_cast<float>(focused && input::key(settings.up)) -
+        static_cast<float>(focused && input::key(settings.down));
+    float z = static_cast<float>(focused && input::key(settings.forward)) -
+        static_cast<float>(focused && input::key(settings.back));
 
     visual::Vec3 velocity{
         frame[0] * x - frame[2] * z,
@@ -125,36 +117,9 @@ bool update() {
         velocity.z *= speed;
     }
 
-    if (api::current()->moved.exchange(false)) {
-        saved.y = height;
-        saved.lift = false;
-    }
+    ok &= memory::writeSpam(localplayer.primitive + Offsets::Primitive::AssemblyLinearVelocity, velocity, writes);
 
-    bool moving = std::abs(velocity.y) > 0.0001f;
-    if (moving || saved.moving) {
-        saved.y = height;
-        saved.moving = moving;
-        saved.lift = false;
-    }
-
-    // this stops velocity from slowly floating down which pmtfo
-    if (!saved.moving) {
-        float distance = saved.y - height;
-        if (distance > 1.0f)
-            saved.lift = true;
-        if (distance <= 0)
-            saved.lift = false;
-
-        if (saved.lift)
-            velocity.y += std::min(distance * 8.0f, speed);
-    }
-
-    return memory::write(saved.world + Offsets::World::Gravity, 0.0f) &&
-        memory::write(saved.humanoid + Offsets::Humanoid::PlatformStand, true) &&
-        memory::write(saved.humanoid + Offsets::Humanoid::AutoRotate, false) &&
-        memory::write(saved.primitive + Offsets::Primitive::Rotation, frame, 9 * sizeof(float)) &&
-        memory::write(saved.primitive + Offsets::Primitive::AssemblyAngularVelocity, visual::Vec3{}) &&
-        memory::write(saved.primitive + Offsets::Primitive::AssemblyLinearVelocity, velocity);
+    return ok;
 }
 
 }

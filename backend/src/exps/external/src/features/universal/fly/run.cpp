@@ -16,8 +16,7 @@ int run(bool) {
         }
 
         wasOn = true;
-        if (!update())
-            reset();
+        update();
     }
 
     reset();

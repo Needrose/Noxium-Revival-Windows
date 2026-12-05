@@ -88,22 +88,70 @@ bool textboxIsFocused(bool& focused) {
     return true;
 }
 
+// rebuilt raycast bc it would be detected on windows
 bool mouseHit(const Data& player, visual::Vec3& point) {
-    tasks::Frame frame;
-
-    if (!tasks::hit(player, 0, false, frame))
+    if (!memory::valid(player.cam))
         return false;
 
-    point = {frame.value[9], frame.value[10], frame.value[11]};
+    float frame[12];
+    if (!memory::read(player.cam + Offsets::Camera::CFrame, frame, sizeof(frame)))
+        return false;
+    for (float value : frame) {
+        if (!std::isfinite(value))
+            return false;
+    }
 
-    return true;
+    float fov = 0;
+    if (!memory::read(player.cam + Offsets::Camera::FieldOfView, &fov, sizeof(fov)) ||
+        !std::isfinite(fov) || fov < 0.01f || fov > 3.2f)
+        return false;
+
+    visual::State state{};
+    visual::Vec2 screen{};
+    if (!visual::state(memory::base(), state) || !input::position(state, screen))
+        return false;
+
+    float ndcX = screen.x / (state.width * 0.5f) - 1.0f;
+    float ndcY = 1.0f - screen.y / (state.height * 0.5f);
+    float half = std::tan(fov * 0.5f);
+    float aspect = state.width / state.height;
+
+    visual::Vec3 right{frame[0], frame[3], frame[6]};
+    visual::Vec3 up{frame[1], frame[4], frame[7]};
+    visual::Vec3 back{frame[2], frame[5], frame[8]};
+    visual::Vec3 direction{
+        right.x * ndcX * half * aspect + up.x * ndcY * half - back.x,
+        right.y * ndcX * half * aspect + up.y * ndcY * half - back.y,
+        right.z * ndcX * half * aspect + up.z * ndcY * half - back.z
+    };
+    if (!visual::unit(direction))
+        return false;
+
+    visual::Vec3 origin{frame[9], frame[10], frame[11]};
+    return wallcheck::raycast(origin, direction, 10000.0f, point);
 }
 
 bool teleport(const Data& player, float height) {
-    tasks::Frame frame;
+    if (!memory::valid(player.primitive))
+        return false;
 
-    return tasks::hit(player, height, true, frame);
+    visual::Vec3 point{};
+    if (!mouseHit(player, point))
+        return false;
+
+    float frame[12];
+    if (!memory::read(player.primitive + Offsets::Primitive::CFrame, frame, sizeof(frame)))
+        return false;
+
+    frame[9] = point.x;
+    frame[10] = point.y + height;
+    frame[11] = point.z;
+
+    return moveTo(player, frame);
 }
+
+// writing the position and velocity 10000 times somehow works
+static constexpr int writes = 10000;
 
 bool moveTo(const Data& player, const float* frame) {
     if (!memory::valid(player.primitive))
@@ -114,9 +162,11 @@ bool moveTo(const Data& player, const float* frame) {
             return false;
     }
 
-    return memory::write(player.primitive + Offsets::Primitive::CFrame, frame, 12 * sizeof(float)) &&
-        memory::write(player.primitive + Offsets::Primitive::AssemblyLinearVelocity, visual::Vec3{}) &&
-        memory::write(player.primitive + Offsets::Primitive::AssemblyAngularVelocity, visual::Vec3{});
+    visual::Vec3 position{frame[9], frame[10], frame[11]};
+    visual::Vec3 velocity{};
+
+    return memory::writeSpam(player.primitive + Offsets::Primitive::Position, position, writes) &&
+        memory::writeSpam(player.primitive + Offsets::Primitive::AssemblyLinearVelocity, velocity, writes);
 }
 
 }

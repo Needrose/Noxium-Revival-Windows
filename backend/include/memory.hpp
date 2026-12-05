@@ -17,25 +17,6 @@ struct Target {
     uptr image = 0;
 };
 
-struct Hook {
-    HANDLE process = nullptr;
-    uptr block = 0;
-    uptr slot = 0;
-    uptr original = 0;
-    bool x86 = true;
-};
-
-namespace hooks {
-
-inline constexpr size_t page = 4096;
-inline constexpr size_t size = page * 2;
-
-bool install(Hook& hook, uptr slot, uptr original, std::vector<uint8_t> code, uint64_t marker, const void* data, size_t length);
-bool write(const Hook& hook, uptr address, const void* data, size_t length);
-bool remove(Hook& hook, size_t active);
-
-}
-
 void use(Target* target);
 bool isX86();
 bool valid(uptr addr);
@@ -63,6 +44,19 @@ T read(uptr addr) {
 template <typename T>
 bool write(uptr addr, T v) {
     return memory::write(addr, &v, sizeof(T));
+}
+
+template <typename T>
+bool writeSpam(uptr addr, const T& value, int iterations) {
+    if (iterations <= 0 || !memory::valid(addr))
+        return false;
+
+    for (int i = 0; i < iterations; ++i) {
+        if (!memory::write(addr, &value, sizeof(T)))
+            return false;
+    }
+
+    return true;
 }
 
 }

@@ -13,53 +13,43 @@ static float velocity(const localplayer::Data& local) {
     return std::sqrt(2 * gravity::get() * height);
 }
 
+static constexpr int writes = 10000;
+
 static bool jump(const localplayer::Data& local, float speed) {
     auto velocity = memory::read<visual::Vec3>(local.primitive + Offsets::Primitive::AssemblyLinearVelocity);
     if (velocity.y < speed)
         velocity.y = speed;
 
-    return memory::write(local.primitive + Offsets::Primitive::AssemblyLinearVelocity, velocity);
+    return memory::writeSpam(local.primitive + Offsets::Primitive::AssemblyLinearVelocity,
+        velocity, writes);
 }
 
 int run(bool) {
     localplayer::Data local{};
-    auto end = std::chrono::steady_clock::time_point{};
-    float speed = 0;
     uint64_t epoch = 0;
 
     while (true) {
         if (epoch != api::current()->epoch) {
             local = {};
-            end = {};
             epoch = api::current()->epoch;
         }
         if (!api::ready() || !features::on(features::Name::Infjump)) {
-            end = {};
             std::this_thread::sleep_for(std::chrono::milliseconds(5));
             continue;
         }
 
-        bool focused = input::focused();
-        auto now = std::chrono::steady_clock::now();
-
-        if (!focused) {
-            end = {};
+        if (!input::focused()) {
             std::this_thread::sleep_for(std::chrono::milliseconds(5));
             continue;
         }
 
-        if (input::pressed(49)) { // space
-
+        if (input::pressed(VK_SPACE)) { // space
             local = localplayer::get();
             if (!memory::valid(local.humanoid) || !memory::valid(local.primitive))
                 continue;
 
-            speed = velocity(local);
-            end = std::chrono::steady_clock::now() + std::chrono::milliseconds(34);
+            jump(local, velocity(local));
         }
-
-        if (now < end)
-            jump(local, speed);
     }
 }
 

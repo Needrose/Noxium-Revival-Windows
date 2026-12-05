@@ -87,7 +87,7 @@ struct Response {
 
 bool parse(const std::string& json, Request& out);
 bool unbase64(const std::string& text, std::string& out);
-bool focused(pid_t pid);
+bool focused(DWORD pid);
 Response workspace(const Request& req);
 std::string customasset(const std::string& data, const std::string& ext, const std::string& path);
 Response request(const Request& req);

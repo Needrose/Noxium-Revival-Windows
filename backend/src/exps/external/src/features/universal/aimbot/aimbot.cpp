@@ -1,7 +1,10 @@
 #include "dm.hpp"
 #include <cmath>
 #include <limits>
+#include <cstdint>
 #include <stdlib.h>
+
+uint32_t arc4random_uniform(uint32_t upper);
 
 namespace aimbot {
 

@@ -1,6 +1,9 @@
 #include "dm.hpp"
+#include <cstdint>
 #include <stdlib.h>
 #include <algorithm>
+
+uint32_t arc4random_uniform(uint32_t upper);
 
 namespace triggerbot {
 

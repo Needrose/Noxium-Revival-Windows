@@ -39,6 +39,7 @@ namespace datamodel {
 
 using uptr = uintptr_t;
 
+uptr base(uptr game);
 uint64_t gameId(uptr game);
 uint64_t placeId(uptr game);
 

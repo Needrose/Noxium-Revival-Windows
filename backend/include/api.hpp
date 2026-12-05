@@ -2,7 +2,6 @@
 
 #include "config.hpp"
 #include "features.hpp"
-#include "tasks.hpp"
 #include <atomic>
 #include <thread>
 #include <functional>
@@ -43,10 +42,9 @@ private:
 namespace api {
 
 struct Process {
-    pid_t pid = 0;
+    DWORD pid = 0;
     uint64_t sec = 0;
     uint64_t usec = 0;
-    cpu_type_t arch = 0;
     uintptr_t image = 0;
     bool ready = false;
 
@@ -127,8 +125,6 @@ struct Store {
 
 }
 
-namespace script::websocket { struct State; }
-
 namespace api {
 
 struct Client {
@@ -139,7 +135,6 @@ struct Client {
     std::atomic_bool moved = false;
     std::atomic<uintptr_t> silentTarget{0};
     bool click = false;
-    tasks::State calls;
     esp::Frames frames;
     std::unordered_map<uintptr_t, esp::stabilizer::Pose> poses;
     std::unordered_map<int64_t, std::string> headshots;
@@ -150,8 +145,7 @@ struct Client {
     std::atomic<uint64_t> epoch{0};
     std::atomic_bool input = false;
     std::atomic<uint64_t> inputId{UINT64_MAX};
-    std::array<std::atomic_bool, 128> keys{};
-    std::shared_ptr<script::websocket::State> ws;
+    std::array<std::atomic_bool, 256> keys{};
     localplayer::Cache player;
     humanoids::Cache npcs;
     Store saved;

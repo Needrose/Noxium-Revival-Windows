@@ -3,9 +3,6 @@
 namespace nofog {
 
 void run() {
-    if (memory::isX86())
-        return;
-
     auto lighting = workspace::lighting();
     if (!memory::valid(lighting))
         return;
@@ -16,7 +13,7 @@ void run() {
     saved.setValueIf("nofog", lighting, Offsets::Lighting::FogStart, 100000.0f, enabled);
     saved.setValueIf("nofog", lighting, Offsets::Lighting::FogEnd, 100000.0f, enabled);
 
-    auto atmosphere = memory::read<uintptr_t>(lighting + Offsets::Lighting::Atmosphere);
+    auto atmosphere = instance::findFirstChildOfClass(lighting, "Atmosphere"); // lazy but it works (ill add the offset later)
     if (!memory::valid(atmosphere))
         return;
 

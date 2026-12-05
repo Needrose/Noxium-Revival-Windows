@@ -1,20 +1,18 @@
 #include "dm.hpp"
-#import <Foundation/Foundation.h>
+#include <nlohmann/json.hpp>
 #include <charconv>
 
 namespace api {
 
+using json = nlohmann::json;
+
 static constexpr size_t pageSize = 200;
 
-static NSString* string(const std::string& value) {
-    return [NSString stringWithUTF8String:value.c_str()] ?: @"";
-}
-
-static NSDictionary* item(uintptr_t inst, NSString* path) {
-    return @{
-        @"name": string(instance::name(inst)),
-        @"class": string(instance::className(inst)),
-        @"path": path
+static json item(uintptr_t inst, const std::string& path) {
+    return {
+        {"name", instance::name(inst)},
+        {"class", instance::className(inst)},
+        {"path", path}
     };
 }
 
@@ -68,35 +66,32 @@ std::pair<int, std::string> instanceRequest(const std::string& method, const std
     if (!memory::valid(inst))
         return {404, {}};
 
-    @autoreleasepool {
-        bool more = false;
-        auto children = instance::children(inst, offset, pageSize, &more);
-        NSMutableArray* list = [NSMutableArray arrayWithCapacity:children.size()];
-        auto base = string(route);
+    bool more = false;
+    auto children = instance::children(inst, offset, pageSize, &more);
+    json list = json::array();
 
-        for (size_t i = 0; i < children.size(); ++i) {
-            auto child = [base stringByAppendingFormat:@"/%zu", offset + i];
-            [list addObject:item(children[i], child)];
-        }
+    for (size_t i = 0; i < children.size(); ++i) {
+        auto child = route + "/" + std::to_string(offset + i);
+        list.push_back(item(children[i], child));
+    }
 
-        if (client->epoch.load() != epoch || client->game.load() != game)
-            return {503, {}};
+    if (client->epoch.load() != epoch || client->game.load() != game)
+        return {503, {}};
 
-        NSMutableDictionary* object = [NSMutableDictionary dictionaryWithDictionary:@{
-            @"name": string(instance::name(inst)),
-            @"class": string(instance::className(inst)),
-            @"path": base,
-            @"offset": @(offset),
-            @"children": list
-        }];
-        if (more)
-            object[@"next"] = [base stringByAppendingFormat:@"/@%zu", offset + children.size()];
+    json object = {
+        {"name", instance::name(inst)},
+        {"class", instance::className(inst)},
+        {"path", route},
+        {"offset", offset},
+        {"children", std::move(list)}
+    };
+    if (more)
+        object["next"] = route + "/@" + std::to_string(offset + children.size());
 
-        NSData* data = [NSJSONSerialization dataWithJSONObject:object options:0 error:nil];
-        if (!data)
-            return {500, {}};
-
-        return {200, std::string(static_cast<const char*>(data.bytes), data.length)};
+    try {
+        return {200, object.dump()};
+    } catch (const json::exception&) {
+        return {500, {}};
     }
 }
 

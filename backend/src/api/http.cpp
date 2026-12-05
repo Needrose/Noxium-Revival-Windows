@@ -1,3 +1,4 @@
+#include <winsock2.h>
 #include "dm.hpp"
 #include <httplib.h>
 
@@ -12,15 +13,16 @@ Server::Server(std::shared_ptr<config::State> value) : settings(std::move(value)
     http->set_payload_max_length(limit);
     http->new_task_queue = [] { return new httplib::ThreadPool(1); };
 
-    http->set_socket_options([](auto socket) {
-        httplib::set_socket_opt(socket, SOL_SOCKET, SO_REUSEADDR, 1);
+    http->set_socket_options([](socket_t socket) {
+        int opt = 1;
+        setsockopt(socket, SOL_SOCKET, SO_REUSEADDR, reinterpret_cast<const char*>(&opt), sizeof(opt));
     });
 
     http->set_error_handler([](const httplib::Request&, httplib::Response& response) {
         response.set_content("{\"error\":\"" + std::string(httplib::status_message(response.status)) + "\"}", "application/json");
     });
 
-    http->set_pre_request_handler([](const httplib::Request& request, httplib::Response& response) {
+    http->set_pre_routing_handler([](const httplib::Request& request, httplib::Response& response) {
         if (request.has_header("Transfer-Encoding") || request.get_header_value_count("Content-Length") > 1)
             response.status = 400;
         else if (request.get_header_value_u64("Content-Length") > limit)

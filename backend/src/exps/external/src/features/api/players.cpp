@@ -1,7 +1,9 @@
 #include "dm.hpp"
-#import <Foundation/Foundation.h>
+#include <nlohmann/json.hpp>
 
 namespace api {
+
+using json = nlohmann::json;
 
 static std::pair<int, std::string> playerList() {
     if (!ready())
@@ -22,27 +24,27 @@ static std::pair<int, std::string> playerList() {
 
     loadHeadshots(client, players, epoch);
 
-    @autoreleasepool {
-        NSMutableArray* list = [NSMutableArray arrayWithCapacity:players.size()];
+    json list = json::array();
+    {
         std::lock_guard hold(client->playersLock);
 
         for (const auto& player : players) {
             auto found = client->headshots.find(player.id);
-            NSString* image = found == client->headshots.end() ? @"" : [NSString stringWithUTF8String:found->second.c_str()];
+            std::string image = found == client->headshots.end() ? "" : found->second;
 
-            [list addObject:@{
-                @"username": [NSString stringWithUTF8String:player.name.c_str()],
-                @"displayName": [NSString stringWithUTF8String:player.displayName.c_str()] ?: @"",
-                @"userId": @(player.id),
-                @"headshot": image
-            }];
+            list.push_back({
+                {"username", player.name},
+                {"displayName", player.displayName},
+                {"userId", player.id},
+                {"headshot", image}
+            });
         }
+    }
 
-        NSData* data = [NSJSONSerialization dataWithJSONObject:list options:0 error:nil];
-        if (!data)
-            return {500, {}};
-
-        return {200, std::string(static_cast<const char*>(data.bytes), data.length)};
+    try {
+        return {200, list.dump()};
+    } catch (const json::exception&) {
+        return {500, {}};
     }
 }
 

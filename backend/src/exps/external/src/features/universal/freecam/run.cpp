@@ -1,5 +1,4 @@
 #include "dm.hpp"
-#import <Cocoa/Cocoa.h>
 #include <algorithm>
 #include <chrono>
 #include <thread>
@@ -11,7 +10,6 @@ int run(bool) {
     bool wasOn = false;
 
     while (!api::stopping()) {
-        @autoreleasepool {
             if (!api::ready() || !features::on(features::Name::Freecam)) {
                 if (wasOn)
                     reset();
@@ -45,7 +43,6 @@ int run(bool) {
 
             if (!update(x, y, z, std::min(seconds, 0.05f)))
                 reset();
-        }
     }
 
     reset();

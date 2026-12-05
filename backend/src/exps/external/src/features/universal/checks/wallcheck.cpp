@@ -10,7 +10,6 @@
 
 namespace wallcheck {
 
-using Scene = std::shared_ptr<const std::vector<basepart::Data>>;
 static void save(Scene scene, uint64_t epoch) {
     auto* client = api::current();
     std::lock_guard hold(client->wall);
@@ -26,7 +25,7 @@ static bool readPart(uintptr_t inst, basepart::Data& part) {
     uint8_t flags = 0;
     float transparency = 0;
     if (!memory::read(primitive + Offsets::Primitive::Flags, &flags, sizeof(flags)) ||
-        !(flags & Offsets::PrimitiveFlags::CanCollide))
+        !(flags & Offsets::PrimitiveFlags::CanQuery))
         return false;
     if (!memory::read(inst + Offsets::BasePart::ReadableTransparency, &transparency, sizeof(transparency)) ||
         !std::isfinite(transparency) || transparency >= 1)
@@ -45,7 +44,7 @@ static bool readPart(uintptr_t inst, basepart::Data& part) {
     return true;
 }
 
-static std::shared_ptr<const std::vector<basepart::Data>> parts() {
+static std::shared_ptr<const std::vector<basepart::Data>> gather() {
     auto workspace = services::WorkspaceService();
     if (!memory::valid(workspace))
         return {};
@@ -79,14 +78,14 @@ static std::shared_ptr<const std::vector<basepart::Data>> parts() {
     return out;
 }
 
-static bool hit(const basepart::Data& part, const visual::Vec3& origin, const visual::Vec3& direction, float distance) {
+static bool hit(const basepart::Data& part, const visual::Vec3& origin, const visual::Vec3& direction, float distance, float& at) {
     auto pos = basepart::local(part, origin);
     auto ray = basepart::localVector(part, direction);
     float p[] = {pos.x, pos.y, pos.z};
     float d[] = {ray.x, ray.y, ray.z};
     float half[] = {part.size.x * 0.5f, part.size.y * 0.5f, part.size.z * 0.5f};
-    float near = 0;
-    float far = distance;
+    float low = 0;
+    float high = distance;
 
     for (int i = 0; i < 3; i++) {
         if (std::abs(d[i]) < 0.00001f) {
@@ -99,13 +98,60 @@ static bool hit(const basepart::Data& part, const visual::Vec3& origin, const vi
         float second = (half[i] - p[i]) / d[i];
         if (first > second)
             std::swap(first, second);
-        near = std::max(near, first);
-        far = std::min(far, second);
-        if (near > far)
+        low = std::max(low, first);
+        high = std::min(high, second);
+        if (low > high)
             return false;
     }
 
-    return near > 0.05f && near < distance;
+    if (!(low > 0.05f && low < distance))
+        return false;
+
+    at = low;
+    return true;
+}
+
+Scene parts() {
+    auto* client = api::current();
+    if (!client)
+        return {};
+    {
+        std::lock_guard hold(client->wall);
+        if (client->walls)
+            return client->walls;
+    }
+
+    auto scene = gather();
+    if (scene)
+        save(scene, client->epoch.load());
+    return scene;
+}
+
+bool raycast(const visual::Vec3& origin, const visual::Vec3& direction, float distance, visual::Vec3& point) {
+    auto scene = parts();
+    if (!scene)
+        return false;
+
+    float best = distance;
+    bool found = false;
+
+    for (const auto& part : *scene) {
+        float at = 0;
+        if (hit(part, origin, direction, best, at)) {
+            best = at;
+            found = true;
+        }
+    }
+
+    if (!found)
+        return false;
+
+    point = {
+        origin.x + direction.x * best,
+        origin.y + direction.y * best,
+        origin.z + direction.z * best
+    };
+    return true;
 }
 
 bool visible(const visual::Vec3& origin, const visual::Vec3& target) {
@@ -127,7 +173,8 @@ bool visible(const visual::Vec3& origin, const visual::Vec3& target) {
     direction.z /= distance;
 
     for (const auto& part : *parts) {
-        if (hit(part, origin, direction, distance))
+        float at = 0;
+        if (hit(part, origin, direction, distance, at))
             return false;
     }
     return true;
@@ -138,14 +185,14 @@ int run(bool) {
         bool ready = api::ready();
         const auto& aim = config::current().aimbot;
         bool checking = features::on(features::Name::Aimbot) && (aim.wallcheck || aimbot::silent());
-        if (!ready || (!features::on(features::Name::Triggerbot) && !checking)) {
+        if (!ready || (!features::on(features::Name::Triggerbot) && !checking && !config::current().clicktp.enabled)) {
             save({}, api::current()->epoch);
             std::this_thread::sleep_for(std::chrono::milliseconds(20));
             continue;
         }
 
         auto epoch = api::current()->epoch.load();
-        save(parts(), epoch);
+        save(gather(), epoch);
         std::this_thread::sleep_for(std::chrono::milliseconds(500));
     }
 }

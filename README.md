@@ -2,10 +2,10 @@
 <img width="3000" height="1000" alt="Noxium Banner Image" src="https://github.com/user-attachments/assets/8397ccd0-b4c5-43b0-b83d-edee1cada9ee" />
 
 <div align="center">
-  <h1>Noxium</h1>
+  <h1>Noxium (Windows Port)</h1>
   <p>
-    <strong>Roblox MacOS External</strong><br>
-    ARM64 & X86_64 - version-445548190fe44ee2<br>
+    <strong>Roblox Windows External</strong><br>
+    x64 - version-a6be0dc9d0dd480e<br>
     https://discord.gg/urJGFzdA3s
   </p>
 </div>
@@ -30,26 +30,39 @@
 
 ## Installation
 
-Run the following command in your terminal:
+Not fully ported yet, check [Progress](#progress)
 
-```bash
-curl -fsSL https://noxium.yeenrux.dev/other/install.sh | bash
-```
 
-Or you can, [download the source code](https://github.com/yeenrux/Noxium-Revival/archive/refs/heads/main.zip) and install manually via building.
+## Port Progress
+
+### Backend
+
+- [x] config
+- [x] http api
+- [x] input
+- [x] memory read/write
+- [x] features that only need offsets
+- [x] click tp
+- [ ] overlay window
+- [ ] esp
+- [ ] fov circle
+- [ ] silent aim / silent grab
+- [ ] executor (will be detected in at least banwaves)
+
+### Dumper
+
+- [x] most offsets
+- [ ] the missing scans (see dumper/offsets-todo.txt)
+
+### frontend
+
+- [ ] run on windows
+- [ ] launch the backend
 
 
 ## Dumping offsets
 
-1. Download the 2.2.4 place file from [Theo's Rbx Dumper V2](https://git.imtheo.lol/theo/RbxDumperV2/releases/download/2.2.4/release.zip).
-2. Extract the zip and open `place.rbxl` in [Roblox Studio](https://create.roblox.com/docs/studio/setup).
-3. Publish the place to Roblox.
-4. Open Terminal in this repo's root folder and run `./codesign.sh`.
-5. Join the published dumper game in Roblox.
-6. Run `./dumper/build.sh`.
-7. Run `./dumper/build/dumper` to dump offsets for the running client.
-
-Offsets go to `backend/src/update`. If that folder isn't there, they go to `dumper/build`.
+Dumper isn't ready yet. For now, use [rbxoffsets](https://rbxoffsets.com/api/v1/windows/offsets/latest/hpp) instead.
 
 ## Todo
 
@@ -58,10 +71,11 @@ Offsets go to `backend/src/update`. If that folder isn't there, they go to `dump
 
 <br>
 
-This project uses my [POC Mac External](https://github.com/yeenrux/Roblox-POC-Mac-External) as a modified base.<br>
-This project's dumper is inspired by [Theo's Rbx Dumper V2](https://git.imtheo.lol/theo/RbxDumperV2/releases/tag/2.2.4). Much love to Theo <33<br>
+This project is a fork of [Noxium (MacOS)](https://github.com/yeenrux/Noxium-Revival).
+This project uses falrux's [POC Mac External](https://github.com/yeenrux/Roblox-POC-Mac-External) and my fork, [POC Windows External](https://github.com/Needrose/Roblox-POC-Windows-External), as a modified base.<br>
+This project's dumper is a modified version of [Theo's Rbx Dumper V2](https://git.imtheo.lol/theo/RbxDumperV2/releases/tag/2.2.5). Much love to Theo <33<br>
 
 <div align="center">
-  <strong>REPORT CRASHES TO @yeenrux ON DISCORD OR OPEN AN ISSUE IN THIS REPO!</strong><br>
+  <strong>REPORT CRASHES TO @needrose ON DISCORD OR OPEN AN ISSUE IN THIS REPO!</strong><br>
   https://discord.gg/urJGFzdA3s
 </div>

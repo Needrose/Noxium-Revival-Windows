@@ -66,50 +66,6 @@ std::vector<uptr> children(uptr inst, size_t offset, size_t limit, bool* more) {
 }
 
 uptr property(uptr inst, const std::string& name, bool* complete) {
-    if (complete)
-        *complete = false;
-
-    uptr descriptor = 0;
-    if (!memory::read(inst + Offsets::Instance::ClassDescriptor, &descriptor, sizeof(descriptor)) || !memory::valid(descriptor))
-        return 0;
-
-    auto map = descriptor + Offsets::Instance::PropertyMap;
-    uptr entries = 0;
-    uint32_t mask = 0;
-    if (!memory::read(map + Offsets::PropertyMap::Entries, &entries, sizeof(entries)) || !memory::valid(entries) || !memory::read(map + Offsets::PropertyMap::Mask, &mask, sizeof(mask)) || mask > 0xffff)
-        return 0;
-
-    for (uint32_t i = 0; i <= mask; i++) {
-        auto entry = entries + i * Offsets::PropertyMap::EntrySize;
-        uint32_t state = 0;
-        if (!memory::read(entry + Offsets::PropertyMap::EntryState, &state, sizeof(state)))
-            return 0;
-        if (state)
-            continue;
-
-        uptr prop = 0;
-        if (!memory::read(entry, &prop, sizeof(prop)))
-            return 0;
-        if (!prop)
-            continue;
-        if (!memory::valid(prop))
-            return 0;
-
-        uptr propName = 0;
-        if (!memory::read(prop + Offsets::Property::Name, &propName, sizeof(propName)) || !memory::valid(propName))
-            return 0;
-        auto value = memory::readString(propName);
-        if (value.empty())
-            return 0;
-        if (value == name) {
-            if (complete)
-                *complete = true;
-            return prop;
-        }
-    }
-
-    if (complete)
-        *complete = true;
     return 0;
 }
 

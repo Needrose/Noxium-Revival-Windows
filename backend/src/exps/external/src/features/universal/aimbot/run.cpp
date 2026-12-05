@@ -1,5 +1,4 @@
 #include "dm.hpp"
-#import <Cocoa/Cocoa.h>
 #include <chrono>
 #include <thread>
 
@@ -10,7 +9,6 @@ int run(bool) {
     std::string closest;
 
     while (!api::stopping()) {
-        @autoreleasepool {
             bool menu = false;
             if (!api::ready() || !localplayer::menuIsOpened(menu) || menu ||
                 !features::on(features::Name::Aimbot)) {
@@ -30,7 +28,6 @@ int run(bool) {
             if (!silent)
                 silentReset();
 
-            // if the trigger keybind is being held down, then we will keep aiming at the target's selected bodypart until the trigger is released
             if (input::focused() && held) {
                 bool mouse = config::current().aimbot.mode == "Mouse";
                 bool aimed;
@@ -48,7 +45,6 @@ int run(bool) {
                 target = 0;
                 std::this_thread::sleep_for(std::chrono::milliseconds(5));
             }
-        }
     }
 
     for (int i = 0; i < 1000 && !silentReset(); ++i)

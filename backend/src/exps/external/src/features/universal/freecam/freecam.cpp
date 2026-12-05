@@ -1,10 +1,10 @@
 #include "dm.hpp"
+#include <DirectXMath.h>
 #include <cmath>
 #include <thread>
 #include <algorithm>
 #include <chrono>
 #include <array>
-#include <simd/simd.h>
 #include <map>
 
 namespace freecam {
@@ -207,10 +207,12 @@ static void restore(const localplayer::Data& player) {
     }
 
     auto rotation = [](const auto& value) {
-        return simd_quaternion(simd_matrix(
-            simd_make_float3(value[0], value[3], value[6]),
-            simd_make_float3(value[1], value[4], value[7]),
-            simd_make_float3(value[2], value[5], value[8])));
+        DirectX::XMMATRIX m(
+            value[0], value[3], value[6], 0.0f,
+            value[1], value[4], value[7], 0.0f,
+            value[2], value[5], value[8], 0.0f,
+            0.0f,     0.0f,     0.0f,     1.0f);
+        return DirectX::XMQuaternionRotationMatrix(m);
     };
 
     auto from = rotation(frame);
@@ -228,12 +230,14 @@ static void restore(const localplayer::Data& player) {
         float seconds = std::chrono::duration<float>(std::chrono::steady_clock::now() - start).count();
         float t = std::clamp(seconds / 0.2f, 0.0f, 1.0f);
         float alpha = t * t * (3.0f - 2.0f * t);
-        auto rot = simd_matrix3x3(simd_slerp(from, to, alpha));
+        auto rot = DirectX::XMMatrixRotationQuaternion(DirectX::XMQuaternionSlerp(from, to, alpha));
+        DirectX::XMFLOAT3X3 mat{};
+        DirectX::XMStoreFloat3x3(&mat, rot);
         auto next = frame;
 
         for (int row = 0; row < 3; ++row) {
             for (int col = 0; col < 3; ++col)
-                next[row * 3 + col] = rot.columns[col][row];
+                next[row * 3 + col] = mat.m[col][row];
 
             next[9 + row] += (saved.frame[9 + row] - frame[9 + row]) * alpha;
         }

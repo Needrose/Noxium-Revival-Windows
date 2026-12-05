@@ -1,8 +1,10 @@
 #include "dm.hpp"
-#import <Foundation/Foundation.h>
+#include <nlohmann/json.hpp>
 #include <algorithm>
 
 namespace api {
+
+using json = nlohmann::json;
 
 void loadHeadshots(Client* client, const std::vector<PlayerInfo>& players, uint64_t epoch) {
     std::vector<int64_t> missing;
@@ -32,22 +34,16 @@ void loadHeadshots(Client* client, const std::vector<PlayerInfo>& players, uint6
         if (!response.ok)
             continue;
 
-        @autoreleasepool {
-            NSData* data = [NSData dataWithBytes:response.body.data() length:response.body.size()];
-            id root = [NSJSONSerialization JSONObjectWithData:data options:0 error:nil];
-            NSArray* list = [root isKindOfClass:[NSDictionary class]] ? root[@"data"] : nil;
+        json root = json::parse(response.body, nullptr, false);
+        if (!root.is_object() || !root.contains("data") || !root["data"].is_array() || client->epoch != epoch)
+            continue;
 
-            if (![list isKindOfClass:[NSArray class]] || client->epoch != epoch)
-                continue;
+        std::lock_guard hold(client->playersLock);
 
-            std::lock_guard hold(client->playersLock);
-
-            for (id item in list) {
-                NSNumber* id = [item isKindOfClass:[NSDictionary class]] ? item[@"targetId"] : nil;
-                NSString* image = [item isKindOfClass:[NSDictionary class]] ? item[@"imageUrl"] : nil;
-
-                if ([id isKindOfClass:[NSNumber class]] && [image isKindOfClass:[NSString class]])
-                    client->headshots[id.longLongValue] = image.UTF8String;
+        for (const auto& item : root["data"]) {
+            if (item.is_object() && item.contains("targetId") && item["targetId"].is_number_integer() &&
+                item.contains("imageUrl") && item["imageUrl"].is_string()) {
+                client->headshots[item["targetId"].get<int64_t>()] = item["imageUrl"].get<std::string>();
             }
         }
     }

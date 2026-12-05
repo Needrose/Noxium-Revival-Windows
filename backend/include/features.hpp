@@ -3,6 +3,8 @@
 #include "roblox.hpp"
 #include <array>
 #include <map>
+#include <memory>
+#include <vector>
 
 namespace features {
 
@@ -25,7 +27,7 @@ bool tap(int code);
 bool button(int code);
 bool button(const std::vector<int>& codes);
 bool pressed(int code);
-pid_t take(int code);
+DWORD take(int code);
 bool focused();
 bool flyFocused();
 void update();
@@ -156,12 +158,6 @@ struct Pose {
 
 }
 
-namespace overlay {
-
-int run(bool background = false);
-
-}
-
 namespace camera {
 
 using uptr = uintptr_t;
@@ -289,26 +285,6 @@ bool silentMode(uptr base, uptr& target);
 bool silent();
 void silentPause();
 bool silentReset();
-bool codeArm(std::vector<uint8_t>& code);
-bool codeX86(std::vector<uint8_t>& code);
-
-struct Ray {
-    uptr fn = 0;
-    uint64_t active = 0;
-    uint32_t on = 0;
-    uint32_t seq = 0;
-    visual::Vec3 point{};
-    float pad = 0;
-    visual::Vec3 origin{};
-    float radius = 256;
-    uint64_t hits = 0;
-};
-
-struct Silent {
-    memory::Hook hook;
-    uint64_t epoch = 0;
-    uint32_t seq = 0;
-};
 
 int run(bool background = false);
 
@@ -316,7 +292,11 @@ int run(bool background = false);
 
 namespace wallcheck {
 
+using Scene = std::shared_ptr<const std::vector<basepart::Data>>;
+
 bool visible(const visual::Vec3& origin, const visual::Vec3& target);
+bool raycast(const visual::Vec3& origin, const visual::Vec3& direction, float distance, visual::Vec3& point);
+Scene parts();
 int run(bool background = false);
 
 }
@@ -366,12 +346,9 @@ struct Saved {
     uptr primitive = 0;
     uptr world = 0;
     uint64_t epoch = 0;
-    float y = 0;
-    float gravity = 0;
+    float gravity = 196.2f;
     bool platform = false;
     bool rotate = false;
-    bool moving = false;
-    bool lift = false;
 };
 
 void reset();
