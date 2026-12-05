@@ -108,33 +108,20 @@ int main(const int argc, char* argv[])
     SetPriorityClass(processHandle, REALTIME_PRIORITY_CLASS);
     system(("title RbxDumper (" + Globals::dumperVersion + ")").c_str());
 
-    if (!DumperConfig::load()) {
-        system("pause");
-        return -1;
-    }
+    DumperConfig::load();
 
     init();
     dumpAllOffsets();
 
 	Logger::Log(Logger::Level::Info, "Writing offsets to files...");
 
-    const string basePath = Globals::clientVersion + "/";
-    fs::create_directories(Globals::clientVersion);
+    const fs::path buildPath = BUILD;
+    const fs::path target = fs::is_directory(OFFSETS) ? fs::path(OFFSETS) : buildPath;
+    const string basePath = buildPath.string() + "/";
 
+    fs::create_directories(target);
+    Globals::offsets.dumpToFile((target / "offsets.hpp").string(), RbxDumper::FileType::HPP);
     Globals::offsets.dumpToFile(basePath + "Offsets.txt", RbxDumper::FileType::TXT);
-    Globals::offsets.dumpToFile(basePath + "Offsets.hpp", RbxDumper::FileType::HPP);
-
-    fs::path backendUpdateDir = "backend/src/update";
-    if (!fs::exists(backendUpdateDir)) {
-        for (const auto& candidate : { "../backend/src/update", "../../backend/src/update", "../../../backend/src/update" }) {
-            if (fs::exists(candidate)) {
-                backendUpdateDir = candidate;
-                break;
-            }
-        }
-    }
-    fs::create_directories(backendUpdateDir);
-    Globals::offsets.dumpToFile((backendUpdateDir / "offsets.hpp").string(), RbxDumper::FileType::HPP);
     Globals::offsets.dumpToFile(basePath + "Offsets.cs", RbxDumper::FileType::CS);
     Globals::offsets.dumpToFile(basePath + "Offsets.json", RbxDumper::FileType::JSON, false);
     Globals::offsets.dumpToFile(basePath + "OffsetsHex.json", RbxDumper::FileType::JSON);

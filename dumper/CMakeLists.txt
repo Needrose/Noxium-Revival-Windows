@@ -89,6 +89,8 @@ target_compile_definitions(${PROJECT_NAME} PRIVATE
         ZYDIS_STATIC_BUILD
         _CRT_SECURE_NO_WARNINGS
         _CONSOLE
+        OFFSETS="${CMAKE_CURRENT_SOURCE_DIR}/../backend/src/update"
+        BUILD="${CMAKE_BINARY_DIR}"
 )
 
 if(MSVC)

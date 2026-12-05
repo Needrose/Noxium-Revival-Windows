@@ -127,8 +127,8 @@ namespace DumperConfig {
 		}
 
 		if (!std::filesystem::exists(resolvedPath)) {
-			Logger::Log(Logger::Level::Error, "config.json not found!");
-			return false;
+			Logger::Log(Logger::Level::Info, "no config.json, using defaults");
+			return true;
 		}
 
 		Logger::Log(Logger::Level::Info, "config.json found");
