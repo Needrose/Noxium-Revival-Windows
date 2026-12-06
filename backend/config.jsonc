@@ -78,7 +78,7 @@
         "teamcheck": true,
         "friendcheck": false,
         "alivecheck": true,
-        "wallcheck": "true",
+        "wallcheck": true,
         "delay": 1, // milliseconds
         "randomized_delay": false,
         "randomized_delay_range": "1-28",

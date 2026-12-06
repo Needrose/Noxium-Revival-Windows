@@ -1,3 +1,4 @@
+// @limnixz
 export function Button({ children, className = "", type = "button", ...props }) {
     return (
         <button

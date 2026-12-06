@@ -1,3 +1,4 @@
+// @limnixz
 #![allow(non_upper_case_globals, non_snake_case)]
 
 use std::fs;
@@ -17,6 +18,8 @@ static app: OnceLock<tauri::AppHandle> = OnceLock::new();
 static hitRects: Mutex<Vec<[f64; 4]>> = Mutex::new(Vec::new());
 static overlayActive: AtomicBool = AtomicBool::new(false);
 static mouseCapture: AtomicBool = AtomicBool::new(false);
+static mouseEventsDirty: AtomicBool = AtomicBool::new(true);
+static textInputWanted: AtomicBool = AtomicBool::new(false);
 static pointerMode: AtomicI32 = AtomicI32::new(0);
 static watchGeneration: AtomicU64 = AtomicU64::new(0);
 #[cfg(target_os = "macos")]
@@ -99,14 +102,8 @@ fn external_config_path(
 
 #[cfg(target_os = "macos")]
 unsafe extern "C" {
-    fn rbxContentRect(
-        out: *mut f64,
-        id: *mut u32,
-        covers: *mut f64,
-        coverCount: *mut i32,
-        needsOrder: *mut bool,
-    ) -> bool;
-    fn orderAbove(window: *mut std::ffi::c_void, id: u32, occluded: bool);
+    fn rbxContentRect(out: *mut f64, id: *mut u32, needsOrder: *mut bool, below: *mut bool, focused: *mut bool) -> bool;
+    fn orderWindow(window: *mut std::ffi::c_void, id: u32, below: bool, focused: bool);
     fn orderOut(window: *mut std::ffi::c_void);
     fn makeOverlay(window: *mut std::ffi::c_void);
     fn setTextInput(window: *mut std::ffi::c_void, active: bool);
@@ -114,6 +111,7 @@ unsafe extern "C" {
     fn setMouseEvents(window: *mut std::ffi::c_void, enabled: bool);
     fn setPointerCursor(cursor: i32);
     fn startAltTap(callback: extern "C" fn());
+    fn mouseButtons() -> i32;
     fn requestPermissions() -> i32;
 }
 
@@ -139,98 +137,95 @@ fn followRoblox(window: tauri::WebviewWindow) {
     std::thread::spawn(move || {
         let _ = window.unmaximize();
         let mut last = [0.0f64; 4];
-        let mut lastCovers: Vec<[f64; 4]> = Vec::new();
-        let mut lastOccluded = false;
         let mut shown = false;
-        let mut settle = 0u32;
-        let mut idleTicks = 0u32;
+        let mut startupBoundsSynced = false;
+        let mut lastFocus = None;
         loop {
-            let pause = if idleTicks > 120 {
-                66
-            } else if idleTicks > 30 {
-                33
-            } else {
-                16
-            };
-            std::thread::sleep(Duration::from_millis(pause));
+            std::thread::sleep(Duration::from_millis(16));
             let Ok(nsWindow) = window.ns_window() else {
                 continue;
             };
             let nsWindow = nsWindow as usize;
             let mut rect = [0.0f64; 4];
             let mut id = 0u32;
-            let mut coverCount = 0i32;
             let mut needsOrder = false;
-            let mut coverBuf = [0.0f64; 32];
-            let found = unsafe {
-                rbxContentRect(
-                    rect.as_mut_ptr(),
-                    &mut id,
-                    coverBuf.as_mut_ptr(),
-                    &mut coverCount,
-                    &mut needsOrder,
-                )
-            };
+            let mut below = false;
+            let mut focused = false;
+            let found = unsafe { rbxContentRect(rect.as_mut_ptr(), &mut id, &mut needsOrder, &mut below, &mut focused) };
             if !found {
                 overlayActive.store(false, Ordering::Relaxed);
-                idleTicks = 0;
                 if shown {
                     shown = false;
+                    lastFocus = None;
                     let _ = window.run_on_main_thread(move || unsafe {
                         orderOut(nsWindow as *mut std::ffi::c_void)
                     });
                 }
+                startupBoundsSynced = false;
                 continue;
             }
 
             if tray::overlayHidden.load(Ordering::Relaxed) {
                 overlayActive.store(false, Ordering::Relaxed);
-                idleTicks = 0;
                 if shown {
                     shown = false;
+                    lastFocus = None;
                     let _ = window.run_on_main_thread(move || unsafe {
                         orderOut(nsWindow as *mut std::ffi::c_void)
                     });
                 }
+                startupBoundsSynced = false;
                 continue;
             }
 
-            let nextCovers: Vec<[f64; 4]> = coverBuf
-                .chunks_exact(4)
-                .take(coverCount as usize)
-                .map(|c| [c[0], c[1], c[2], c[3]])
-                .collect();
-            let occluded = !nextCovers.is_empty();
-            let coversChanged = nextCovers != lastCovers;
-            if !shown {
-                settle = 120;
-            }
-            let rectChanged = rect != last || settle > 0;
-            settle = settle.saturating_sub(1);
-
-            if coversChanged {
-                lastCovers = nextCovers;
-            }
-            if rectChanged {
-                last = rect;
+            if rect != last {
                 let [rx, ry, rw, rh] = rect;
-                let _ = window.set_position(tauri::LogicalPosition::new(rx, ry));
-                let _ = window.set_size(tauri::LogicalSize::new(rw, rh));
+                let position = window.set_position(tauri::LogicalPosition::new(rx, ry));
+                let size = window.set_size(tauri::LogicalSize::new(rw, rh));
+                if let Err(error) = &position {
+                    eprintln!("overlay position update failed: {error}");
+                }
+                if let Err(error) = &size {
+                    eprintln!("overlay size update failed: {error}");
+                }
+                if position.is_ok() || size.is_ok() {
+                    mouseEventsDirty.store(true, Ordering::Relaxed);
+                }
+                if position.is_ok() && size.is_ok() {
+                    last = rect;
+                }
             }
             overlayActive.store(true, Ordering::Relaxed);
 
-            if !shown || needsOrder || occluded != lastOccluded {
-                let _ = window.run_on_main_thread(move || unsafe {
-                    orderAbove(nsWindow as *mut std::ffi::c_void, id, occluded)
+            if !shown
+                || !startupBoundsSynced
+                || lastFocus != Some(focused)
+                || (!focused && needsOrder)
+            {
+                let _ = window.run_on_main_thread(move || {
+                    unsafe { orderWindow(nsWindow as *mut std::ffi::c_void, id, below, focused) }
                 });
             }
+            if !startupBoundsSynced {
+                let [rx, ry, rw, rh] = rect;
+                let position = window.set_position(tauri::LogicalPosition::new(rx, ry));
+                let size = window.set_size(tauri::LogicalSize::new(rw, rh));
+                if let Err(error) = &position {
+                    eprintln!("overlay startup position update failed: {error}");
+                }
+                if let Err(error) = &size {
+                    eprintln!("overlay startup size update failed: {error}");
+                }
+                if position.is_ok() || size.is_ok() {
+                    mouseEventsDirty.store(true, Ordering::Relaxed);
+                }
+                startupBoundsSynced = position.is_ok() && size.is_ok();
+                if startupBoundsSynced {
+                    last = rect;
+                }
+            }
             shown = true;
-            lastOccluded = occluded;
-            idleTicks = if rectChanged || coversChanged || needsOrder {
-                0
-            } else {
-                idleTicks.saturating_add(1)
-            };
+            lastFocus = Some(focused);
         }
     });
 }
@@ -239,6 +234,8 @@ fn followRoblox(window: tauri::WebviewWindow) {
 fn watchMouse(window: tauri::WebviewWindow) {
     std::thread::spawn(move || {
         let mut enabled = false;
+        let mut lastPoint = None;
+        let mut wasPressed = false;
         loop {
             std::thread::sleep(Duration::from_millis(12));
             let Ok(nsWindow) = window.ns_window() else {
@@ -246,21 +243,44 @@ fn watchMouse(window: tauri::WebviewWindow) {
             };
             let nsWindow = nsWindow as usize;
             let mut point = [0.0f64; 2];
-            let next = overlayActive.load(Ordering::Relaxed)
-                && !tray::overlayHidden.load(Ordering::Relaxed)
-                && (mouseCapture.load(Ordering::Relaxed)
-                    || unsafe {
-                        mouseLocation(nsWindow as *mut std::ffi::c_void, &mut point[0], &mut point[1])
-                            && hitTest(point[0], point[1])
-                    });
-            if next == enabled {
+            let active = overlayActive.load(Ordering::Relaxed) && !tray::overlayHidden.load(Ordering::Relaxed);
+            let hasPoint = active && unsafe { mouseLocation(nsWindow as *mut std::ffi::c_void, &mut point[0], &mut point[1]) };
+            let pointerMoved = hasPoint && lastPoint != Some(point);
+            if pointerMoved {
+                lastPoint = Some(point);
+                if let Some(handle) = app.get() {
+                    let _ = handle.emit("noxium-hover", point);
+                }
+            } else if !hasPoint && lastPoint.take().is_some() {
+                if let Some(handle) = app.get() {
+                    let _ = handle.emit("noxium-hover", [-1.0, -1.0]);
+                }
+            }
+
+            let inside = hasPoint && hitTest(point[0], point[1]);
+            let next = active && (mouseCapture.load(Ordering::Relaxed) || inside);
+            let pressed = active && unsafe { mouseButtons() } & 0b11 != 0;
+            let outsideClick = pressed && !wasPressed && !inside;
+            wasPressed = pressed;
+            if outsideClick {
+                if let Some(handle) = app.get() {
+                    let _ = handle.emit("noxium-outside-click", ());
+                }
+            }
+            let dirty = mouseEventsDirty.swap(false, Ordering::Relaxed);
+            let releaseTextInput = outsideClick && textInputWanted.load(Ordering::Relaxed);
+            if next == enabled && !dirty && !releaseTextInput {
                 continue;
             }
 
             let wasEnabled = enabled;
             enabled = next;
+            let releaseTextInput = releaseTextInput && textInputWanted.swap(false, Ordering::Relaxed);
             let _ = window.run_on_main_thread(move || unsafe {
-                setMouseEvents(nsWindow as *mut std::ffi::c_void, next)
+                setMouseEvents(nsWindow as *mut std::ffi::c_void, next);
+                if releaseTextInput {
+                    setTextInput(nsWindow as *mut std::ffi::c_void, false);
+                }
             });
             if wasEnabled && !next {
                 if let Some(handle) = app.get() {
@@ -273,6 +293,8 @@ fn watchMouse(window: tauri::WebviewWindow) {
 
 #[tauri::command]
 fn set_text_input(window: tauri::WebviewWindow, active: bool) {
+    textInputWanted.store(active, Ordering::Relaxed);
+    mouseEventsDirty.store(true, Ordering::Relaxed);
     #[cfg(target_os = "macos")]
     if let Ok(nsWindow) = window.ns_window() {
         let nsWindow = nsWindow as usize;
@@ -293,14 +315,23 @@ fn set_mouse_capture(active: bool) {
 }
 
 #[tauri::command]
-fn set_pointer(cursor: String) {
+fn set_pointer(app_handle: tauri::AppHandle, cursor: String) -> Result<(), String> {
     let mode = match cursor.as_str() {
         "pointer" => 1,
         "resize" => 2,
         "not-allowed" => 3,
         _ => 0,
     };
-    pointerMode.store(mode, Ordering::Relaxed);
+    if pointerMode.swap(mode, Ordering::Relaxed) == mode {
+        return Ok(());
+    }
+
+    #[cfg(target_os = "macos")]
+    app_handle
+        .run_on_main_thread(move || unsafe { setPointerCursor(mode) })
+        .map_err(|error| error.to_string())?;
+
+    Ok(())
 }
 
 fn httpRequest(port: u16, method: &str, path: &str, body: &str) -> Result<(u16, String), String> {
@@ -681,17 +712,6 @@ pub fn run() {
                 }
                 followRoblox(window.clone());
                 watchMouse(window.clone());
-                std::thread::spawn(|| {
-                    let mut previous = 0;
-                    loop {
-                        std::thread::sleep(Duration::from_millis(16));
-                        let cursor = pointerMode.load(Ordering::Relaxed);
-                        if cursor != 0 || cursor != previous {
-                            unsafe { setPointerCursor(cursor) };
-                        }
-                        previous = cursor;
-                    }
-                });
             }
             Ok(())
         })

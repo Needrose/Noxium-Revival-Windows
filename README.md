@@ -47,6 +47,7 @@ Not fully ported yet, check [Port Progress](#port-progress)
 - [ ] esp
 - [ ] fov circle
 - [ ] silent aim / silent grab
+- [ ] remote spy (rspy)
 - [ ] executor (will be detected in at least banwaves)
 
 ### Dumper
@@ -56,6 +57,7 @@ Not fully ported yet, check [Port Progress](#port-progress)
 
 ### frontend
 
+- [x] explorer + search ui
 - [ ] run on windows
 - [ ] launch the backend
 

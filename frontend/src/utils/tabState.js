@@ -1,3 +1,4 @@
+// @limnixz
 import { externalTabs, executorTabs, globalTabs, withoutDividers } from "./tabs";
 
 export const allTabs = [

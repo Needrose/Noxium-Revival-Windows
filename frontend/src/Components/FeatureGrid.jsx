@@ -1,3 +1,4 @@
+// @limnixz
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { features, formatFeatureText } from "../utils/features";
 import { centerInScroller, revealEnd } from "../utils/smoothScroll";
@@ -111,7 +112,7 @@ function Staggered({ open, index, count, bare = false, featureId, children }) {
         <div
             data-feature={featureId}
             className={`feature-target min-w-0 origin-center transition-[opacity,scale,filter] duration-250 ease-slow ${
-                open ? "scale-100 opacity-100 blur-none" : "scale-105 opacity-0 blur-[4px]"
+                open ? "scale-100 opacity-100 blur-none" : "scale-105 opacity-0 blur-xs"
             }`}
             style={{ transitionDelay: `${staggerDelay(open, index, count)}ms` }}
         >
@@ -143,7 +144,7 @@ function SwitchSection({ section: base, read, write, flag }) {
             {section.children && (
                 <SubSwitches open={on}>
                     <div className="flex gap-2.5 pl-1.5 pr-2.5 pt-1.5">
-                        <div className="w-px shrink-0 self-stretch bg-divider" />
+                        <div className="shrink-0 self-stretch bg-divider" style={{ width: "var(--divider-height)" }} />
                         <div className="flex min-w-0 flex-1 flex-col gap-2.5 py-1">
                             {children.map((child, index) => (
                                 <Staggered key={child.baseId} featureId={child.baseId} open={on} index={index} count={section.children.length} bare={child.kind === "dropdown" || child.kind === "text" || child.kind === "list" || child.kind === "color"}>
@@ -430,7 +431,7 @@ export function FeatureGrid({ featureId, values = {}, onValueChange, onAction, f
     return (
         <div
             ref={bodyRef}
-            className="scroll-fade min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-2.5 pb-2.5 pt-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="scroll-fade min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-2.5 pb-2.5 pt-2 scrollbar-none [&::-webkit-scrollbar]:hidden"
         >
             {content}
             {scrollable && <div ref={spacerRef} aria-hidden="true" className="h-7 shrink-0" />}

@@ -177,16 +177,19 @@ static bool inRange(uptr inst, const visual::Vec3& pos, float maxDist) {
     if (maxDist <= 0)
         return true;
     if (!memory::valid(inst))
-        return true;
+        return false;
 
     auto root = instance::findFirstChild(inst, "HumanoidRootPart");
     if (!memory::valid(root))
-        return true;
+        return false;
 
     auto prim = memory::read<uptr>(root + Offsets::BasePart::Primitive);
     visual::Vec3 partPos{};
     if (!memory::valid(prim) || !memory::read(prim + Offsets::Primitive::Position, &partPos, sizeof(partPos)))
-        return true;
+        return false;
+
+    if (!std::isfinite(partPos.x) || !std::isfinite(partPos.y) || !std::isfinite(partPos.z))
+        return false;
 
     float x = partPos.x - pos.x;
     float y = partPos.y - pos.y;
@@ -211,6 +214,8 @@ std::vector<Frame> frames(uptr base) {
     visual::Vec3 pos{};
     bool gotPos = memory::valid(lp.primitive) && memory::read(lp.primitive + Offsets::Primitive::Position, &pos, sizeof(pos)) && std::isfinite(pos.x) && std::isfinite(pos.y) && std::isfinite(pos.z);
     float maxDist = config::current().esp.distanceLimitMax;
+    if (maxDist > 0 && !gotPos)
+        return out;
 
     for (auto player : players) {
         if (checks::skip(player, local, config::current().whitelist.esp, config::current().esp.friendcheck))
@@ -223,7 +228,7 @@ std::vector<Frame> frames(uptr base) {
             continue;
         }
         auto inst = gov::character(player);
-        if (gotPos && !inRange(inst, pos, maxDist))
+        if (!inRange(inst, pos, maxDist))
             continue;
 
         auto frame = playerFrame(player, state);
@@ -235,7 +240,7 @@ std::vector<Frame> frames(uptr base) {
 
     if (config::current().esp.humanoids) {
         for (const auto& model : humanoids::models()) {
-            if (gotPos && !inRange(model.inst, pos, maxDist))
+            if (!inRange(model.inst, pos, maxDist))
                 continue;
 
             auto current = frame(model.inst, model.inst, state);

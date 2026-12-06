@@ -60,7 +60,11 @@ function App() {
     event.currentTarget.value = "";
     if (!file) return;
     if (!/\.(json|jsonc)$/i.test(file.name)) {
-      notify({ title: "config import failed", message: "Choose a .json or .jsonc file." });
+      notify({
+        title: "config import failed",
+        message: "Choose a .json or .jsonc file.",
+        error: "Choose a .json or .jsonc file.",
+      });
       return;
     }
 
@@ -71,6 +75,7 @@ function App() {
       notify({
         title: "config import failed",
         message: error instanceof Error ? error.message : String(error),
+        error,
       });
     }
   };
@@ -87,6 +92,7 @@ function App() {
         notify({
           title: "could not open config folder",
           message: error instanceof Error ? error.message : String(error),
+          error,
         });
       }
       return;
@@ -97,11 +103,17 @@ function App() {
     }
     if (id !== "resetSettings") return;
     touched.current = {};
-    setValues({});
     try {
       await resetAll();
       applySnapshot(await readAll(), true);
-    } catch {}
+      notify({ title: "settings restored", message: "All settings are back to their defaults." });
+    } catch (error) {
+      notify({
+        title: "settings reset failed",
+        message: error instanceof Error ? error.message : String(error),
+        error,
+      });
+    }
   }, [applySnapshot]);
   const registry = useRef(new Map());
   const panelCloseRequest = useRef(null);
@@ -156,17 +168,55 @@ function App() {
   useEffect(() => {
     const stopRects = enableClickThrough();
     let cursor = "default";
-    const syncCursor = (event) => {
-      const target = event.target instanceof Element ? event.target : null;
-      const style = target?.closest("[data-solid]") ? getComputedStyle(target).cursor : "default";
-      const next = style.includes("resize") ? "resize" : style;
+    let hovered = null;
+    let stopHover = null;
+    let stopOutside = null;
+    let stopped = false;
+    const setCursor = (next) => {
       if (next === cursor) return;
       cursor = next;
-      invoke("set_pointer", { cursor: next });
+      invoke("set_pointer", { cursor: next }).catch((error) => console.error("cursor update failed", error));
+    };
+    const syncCursorAt = (target) => {
+      const solid = target instanceof Element ? target.closest("[data-solid]") : null;
+      if (!solid) {
+        setCursor("default");
+        return;
+      }
+      const style = getComputedStyle(target).cursor;
+      setCursor(style.includes("resize") ? "resize" : style);
+    };
+    const setHovered = (next, x, y) => {
+      if (next === hovered) return;
+      const old = [];
+      const current = [];
+      for (let node = hovered; node; node = node.parentElement) old.push(node);
+      for (let node = next; node; node = node.parentElement) current.push(node);
+      old.filter((node) => !current.includes(node)).forEach((node) => node.removeAttribute("data-hover"));
+      current.filter((node) => !old.includes(node)).forEach((node) => node.setAttribute("data-hover", ""));
+      hovered?.dispatchEvent(new MouseEvent("mouseout", { bubbles: true, relatedTarget: next, clientX: x, clientY: y }));
+      next?.dispatchEvent(new MouseEvent("mouseover", { bubbles: true, relatedTarget: hovered, clientX: x, clientY: y }));
+      hovered = next;
+    };
+    listen("noxium-hover", ({ payload: [x, y] }) => {
+      const found = x < 0 ? null : document.elementFromPoint(x, y);
+      const target = found?.closest("[data-solid]") ? found : null;
+      setHovered(target, x, y);
+      syncCursorAt(target);
+    }).then((stop) => {
+      if (stopped) stop();
+      else stopHover = stop;
+    });
+    listen("noxium-outside-ui", () => setHovered(null, -1, -1)).then((stop) => {
+      if (stopped) stop();
+      else stopOutside = stop;
+    });
+    const syncCursor = (event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      syncCursorAt(target);
     };
     const resetCursor = () => {
-      cursor = "default";
-      invoke("set_pointer", { cursor });
+      setCursor("default");
     };
     const textField = (element) =>
       element instanceof HTMLTextAreaElement ||
@@ -177,15 +227,29 @@ function App() {
       timer = setTimeout(() => invoke("set_text_input", { active: textField(document.activeElement) }), 0);
     };
     const captureMouse = () => invoke("set_mouse_capture", { active: true });
-    const releaseMouse = () => invoke("set_mouse_capture", { active: false });
+    const releaseMouse = () => {
+      invoke("set_mouse_capture", { active: false });
+      if (!textField(document.activeElement)) {
+        clearTimeout(timer);
+        invoke("set_text_input", { active: false });
+      }
+    };
+    const loseFocus = () => {
+      releaseMouse();
+    };
     document.addEventListener("focusin", syncTextInput);
     document.addEventListener("focusout", syncTextInput);
     document.addEventListener("pointermove", syncCursor, true);
     document.addEventListener("pointerover", syncCursor, true);
     document.addEventListener("pointerdown", captureMouse, true);
     document.addEventListener("pointerup", releaseMouse, true);
-    window.addEventListener("blur", releaseMouse);
+    document.addEventListener("pointercancel", releaseMouse, true);
+    window.addEventListener("blur", loseFocus);
     return () => {
+      stopped = true;
+      stopHover?.();
+      stopOutside?.();
+      setHovered(null, -1, -1);
       stopRects();
       clearTimeout(timer);
       document.removeEventListener("focusin", syncTextInput);
@@ -194,7 +258,8 @@ function App() {
       document.removeEventListener("pointerover", syncCursor, true);
       document.removeEventListener("pointerdown", captureMouse, true);
       document.removeEventListener("pointerup", releaseMouse, true);
-      window.removeEventListener("blur", releaseMouse);
+      document.removeEventListener("pointercancel", releaseMouse, true);
+      window.removeEventListener("blur", loseFocus);
       invoke("set_text_input", { active: false });
       resetCursor();
       releaseMouse();
@@ -205,6 +270,7 @@ function App() {
     let stopped = false;
     let unlistenAlt;
     let unlistenOutside;
+    let unlistenClick;
     let previousPress = 0;
     listen("noxium-left-alt", () => {
       const now = performance.now();
@@ -225,15 +291,22 @@ function App() {
       if (stopped) stop();
       else unlistenOutside = stop;
     });
+    listen("noxium-outside-click", () => {
+      document.dispatchEvent(new CustomEvent("noxium-outside-click"));
+    }).then((stop) => {
+      if (stopped) stop();
+      else unlistenClick = stop;
+    });
     return () => {
       stopped = true;
       unlistenAlt?.();
       unlistenOutside?.();
+      unlistenClick?.();
     };
   }, []);
 
   return (
-    <main className="flex flex-col w-dvw h-dvh">
+    <main className="flex flex-col w-dvw h-dvh" onContextMenu={(event) => event.preventDefault()}>
       <div className="flex flex-1 min-h-0 items-center pl-4">
         <Sidebar
           registry={registry.current}
@@ -242,7 +315,6 @@ function App() {
           onContextTab={toggleMultiTab}
           onCommandTab={selectOnlyTab}
           selectedIds={explorerOpen ? [...openedTabIds, "nav-explorer"] : openedTabIds}
-          disabledOptions={["nav-explorer"]}
           tabs={state.mode === "executor" ? executorTabs : externalTabs}
         />
       </div>
@@ -266,7 +338,7 @@ function App() {
         onAction={handleAction}
         focus={focusRequest}
       />
-      <Explorer registry={registry.current} open={explorerOpen} />
+      <Explorer registry={registry.current} open={explorerOpen} onClose={() => setExplorerOpen(false)} />
       <input
         ref={configPicker}
         type="file"
